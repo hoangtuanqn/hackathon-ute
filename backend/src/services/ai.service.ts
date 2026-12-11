@@ -1,0 +1,16 @@
+import { env } from '../configs/env.js';
+
+// Cửa duy nhất để backend gọi AI server (Python).
+async function callAI<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${env.AI_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`AI server ${res.status}: ${await res.text()}`);
+  return (await res.json()) as T;
+}
+
+export const aiService = {
+  chat: (message: string) => callAI<{ reply: string }>('/chat', { message }),
+};
