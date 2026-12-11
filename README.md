@@ -29,6 +29,6 @@ ai/        Python FastAPI      (app/main.py)
 
 ## AI tools (Claude Code, Antigravity, ...)
 
-- Read `AGENTS.md` first. Skills live in `.agents/skills/`; `npm run sync-skills` copies them to `.claude/skills` and `.agent/skills`.
+- Read `AGENTS.md` first. Skills live in `.agents/skills/`; `npm run sync-skills` copies them to `.claude/skills` (Claude Code); Antigravity and Gemini CLI read `.agents/skills` directly.
 - **CodeGraph** (code index for faster, cheaper code search) is installed and initialized by `npm run setup`. Manual: `npm i -g @colbymchenry/codegraph && codegraph init -y`.
 - **200Lab AI Tutor MCP** is preconfigured in `.mcp.json`. In Claude Code: approve it when prompted, then `/mcp` -> `200lab-ai-tutor` -> Authenticate (sign in with your own 200Lab account). Other tools (Antigravity, ...) must add the same URL in their own MCP settings: `https://mcp.200lab.io/mcp/learner`.
