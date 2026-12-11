@@ -3,5 +3,5 @@ dist
 .env
 .venv
 __pycache__
-src/generated
+backend/src/generated
 .codegraph/
