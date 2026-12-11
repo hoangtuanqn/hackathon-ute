@@ -20,6 +20,7 @@ If a `.codegraph/` directory exists, use `codegraph_explore` (MCP) or `codegraph
 - 100% TypeScript in FE/BE, no `any`. Validate all backend input with zod.
 - All REST endpoints live under `/api/v1/...` (mounted in `backend/src/index.ts`; routers register in `routes/root.routes.ts`). Breaking changes go to a new `v2`.
 - The frontend never calls the AI server directly; always go through `/api/v1/*`.
+- Reuse first: anything repeated, or likely to be reused, becomes a shared component/hook/util/service. Search before writing new code. See the `reuse-first` and `composition-patterns` skills.
 - Secrets live in `.env`, never committed.
 - Personal/internal files (notes, drafts, raw brief, private data) go in `_workspace/` (git-ignored, never pushed). Documentation of finished code goes in `docs/`. See the `workspace-and-docs` skill.
 - Prefer simple: working demo first, polish later. Follow the `git-workflow` skill for branches and commits.
