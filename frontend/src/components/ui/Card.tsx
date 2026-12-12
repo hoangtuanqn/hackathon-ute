@@ -3,10 +3,10 @@ import { cn } from '@/lib/utils';
 
 export default function Card({ title, action, className, children }: { title?: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={cn('rounded-xl border border-line bg-paper p-5', className)}>
+    <section className={cn('rounded-lg border border-line bg-paper p-4', className)}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
-          {title && <h2 className="text-base font-semibold text-ink">{title}</h2>}
+          {title && <h2 className="text-sm font-semibold text-ink">{title}</h2>}
           {action}
         </div>
       )}

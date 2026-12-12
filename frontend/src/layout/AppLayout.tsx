@@ -26,9 +26,9 @@ export default function AppLayout() {
   }, [open]);
 
   return (
-    <div className="min-h-screen bg-cream lg:pl-64">
+    <div className="app-shell min-h-screen bg-paper lg:pl-60">
       {/* desktop: fixed sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-line bg-paper lg:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r border-line bg-cream lg:block">
         <Sidebar />
       </aside>
 
@@ -40,14 +40,14 @@ export default function AppLayout() {
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu điều hướng">
           <button type="button" aria-label="Đóng menu" className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overscroll-contain bg-paper shadow-xl">
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overscroll-contain bg-cream shadow-xl">
             <button ref={closeBtnRef} type="button" aria-label="Đóng menu" onClick={() => setOpen(false)} className="absolute top-3 right-3 z-10 rounded-lg p-2 text-sub transition-colors hover:bg-ink/5 hover:text-ink"><Icon name="close" /></button>
             <Sidebar onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8"><Outlet /></main>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8"><Outlet /></main>
     </div>
   );
 }

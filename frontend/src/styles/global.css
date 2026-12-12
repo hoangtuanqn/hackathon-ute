@@ -50,6 +50,16 @@
   }
 }
 
+/* Signed-in app: neutral grays, small radius, flat buttons. The landing page keeps the marketing look. */
+.app-shell {
+  --color-cream: #fafafa;
+  --color-line: #e7e7e7;
+  --color-ink: #171717;
+  --color-sub: #636363;
+  font-size: 14px;
+}
+.app-shell [data-btn] { height: 2rem; padding-inline: 0.75rem; border-radius: 6px; box-shadow: none; transform: none; font-size: 13px; font-weight: 500; }
+
 .bg-arch-grid {
   background-image:
     linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
