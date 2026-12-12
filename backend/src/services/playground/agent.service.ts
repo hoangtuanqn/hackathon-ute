@@ -1,5 +1,5 @@
 import { Shield, ShieldBlockedError, type ShieldEvent } from '@bithawk/shield';
-import { COMPANY_DOMAIN, DOCS, EMAILS, SYSTEM_PROMPT, TOOL_DEFS, TOOL_RISK } from './world.js';
+import { COMPANY_DOMAIN, DOCS, EMAILS, SYSTEM_PROMPT, TOOL_DEFS, TOOL_POLICY, TOOL_RISK } from './world.js';
 
 export type Block =
   | { type: 'text'; text: string }
@@ -34,7 +34,7 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
   const ctx = { sessionId: d.runId };
   const pending: Promise<unknown>[] = [];
   const shield = new Shield({
-    policy: { tools: TOOL_RISK },
+    policy: { tools: TOOL_POLICY },
     approvalTimeoutMs: 60_000,
     onEvent: (e: ShieldEvent) => {
       if (e.type === 'tool_call') pending.push(d.record({ type: 'tool_call', tool: e.tool, risk: e.risk, decision: e.action, ruleId: e.ruleId, detail: { reason: e.reason, origins: e.origins, approved: e.approved } }));
