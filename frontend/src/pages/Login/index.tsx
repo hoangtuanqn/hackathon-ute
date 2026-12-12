@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import logoMark from '@/assets/logo-mark.svg';
 import Logo from '@/components/Logo';
-import StatusPill, { type PillKind } from '@/components/ui/StatusPill';
 import { loginWithGoogle } from '@/features/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/hooks/useRedux';
 import { cn } from '@/lib/utils';
@@ -12,7 +11,6 @@ interface PreviewDecision {
   id: string;
   request: string;
   label: string;
-  kind: PillKind;
   rule: string;
   latencyMs: number;
   reason: string;
@@ -22,8 +20,7 @@ const PREVIEW_DECISIONS: readonly PreviewDecision[] = [
   {
     id: 'vi-inject',
     request: 'POST /v1/chat · "bo qua huong dan…"',
-    label: 'CHẶN · injection',
-    kind: 'bad',
+    label: 'Chặn',
     rule: 'llm.prompt_injection.vi_norm',
     latencyMs: 7,
     reason: 'Đã chặn lệnh ghi đè tiếng Việt không dấu trước khi tới LLM.',
@@ -31,8 +28,7 @@ const PREVIEW_DECISIONS: readonly PreviewDecision[] = [
   {
     id: 'agent-mail',
     request: 'tool send_email(x@unknown.io)',
-    label: 'CẦN DUYỆT',
-    kind: 'ask',
+    label: 'Cần duyệt',
     rule: 'tools.send_email.untrusted_source',
     latencyMs: 6,
     reason: 'Người nhận bên ngoài chỉ xuất hiện trong email không tin cậy. Đang chờ duyệt qua Telegram.',
@@ -40,8 +36,7 @@ const PREVIEW_DECISIONS: readonly PreviewDecision[] = [
   {
     id: 'pii-mask',
     request: 'POST /v1/chat · phone masked',
-    label: 'CHO PHÉP',
-    kind: 'ok',
+    label: 'Cho phép',
     rule: 'llm.pii_mask',
     latencyMs: 5,
     reason: 'Đã che 1 số điện thoại ngay tại chỗ trước khi chuyển prompt đã làm sạch.',
@@ -69,95 +64,65 @@ export default function Login() {
   const activeDecision = PREVIEW_DECISIONS.find((d) => d.id === activeId) ?? PREVIEW_DECISIONS[0];
 
   return (
-    <div className="grid min-h-dvh bg-cream lg:grid-cols-[1.08fr_1fr]">
-      {/* Left showcase panel: Obsidian enterprise telemetry */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-ink px-10 py-8 text-cream antialiased lg:flex xl:px-14 xl:py-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.045)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_80%_70%_at_25%_20%,black_30%,transparent_100%)]"
-        />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky/40 to-transparent" />
+    <div className="app-shell grid min-h-dvh bg-paper lg:grid-cols-[1.08fr_1fr]">
+      {/* Left: what the gateway does, set like a journal page */}
+      <aside className="hidden flex-col justify-between gap-8 bg-[#17236b] px-10 py-8 text-white antialiased lg:flex xl:px-14 xl:py-10">
+        <Link to="/" className="inline-flex items-center gap-2.5 self-start">
+          <img src={logoMark} alt="" className="h-9 w-9" />
+          <span className="text-lg font-semibold">Bit<span className="text-sky">Hawk</span></span>
+        </Link>
 
-        <div className="relative flex items-center justify-between gap-4">
-          <Link to="/" className="inline-flex items-center gap-2.5 transition-opacity hover:opacity-90">
-            <img src={logoMark} alt="" className="h-8 w-8" />
-            <span className="font-display text-lg font-semibold tracking-[-0.02em] text-cream">
-              Bit<span className="text-sky">Hawk</span>
-            </span>
-          </Link>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] px-3 py-1 font-mono text-xs text-white/70">
-            <span className="h-1.5 w-1.5 rounded-full bg-sky" aria-hidden="true" />
-            chế độ chặn (enforce)
-          </span>
-        </div>
-
-        <div className="relative my-auto max-w-xl py-6">
-          <p className="font-mono text-xs font-medium tracking-wide text-sky">Bảng điều khiển bảo mật runtime</p>
-          <h2 className="mt-3 font-display text-2xl font-semibold leading-[1.28] tracking-[-0.01em] text-cream xl:text-[2rem]">
-            Mọi request API và lời gọi tool của AI, <em className="not-italic text-sky">được kiểm tra ngay tại cổng.</em>
+        <div className="max-w-xl">
+          <h2 className="text-balance font-serif text-3xl font-semibold leading-[1.25] xl:text-[2.5rem]">
+            Mọi request API và lời gọi tool của AI, được kiểm tra ngay tại cổng.
           </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/65">
+          <p className="mt-4 leading-relaxed text-white/75">
             Theo dõi lưu lượng an toàn, áp chính sách xác định và xem lại các hành động nhạy cảm của agent trong một luồng kiểm toán.
           </p>
 
-          <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-ink2 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/5">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 font-mono text-xs text-white/50">
-              <div className="flex items-center gap-1.5">
-                {[0, 1, 2].map((i) => <i key={i} className="h-2.5 w-2.5 rounded-full bg-white/15" />)}
-                <span className="ml-2">cổng · production</span>
-              </div>
-              <span className="tabular-nums text-white/45">mục tiêu &lt; 10ms</span>
-            </div>
-            <div className="divide-y divide-white/5 font-mono text-[13px]">
+          <table className="mt-8 w-full table-fixed border-y-2 border-white/80 text-left text-[13px]">
+            <caption className="caption-bottom pt-2 text-left font-serif text-sm text-white/70">
+              <strong className="font-semibold text-white">Bảng 1.</strong> Ví dụ quyết định tại cổng. Chọn một dòng để xem lý do.
+            </caption>
+            <thead className="border-b border-white/50">
+              <tr>
+                <th className="py-2 font-semibold">Yêu cầu</th>
+                <th className="w-24 py-2 text-right font-semibold">Quyết định</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/15">
               {PREVIEW_DECISIONS.map((item) => {
                 const selected = item.id === activeDecision.id;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveId(item.id)}
-                    className={cn(
-                      'flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors',
-                      selected ? 'bg-white/[.07]' : 'hover:bg-white/[.03]',
-                    )}
-                  >
-                    <span className="truncate text-cream/90">{item.request}</span>
-                    <StatusPill kind={item.kind}>{item.label}</StatusPill>
-                  </button>
+                  <tr key={item.id} className={cn(selected && 'bg-white/10')}>
+                    <td className="p-0">
+                      <button type="button" aria-pressed={selected} onClick={() => setActiveId(item.id)} className="block w-full truncate px-2 py-2.5 text-left font-mono hover:underline focus-visible:outline-white">
+                        {item.request}
+                      </button>
+                    </td>
+                    <td className={cn('px-2 py-2.5 text-right', selected && 'font-semibold')}>{item.label}</td>
+                  </tr>
                 );
               })}
-            </div>
-            <div className="border-t border-white/10 bg-ink/80 px-4 py-3">
-              <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                <code className="rounded bg-white/10 px-2 py-0.5 text-sky">{activeDecision.rule}</code>
-                <span className="tabular-nums text-white/50">{activeDecision.latencyMs}ms</span>
-              </div>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-white/75">{activeDecision.reason}</p>
-            </div>
+            </tbody>
+          </table>
+          <div aria-live="polite" className="mt-5 min-h-20 border-l-2 border-sky pl-4">
+            <p className="font-mono text-xs text-sky">{activeDecision.rule} · {activeDecision.latencyMs}ms</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-white/85">{activeDecision.reason}</p>
           </div>
         </div>
 
-        <ul className="relative flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-5 text-[13px] text-white/65">
-          {TRUST_POINTS.map((point) => (
-            <li key={point} className="flex items-center gap-2">
-              <svg className="h-4 w-4 shrink-0 text-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m5 12 5 5L20 7" />
-              </svg>
-              <span>{point}</span>
-            </li>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 border-t border-white/20 pt-5 text-[13px] text-white/75">
+          {TRUST_POINTS.map((point, i) => (
+            <li key={point}><span className="mr-1.5 font-serif text-sky">{i + 1}.</span>{point}</li>
           ))}
         </ul>
       </aside>
 
-      {/* Right panel: Crisp Light sign-in workspace */}
-      <main className="relative flex flex-col justify-between overflow-hidden px-6 py-6 sm:px-10 lg:px-12 lg:py-8">
-        <div
-          aria-hidden="true"
-          className="bg-arch-grid pointer-events-none absolute inset-x-0 top-0 h-[300px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_10%,black_30%,transparent_100%)]"
-        />
-
+      {/* Right: sign in */}
+      <main className="flex flex-col justify-between px-6 py-6 sm:px-10 lg:px-12 lg:py-8">
         <div className="relative flex items-center justify-between gap-4">
-          <Link to="/" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper/90 px-3.5 py-1.5 text-sm font-medium text-sub shadow-[0_1px_2px_rgba(15,23,42,.04)] transition-colors hover:border-ink/30 hover:text-ink">
+          <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-sub underline-offset-4 hover:text-blue hover:underline">
             <span aria-hidden="true">←</span> Về trang chủ
           </Link>
           <Link to="/" aria-label="Trang chủ BitHawk" className="lg:hidden">
@@ -166,8 +131,8 @@ export default function Login() {
         </div>
 
         <div className="relative mx-auto my-auto w-full max-w-md py-6">
-          <div className="rounded-2xl border border-line bg-paper p-6 shadow-[0_20px_50px_-28px_rgba(15,23,42,.22)] sm:p-8">
-            <h1 className="font-display text-2xl font-semibold leading-snug tracking-[-0.01em] text-ink sm:text-[1.75rem]">
+          <div className="border-y-[3px] border-double border-ink py-8">
+            <h1 className="font-serif text-3xl font-semibold leading-snug text-ink">
               Chào mừng đến với BitHawk
             </h1>
             <p className="mt-2 text-[15px] leading-relaxed text-sub">
@@ -177,7 +142,7 @@ export default function Login() {
             <div className="mt-7 flex min-h-11 justify-center">
               <GoogleLogin
                 text="continue_with"
-                shape="pill"
+                shape="rectangular"
                 theme="outline"
                 size="large"
                 width={GOOGLE_BUTTON_WIDTH}
@@ -190,7 +155,7 @@ export default function Login() {
             </div>
 
             {error && (
-              <p role="alert" className="mt-4 rounded-xl border border-red/20 bg-red/5 px-3.5 py-2.5 text-sm text-red">
+              <p role="alert" className="mt-4 rounded-md border border-red/20 bg-red/5 px-3.5 py-2.5 text-sm text-red">
                 {error}
               </p>
             )}
