@@ -11,7 +11,7 @@ export const EVENT_LABEL: Record<DashboardEvent['type'], string> = {
 export const DECISION_META: Record<Decision, { label: string; cls: string }> = {
   allow: { label: 'Cho phép', cls: 'bg-emerald-100 text-emerald-800' },
   ask: { label: 'Cần duyệt', cls: 'bg-amber-100 text-amber-800' },
-  block: { label: 'Đã chặn', cls: 'bg-red/15 text-red' },
+  block: { label: 'Đã chặn', cls: 'bg-[#17236b] text-white' },
 };
 
 export const RISK_VI = { low: 'thấp', medium: 'trung bình', high: 'cao' } as const;

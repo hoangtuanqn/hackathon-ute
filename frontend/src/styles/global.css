@@ -90,7 +90,12 @@
 }
 .app-shell [data-btn="primary"] { background-color: var(--color-blue); color: #fff; }
 .app-shell [data-btn="primary"]:hover { background-color: #1b2c89; }
-.app-shell :is(h1, h2), .app-shell .font-serif { font-family: "Source Serif 4", Georgia, serif; }
+/* Near-black fills and borders used by the pages follow the brand: navy blocks, blue controls. */
+.app-shell .bg-ink { background-color: #17236b; }
+.app-shell :is(a, button).bg-ink { background-color: var(--color-blue); }
+.app-shell :is(a, button).bg-ink:hover { background-color: #1b2c89; }
+.app-shell .border-ink { border-color: var(--color-blue); }
+.app-shell :is(h1, h2, h3), .app-shell .font-serif { font-family: "Source Serif 4", Georgia, serif; }
 .app-shell :is(a, button, span):not(:empty, [role="switch"]).rounded-full,
 .app-shell div.rounded-full { border-radius: 3px; }
 
