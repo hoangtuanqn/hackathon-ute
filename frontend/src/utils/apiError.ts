@@ -3,6 +3,8 @@ const KNOWN_MESSAGES: Record<string, string> = {
   'This plan is free': 'Gói này là gói miễn phí.',
   'Invoice not found': 'Không tìm thấy hóa đơn.',
   'Not authenticated': 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  'API keys need an active Team plan': 'Bạn cần gói Team đang hoạt động để tạo API key.',
+  'API key not found': 'Không tìm thấy API key này.',
 };
 
 const localizeApiError = (message: string) => {

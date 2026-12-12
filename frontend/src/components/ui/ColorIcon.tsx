@@ -40,6 +40,13 @@ const ART = {
       <path d="M12 16.500V18" stroke="#fff" />
     </>
   ),
+  key: (
+    <>
+      <circle cx="8" cy="12" r="4.5" fill="#8ea6f7" />
+      <circle cx="7.5" cy="12" r="1.3" fill="#fff" />
+      <path d="M12.5 12H21M17.5 12v3M20.5 12v2.5" />
+    </>
+  ),
   docs: (
     <>
       <path d="M12 6C10 4.500 7 4.500 3 5v14c4-.5 7-.5 9 1Z" fill="#dbe4ff" />

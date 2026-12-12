@@ -22,7 +22,7 @@ const NAV: { heading: string; items: { to: string; label: string; icon: ColorIco
   {
     heading: 'Tài khoản',
     items: [
-      { to: '/api-keys', label: 'API Keys', icon: 'lock' },
+      { to: '/api-keys', label: 'API Keys', icon: 'key' },
       { to: '/billing', label: 'Thanh toán', icon: 'billing' },
       { to: '/settings', label: 'Cài đặt', icon: 'settings' },
     ],

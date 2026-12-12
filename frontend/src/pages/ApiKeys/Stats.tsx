@@ -16,7 +16,7 @@ const shortDate = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
 
 function Tile({ label, value, note, children }: { label: string; value: string; note: string; children?: React.ReactNode }) {
   return (
-    <div className="border border-line bg-paper p-4">
+    <div className="rounded-xl border border-line bg-paper p-4">
       <p className="text-sm text-sub">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{value}</p>
       {children}
@@ -28,7 +28,9 @@ function Tile({ label, value, note, children }: { label: string; value: string; 
 /** Stacked bars, one per day. Pointing at or focusing a day puts its numbers in the line above. */
 function DailyChart({ days }: { days: ApiStats['days'] }) {
   const [active, setActive] = useState<number>();
-  const max = Math.max(1, ...days.map((d) => d.ok + d.blocked + d.error));
+  if (days.length === 0) return null;
+  const peak = Math.max(...days.map((d) => d.ok + d.blocked + d.error));
+  const max = Math.max(1, peak);
   const shown = active === undefined ? undefined : days[active];
   const describe = (d: ApiStats['days'][number]) => `${shortDate(d.date)}: ${PARTS.map((p) => `${num(d[p.key])} ${p.label.toLowerCase()}`).join(', ')}`;
 
@@ -36,9 +38,9 @@ function DailyChart({ days }: { days: ApiStats['days'] }) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sub">
         <ul className="flex gap-3">
-          {PARTS.map((p) => <li key={p.key} className="flex items-center gap-1.5"><span className={cn('h-2.5 w-2.5', p.color)} aria-hidden="true" />{p.label}</li>)}
+          {PARTS.map((p) => <li key={p.key} className="flex items-center gap-1.5"><span className={cn('h-2.5 w-2.5 rounded-sm', p.color)} aria-hidden="true" />{p.label}</li>)}
         </ul>
-        <span className="tabular-nums">{shown ? describe(shown) : `Cao nhất: ${num(Math.max(...days.map((d) => d.ok + d.blocked + d.error)))} request/ngày`}</span>
+        <span className="tabular-nums">{shown ? describe(shown) : `Cao nhất: ${num(peak)} request/ngày`}</span>
       </div>
       <div className="mt-3 flex h-40 items-stretch gap-0.5 border-b border-line" onMouseLeave={() => setActive(undefined)}>
         {days.map((d, i) => (
