@@ -3,6 +3,7 @@ import { detect, type Finding } from './detect.js';
 import { inspectHtml } from './html.js';
 import { decide, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
 import { Provenance, type ParamOrigin } from './provenance.js';
+import { showInvisible, stripInvisible } from './normalize.js';
 import { Vault } from './vault.js';
 
 export interface ShieldOptions {
@@ -36,7 +37,8 @@ export interface ApprovalRequest extends ToolDecision { sessionId: string }
 export type Approver = (req: ApprovalRequest) => Promise<boolean>;
 
 const RISK_VI: Record<Risk, string> = { low: 'thấp', medium: 'trung bình', high: 'cao' };
-const short = (s: string) => (s.length > 40 ? `${s.slice(0, 37)}...` : s);
+// the approver must see the real value: invisible characters are spelled out and only very long values are cut
+const short = (s: string) => { const v = showInvisible(s); return v.length > 200 ? `${v.slice(0, 197)}...` : v; };
 
 function mask(text: string, findings: Finding[], token: (f: Finding, raw: string) => string): string {
   let out = '';
@@ -69,8 +71,9 @@ export class Shield {
   }
 
   /** Mask sensitive data before it goes to the LLM. The user's own text is remembered as trusted. */
-  async protectInput(text: string, { sessionId }: Ctx) {
-    this.guardLen(text);
+  async protectInput(input: string, { sessionId }: Ctx) {
+    this.guardLen(input);
+    const text = stripInvisible(input); // hidden characters must not reach the model
     this.prov.addTrusted(sessionId, text);
     const findings = detect(text);
     if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
@@ -84,7 +87,8 @@ export class Shield {
   }
 
   /** Content from an outside source: remembered as untrusted, and masked before it goes to the LLM. */
-  async protectExternal(source: string, content: string, ctx: Ctx) {
+  async protectExternal(source: string, raw: string, ctx: Ctx) {
+    const content = stripInvisible(raw); // hidden characters must not reach the model
     this.addUntrusted(source, content, ctx);
     const findings = detect(content);
     if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
@@ -107,8 +111,9 @@ export class Shield {
   }
 
   /** Check what the LLM is about to show. Canary leak blocks everything; other PII is masked; the user's own tokens are restored. Tokens from outside content (email, docs) stay masked unless restoreExternal is true (internal agents only). */
-  async protectOutput(text: string, { sessionId }: Ctx, o: { restore?: boolean; restoreExternal?: boolean } = {}) {
-    this.guardLen(text);
+  async protectOutput(raw: string, { sessionId }: Ctx, o: { restore?: boolean; restoreExternal?: boolean } = {}) {
+    this.guardLen(raw);
+    const text = stripInvisible(raw);
     if ([...this.prov.ctx(sessionId).canaries].some((c) => text.includes(c))) {
       this.emit({ ts: Date.now(), sessionId, type: 'canary' });
       return { text: '[Đã chặn: phản hồi chứa dữ liệu nội bộ]', blocked: true, findings: [] as Finding[] };
@@ -138,7 +143,7 @@ export class Shield {
         ? `tham số "${bad.path}" = "${short(bad.value)}" chỉ xuất hiện trong nội dung không tin cậy (${bad.source}).`
         : `không xác định được nguồn của tham số "${bad.path}" = "${short(bad.value)}".`;
     const verb = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Chặn' }[action];
-    return { tool, risk, action, ruleId, params, reason: `${verb}: Agent gọi "${tool}" (rủi ro ${RISK_VI[risk]}); ${why}${leaks ? ' Tham số chứa dữ liệu nhạy cảm nên được coi là rủi ro cao.' : ''} [rule: ${ruleId}]` };
+    return { tool, risk, action, ruleId, params, reason: `${verb}: Agent gọi "${tool}" (rủi ro ${RISK_VI[risk]}); ${why}${leaks ? ' Tham số chứa dữ liệu nhạy cảm nên được coi là rủi ro cao.' : ''}${params.length ? ` Tham số: ${params.map((p) => `${p.path}="${short(p.value)}"`).join(', ')}.` : ''} [rule: ${ruleId}]` };
   }
 
   /** Wrap tool functions so every call goes through the firewall. `ask` needs an approver; without one it is denied. */
