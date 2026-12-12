@@ -8,7 +8,6 @@ const day = (d: Date) => new Date(d.getTime() + 7 * 60 * 60 * 1000).toISOString(
 
 function label(endpoint: string) {
   const [method, path = ''] = endpoint.split(' ');
-  if (path.includes('/guard/proxy/')) return 'Guard proxy';
   const action = /\/shield\/sessions\/[^/]+\/(input|external|tool-check|output)$/.exec(path)?.[1];
   if (action) return action;
   if (path.endsWith('/shield/sessions')) return 'Tạo session';
@@ -30,7 +29,7 @@ export function summarize(rows: RequestRow[], keys: { id: string; name: string; 
   for (const r of rows) {
     const d = byDate.get(day(r.createdAt));
     if (!d) continue;
-    // a refusal is "blocked" even though it answers 403
+    // a refusal counts as blocked, whatever it answered
     const kind = r.blocked ? 'blocked' : r.status >= 400 ? 'error' : 'ok';
     d[kind]++;
     totals[kind]++;

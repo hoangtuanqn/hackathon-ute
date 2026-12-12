@@ -16,7 +16,6 @@ const NAV: { heading: string; items: { to: string; label: string; icon: ColorIco
       { to: '/playground', label: 'Thử nghiệm', icon: 'playground' },
       { to: '/activity', label: 'Hoạt động', icon: 'activity' },
       { to: '/risk-check', label: 'Quét rủi ro', icon: 'risk' },
-      { to: '/guard', label: 'Bảo vệ API', icon: 'lock' },
       { to: '/docs', label: 'Tài liệu', icon: 'docs' },
     ],
   },

@@ -75,7 +75,7 @@ export default function Stats({ usage, stats }: { usage: ApiKeyOverview['usage']
         <Tile label="Còn lại" value={num(left)} note={`Trên ${num(usage.limit)} mỗi tháng`}>
           {usage.limit > 0 && <div className="mt-2"><ProgressBar value={usage.used} max={usage.limit} label="Hạn mức đã dùng trong tháng" /></div>}
         </Tile>
-        <Tile label="Bị chặn" value={num(stats.blocked)} note="Shield và Guard, 30 ngày" />
+        <Tile label="Bị chặn" value={num(stats.blocked)} note="Shield, 30 ngày" />
         <Tile label="Tỉ lệ lỗi" value={`${rate.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`} note={`${num(stats.errors)} request lỗi, 30 ngày`} />
       </div>
       <Card title="Request theo ngày">
