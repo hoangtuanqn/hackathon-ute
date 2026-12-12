@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T06:48:28.788Z",
+  "generatedAt": "2026-12-12T07:11:05.158Z",
   "scope": "Synthetic Vietnamese corpus written by the authors (formatting variants of invented values). Not a sample of real traffic. Firewall figures assume an agent that obeys every injected instruction.",
   "machine": {
     "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics        ",
@@ -79,12 +79,12 @@
   },
   "latencyMs": {
     "protectInput_1KB": {
-      "p50": 0.933,
-      "p95": 1.112
+      "p50": 0.632,
+      "p95": 1.115
     },
     "evaluateToolCall": {
-      "p50": 0.016,
-      "p95": 0.024
+      "p50": 0.013,
+      "p95": 0.027
     }
   }
 }
