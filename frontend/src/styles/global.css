@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-serif: "Newsreader", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-cream: #f2eee6;
-  --color-paper: #fbf9f4;
-  --color-ink: #15171e;
-  --color-ink2: #1f232e;
-  --color-line: #dcd5c6;
-  --color-sub: #6a655a;
+  --color-cream: #f8fafc;
+  --color-paper: #ffffff;
+  --color-ink: #09090b;
+  --color-ink2: #0f172a;
+  --color-line: #e2e8f0;
+  --color-sub: #52525b;
   --color-blue: #2640c8;
-  --color-sky: #9db0ff;
-  --color-red: #c8321f;
-  --color-coral: #ff7a66;
+  --color-sky: #93b4ff;
+  --color-red: #dc2626;
+  --color-coral: #f87171;
 
   --animate-rise: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-rise-flash: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both, flash 1.4s ease-out both;
@@ -25,8 +25,8 @@
     to { opacity: 1; transform: none; }
   }
   @keyframes flash {
-    from { background-color: rgb(200 50 31 / 0.35); }
-    to { background-color: rgb(200 50 31 / 0.08); }
+    from { background-color: rgb(220 38 38 / 0.30); }
+    to { background-color: rgb(220 38 38 / 0.08); }
   }
   @keyframes marquee {
     to { transform: translateX(-50%); }
@@ -35,12 +35,19 @@
 
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 5rem; overflow-x: clip; }
-  body { @apply bg-cream font-sans text-ink antialiased selection:bg-ink selection:text-cream; overflow-x: clip; }
+  body { @apply bg-cream font-sans text-[15px] leading-relaxed text-ink selection:bg-blue/15 selection:text-ink; overflow-x: clip; }
   button { cursor: pointer; }
   :is(a, button, [tabindex]):focus-visible {
     outline: 2px solid var(--color-blue);
     outline-offset: 2px;
   }
+}
+
+.bg-arch-grid {
+  background-image:
+    linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 23 42 / 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 @media (prefers-reduced-motion: reduce) {

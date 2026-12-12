@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Outlet } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import Logo from '@/components/Logo';
 import Button from '@/components/ui/Button';
 import { NAV_IDS, NAV_LINKS } from '@/constants/landing';
@@ -52,10 +52,10 @@ function Header() {
   }, [menuOpen, dispatch]);
 
   return (
-    <header className={cn('sticky top-0 z-50 border-b border-line bg-cream/90 backdrop-blur transition-shadow duration-300', scrolled && 'shadow-[0_10px_30px_-18px_rgba(21,23,30,.35)]')}>
+    <header className={cn('sticky top-0 z-50 border-b border-line/80 bg-cream/85 backdrop-blur-md transition-shadow duration-300', scrolled && 'shadow-[0_10px_30px_-18px_rgba(15,23,42,.22)]')}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <a href="#top" aria-label="BitHawk home" className="transition-transform duration-300 hover:scale-[1.03]"><Logo /></a>
-        <nav className="hidden items-center gap-9 text-sm font-medium text-sub md:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-9 text-[15px] font-medium text-sub md:flex" aria-label="Primary">
           {NAV_LINKS.map((l) => (
             <a
               key={l.id}
@@ -67,8 +67,11 @@ function Header() {
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <Button size="md" href="/login" className="hidden sm:inline-flex">Sign in</Button>
+        <div className="flex items-center gap-2.5">
+          <Link to="/login" className="hidden rounded-full px-3.5 py-2 text-[15px] font-medium text-sub transition-colors hover:text-ink sm:inline-flex">
+            Sign in
+          </Link>
+          <Button size="md" href="#demo" className="hidden sm:inline-flex">Try live demo</Button>
           <button
             type="button"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -93,7 +96,7 @@ function Header() {
                   aria-current={active === l.id ? 'true' : undefined}
                   onClick={() => dispatch(setMobileNavOpen(false))}
                   className={cn(
-                    'block rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                    'block rounded-xl px-3 py-2.5 text-base font-medium transition-colors',
                     active === l.id ? 'bg-cream text-ink' : 'text-sub hover:bg-cream/60 hover:text-ink',
                   )}
                 >
@@ -102,8 +105,9 @@ function Header() {
               </li>
             ))}
           </ul>
-          <div className="mt-4 pt-3 border-t border-line">
-            <Button size="block" href="/login" onClick={() => dispatch(setMobileNavOpen(false))}>Sign in</Button>
+          <div className="mt-4 flex flex-col gap-2 border-t border-line pt-3">
+            <Button size="block" variant="outline" to="/login" onClick={() => dispatch(setMobileNavOpen(false))}>Sign in</Button>
+            <Button size="block" href="#demo" onClick={() => dispatch(setMobileNavOpen(false))}>Try live demo</Button>
           </div>
         </nav>
       )}

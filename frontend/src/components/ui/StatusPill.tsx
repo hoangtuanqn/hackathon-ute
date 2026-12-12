@@ -11,7 +11,7 @@ const styles: Record<PillKind, { pill: string; dot: string }> = {
 
 export default function StatusPill({ kind, children }: { kind: PillKind; children: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold', styles[kind].pill)}>
+    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', styles[kind].pill)}>
       <i className={cn('h-1.5 w-1.5 rounded-full', styles[kind].dot)} />
       {children}
     </span>

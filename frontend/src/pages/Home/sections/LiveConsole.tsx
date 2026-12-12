@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import StatusPill from '@/components/ui/StatusPill';
-import { FEED_EVENTS, type FeedEvent } from '@/constants/landing';
+import { FEED_EVENTS, SIMULATED_ATTACKS, type FeedEvent } from '@/constants/landing';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { cn } from '@/lib/utils';
 
 interface Row extends FeedEvent { id: number; time: string }
-interface FeedState { n: number; total: number; ok: number; bad: number; rows: Row[] }
+interface FeedState { n: number; total: number; ok: number; bad: number; rows: Row[]; selectedId: number | null }
 
 const T0 = Date.now();
-const advance = (s: FeedState): FeedState => {
-  const e = FEED_EVENTS[s.n % FEED_EVENTS.length];
+const pushEvent = (s: FeedState, e: FeedEvent, selectNew = false): FeedState => {
   const time = new Date(T0 + s.n * 1700).toTimeString().slice(0, 8);
   return {
     n: s.n + 1,
@@ -17,9 +16,11 @@ const advance = (s: FeedState): FeedState => {
     ok: s.ok + (e.kind === 'bad' ? 0 : 1),
     bad: s.bad + (e.kind === 'bad' ? 1 : 0),
     rows: [{ ...e, id: s.n, time }, ...s.rows].slice(0, 8),
+    selectedId: selectNew ? s.n : s.selectedId,
   };
 };
-const initial = (): FeedState => Array.from({ length: 6 }).reduce<FeedState>((s) => advance(s), { n: 0, total: 12840, ok: 12311, bad: 529, rows: [] });
+const advance = (s: FeedState): FeedState => pushEvent(s, FEED_EVENTS[s.n % FEED_EVENTS.length]);
+const initial = (): FeedState => Array.from({ length: 6 }).reduce<FeedState>((s) => advance(s), { n: 0, total: 12840, ok: 12311, bad: 529, rows: [], selectedId: null });
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -27,10 +28,10 @@ export default function LiveConsole() {
   const reduce = useReducedMotion();
   const [feed, setFeed] = useState(initial);
   const [paused, setPaused] = useState(false);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const attackIdxRef = useRef(0);
   const winRef = useRef<HTMLDivElement>(null);
 
-  const selectedRow = feed.rows.find((r) => r.id === selectedId) ?? null;
+  const selectedRow = feed.rows.find((r) => r.id === feed.selectedId) ?? null;
 
   useEffect(() => {
     if (reduce || paused) return;
@@ -39,11 +40,18 @@ export default function LiveConsole() {
   }, [reduce, paused]);
 
   const selectRow = (id: number) => {
-    if (selectedId === id) {
-      setSelectedId(null);
+    if (feed.selectedId === id) {
+      setFeed((prev) => ({ ...prev, selectedId: null }));
       return;
     }
-    setSelectedId(id);
+    setFeed((prev) => ({ ...prev, selectedId: id }));
+    setPaused(true);
+  };
+
+  const simulateAttack = () => {
+    const attack = SIMULATED_ATTACKS[attackIdxRef.current % SIMULATED_ATTACKS.length];
+    attackIdxRef.current += 1;
+    setFeed((prev) => pushEvent(prev, attack, true));
     setPaused(true);
   };
 
@@ -63,21 +71,29 @@ export default function LiveConsole() {
       onPointerMove={tilt}
       onPointerLeave={() => winRef.current && (winRef.current.style.transform = '')}
     >
-      <div ref={winRef} className="overflow-hidden rounded-2xl border border-ink/80 bg-ink2 text-cream transition-transform duration-200 ease-out will-change-transform">
+      <div ref={winRef} className="relative overflow-hidden rounded-2xl border border-ink/15 bg-ink2 text-cream shadow-[0_32px_70px_-24px_rgba(9,9,11,0.35)] ring-1 ring-white/10 antialiased transition-transform duration-200 ease-out will-change-transform">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
           <div className="flex items-center gap-2">
             {[0, 1, 2].map((i) => <i key={i} className="h-3 w-3 rounded-full bg-white/15" />)}
-            <span className="ml-3 font-mono text-xs text-white/45">gateway · production</span>
+            <span className="ml-3 font-mono text-[13px] text-white/50">gateway · production</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={simulateAttack}
+              className="whitespace-nowrap rounded-full border border-coral/40 bg-red/15 px-3 py-1 font-mono text-xs font-medium text-coral transition-colors hover:border-coral/70 hover:bg-red/25 active:scale-95"
+            >
+              + Simulate attack
+            </button>
             <button
               type="button"
               onClick={() => setPaused((p) => !p)}
-              className="rounded-full border border-white/15 px-2.5 py-1 font-mono text-[11px] text-white/70 transition-colors hover:border-white/40 hover:text-cream"
+              className="whitespace-nowrap rounded-full border border-white/15 px-3 py-1 font-mono text-xs text-white/75 transition-colors hover:border-white/40 hover:text-cream"
             >
               {paused ? 'Resume feed' : 'Pause'}
             </button>
-            <span className="flex items-center gap-2 font-mono text-xs text-white/60">
+            <span className="flex items-center gap-2 whitespace-nowrap font-mono text-[13px] text-white/65">
               <span className={cn('h-1.5 w-1.5 rounded-full', paused ? 'bg-white/40' : 'bg-sky')} />
               {paused ? 'paused' : 'enforce mode'}
             </span>
@@ -90,14 +106,35 @@ export default function LiveConsole() {
             ['Blocked', feed.bad, 'text-coral'],
           ].map(([label, value, tone]) => (
             <div key={label} className="bg-ink2 px-6 py-5">
-              <p className="font-mono text-[11px] uppercase tracking-wider text-white/45">{label}</p>
-              <p className={cn('mt-1 font-serif text-4xl tabular-nums', tone)}>{fmt(Number(value))}</p>
+              <p className="font-mono text-xs uppercase tracking-wider text-white/50">{label}</p>
+              <p className={cn('mt-1 font-display text-4xl font-semibold tabular-nums tracking-[-0.015em]', tone)}>{fmt(Number(value))}</p>
             </div>
           ))}
         </div>
-        <div className="h-80 divide-y divide-white/5 overflow-hidden font-mono text-[13px]" aria-label="Simulated request log">
+        {selectedRow && (
+          <div className="animate-rise border-y border-white/15 bg-ink px-5 py-4 text-[13px]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 font-mono">
+                <StatusPill kind={selectedRow.kind}>{selectedRow.label}</StatusPill>
+                <span className="text-white/45">rule</span>
+                <code className="rounded bg-white/10 px-2 py-0.5 text-sky">{selectedRow.rule}</code>
+                <span className="text-white/30">·</span>
+                <span className="tabular-nums text-white/65">{selectedRow.latencyMs}ms</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setFeed((prev) => ({ ...prev, selectedId: null })); setPaused(false); }}
+                className="font-mono text-xs text-white/60 transition-colors hover:text-cream"
+              >
+                Close &amp; resume
+              </button>
+            </div>
+            <p className="mt-2 font-sans text-[15px] text-cream/90">{selectedRow.reason}</p>
+          </div>
+        )}
+        <div className="h-[21rem] divide-y divide-white/5 overflow-hidden font-mono text-sm" aria-label="Simulated request log">
           {feed.rows.map((r) => {
-            const isSelected = r.id === selectedId;
+            const isSelected = r.id === feed.selectedId;
             return (
               <button
                 key={r.id}
@@ -118,30 +155,10 @@ export default function LiveConsole() {
             );
           })}
         </div>
-        {selectedRow && (
-          <div className="animate-rise border-t border-white/15 bg-ink px-5 py-4 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2 font-mono">
-                <span className="text-white/40">rule</span>
-                <code className="rounded bg-white/10 px-2 py-0.5 text-sky">{selectedRow.rule}</code>
-                <span className="text-white/30">·</span>
-                <span className="tabular-nums text-white/60">{selectedRow.latencyMs}ms</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => { setSelectedId(null); setPaused(false); }}
-                className="font-mono text-[11px] text-white/50 transition-colors hover:text-cream"
-              >
-                Close &amp; resume
-              </button>
-            </div>
-            <p className="mt-2 font-sans text-sm text-cream/85">{selectedRow.reason}</p>
-          </div>
-        )}
       </div>
-      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-sub">
+      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[13px] text-sub">
         <span>Fig. 1 — Live request log. Simulated data.</span>
-        <span>Click any row to inspect decision reason.</span>
+        <span>Click any row or simulate an attack to inspect decision reason.</span>
       </figcaption>
     </figure>
   );
