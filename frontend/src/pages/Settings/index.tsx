@@ -131,10 +131,19 @@ export default function Settings() {
       <PageHeader title="Cài đặt" subtitle="Tài khoản của bạn và cách BitHawk liên hệ với bạn." />
       <div className="max-w-2xl space-y-6">
         <Card title="Hồ sơ">
-          <dl className="grid gap-3 text-sm sm:grid-cols-[120px_1fr]">
-            <dt className="text-sub">Tên</dt><dd className="text-ink">{user?.name}</dd>
-            <dt className="text-sub">Email</dt><dd className="text-ink">{user?.email}</dd>
-            <dt className="text-sub">Đăng nhập</dt><dd className="text-ink">Tài khoản Google</dd>
+          <dl className="space-y-3 text-sm">
+            <div className="grid gap-0.5 sm:grid-cols-[120px_1fr] sm:gap-3">
+              <dt className="text-sub">Tên</dt>
+              <dd className="break-words text-ink">{user?.name}</dd>
+            </div>
+            <div className="grid gap-0.5 sm:grid-cols-[120px_1fr] sm:gap-3">
+              <dt className="text-sub">Email</dt>
+              <dd className="break-words text-ink">{user?.email}</dd>
+            </div>
+            <div className="grid gap-0.5 sm:grid-cols-[120px_1fr] sm:gap-3">
+              <dt className="text-sub">Đăng nhập</dt>
+              <dd className="text-ink">Tài khoản Google</dd>
+            </div>
           </dl>
         </Card>
         <TelegramCard />
