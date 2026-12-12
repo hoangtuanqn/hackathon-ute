@@ -67,6 +67,7 @@ export default function ApiKeys() {
         action={allowed ? <Button size="md" onClick={() => { setError(''); setCreating(true); }}>Tạo key</Button> : undefined}
       />
       <div className="space-y-6">
+        <p className="text-sm"><Link to="/docs/api" className="font-semibold text-blue hover:underline">Xem tài liệu API →</Link></p>
         {!creating && alert}
         {data && !allowed && (
           <Card title="Cần gói Team">

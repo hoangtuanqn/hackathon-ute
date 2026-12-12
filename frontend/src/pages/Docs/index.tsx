@@ -1,12 +1,14 @@
 import { isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { NavLink, useLocation } from 'react-router';
 import PageHeader from '@/components/ui/PageHeader';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
 import { cn } from '@/lib/utils';
+import apiReference from '../../../../docs/api-reference.vi.md?raw';
 import guide from '../../../../docs/shield-guide.vi.md?raw';
 
-// The page renders the repo's own docs file, so the docs and the UI cannot drift apart.
+// The page renders the repo's own docs files, so the docs and the UI cannot drift apart.
 const text = (n: ReactNode): string => (Array.isArray(n) ? n.map(text).join('') : typeof n === 'string' || typeof n === 'number' ? String(n) : '');
 // accents are folded so Vietnamese headings still give readable, unique ids
 const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -15,8 +17,14 @@ const split = (title: string) => {
   return { num: m?.[1], label: m?.[2] ?? title };
 };
 
-const sections = [...guide.matchAll(/^## (.+)$/gm)].map((m) => ({ id: slug(m[1]!), ...split(m[1]!) }));
-const ids = sections.map((s) => s.id);
+const toDoc = (path: string, label: string, subtitle: string, body: string) => {
+  const sections = [...body.matchAll(/^## (.+)$/gm)].map((m) => ({ id: slug(m[1]!), ...split(m[1]!) }));
+  return { path, label, subtitle, body, sections, ids: sections.map((s) => s.id) };
+};
+const DOCS = [
+  toDoc('/docs', 'Hướng dẫn Shield', 'Bảo vệ AI agent bằng BitHawk Shield: cài đặt, chính sách, phê duyệt và bản demo.', guide),
+  toDoc('/docs/api', 'Tham chiếu API', 'Gọi BitHawk qua HTTP bằng API key: xác thực, endpoint, lỗi và giới hạn.', apiReference),
+] as const;
 
 function CodeBlock({ children }: { children: ReactNode }) {
   const [copied, setCopied] = useState(false);
@@ -73,10 +81,20 @@ const md: Components = {
 };
 
 export default function Docs() {
-  const active = useScrollSpy(ids);
+  const { pathname } = useLocation();
+  const doc = pathname.startsWith('/docs/api') ? DOCS[1] : DOCS[0];
+  const { sections } = doc;
+  const active = useScrollSpy(doc.ids);
   return (
     <>
-      <PageHeader title="Tài liệu" subtitle="Bảo vệ AI agent bằng BitHawk Shield: cài đặt, chính sách, phê duyệt và bản demo." />
+      <PageHeader title="Tài liệu" subtitle={doc.subtitle} />
+      <nav aria-label="Chọn tài liệu" className="mb-6 flex gap-6 border-b border-line">
+        {DOCS.map((d) => (
+          <NavLink key={d.path} to={d.path} end className={({ isActive }) => cn('-mb-px border-b-2 pb-2.5 text-sm font-semibold transition-colors', isActive ? 'border-blue text-blue' : 'border-transparent text-sub hover:text-ink')}>
+            {d.label}
+          </NavLink>
+        ))}
+      </nav>
       <details className="mb-6 rounded-xl border border-line bg-paper lg:hidden">
         <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-ink">
           Mục lục trong trang ({sections.length} mục)
@@ -120,7 +138,7 @@ export default function Docs() {
           </ul>
         </nav>
         <article className="min-w-0 max-w-3xl pb-24 text-[15px]">
-          <Markdown remarkPlugins={[remarkGfm]} disallowedElements={['img']} components={md}>{guide}</Markdown>
+          <Markdown remarkPlugins={[remarkGfm]} disallowedElements={['img']} components={md}>{doc.body}</Markdown>
         </article>
       </div>
     </>

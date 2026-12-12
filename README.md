@@ -16,7 +16,7 @@ npm run dev     # starts Docker services + frontend :5173, backend :4000, AI :80
 - URLs: app http://localhost:5173 - API docs http://localhost:8000/docs - phpMyAdmin http://localhost:8080
 - Change DB: edit `backend/prisma/schema.prisma`, then `npm run db:push`.
 - API base path: `/api/v1` (e.g. `POST /api/v1/chat`, `GET /api/v1/health`).
-- Public API for customers (`x-api-key`, Team plan): `/api/v1/shield/*` and `/api/v1/guard/proxy/:apiId/*`; reference in `docs/shield-guide.vi.md`.
+- Public API for customers (`x-api-key`, Team plan): `/api/v1/shield/*` and `/api/v1/guard/proxy/:apiId/*`; reference in `docs/api-reference.vi.md`.
 - Stop DB: `npm run db:down`.
 
 ## Structure

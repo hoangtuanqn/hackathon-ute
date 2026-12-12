@@ -35,6 +35,7 @@ export default function App() {
           <Route path="guard" element={<Guard />} />
           <Route path="api-keys" element={<ApiKeys />} />
           <Route path="docs" element={<Docs />} />
+          <Route path="docs/api" element={<Docs />} />
           <Route path="billing" element={<Billing />} />
           <Route path="settings" element={<Settings />} />
         </Route>
