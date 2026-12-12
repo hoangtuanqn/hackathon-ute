@@ -148,31 +148,57 @@ def pii_detect(body: PiiIn) -> PiiOut:
     return PiiOut(items=[PiiItem(type=i.type, text=HONORIFIC.sub("", i.text) if i.type == "NAME" else i.text) for i in found])
 
 
+def _ollama_model() -> str:
+    return os.getenv("OLLAMA_MODEL") or "qwen3:8b"
+
+
+def _ollama_fallback_url() -> str:
+    return os.getenv("OLLAMA_FALLBACK_URL", "http://localhost:11434").strip()
+
+
+def _parse_intent(raw: str) -> dict[str, Any]:
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE | re.DOTALL).strip()
+    data = json.loads(cleaned)
+    effects = [e for e in data.get("allowed_effects", []) if isinstance(e, str) and e in VALID_EFFECTS]
+    if "read" not in effects:
+        effects.insert(0, "read")
+    declared = str(data.get("declared_intent") or "user_request").strip()[:120]
+    return {"declaredIntent": declared, "allowedEffects": list(dict.fromkeys(effects))}
+
+
 @app.post("/intent/classify", dependencies=[Depends(require_internal_key)])
 def classify_intent(body: IntentIn):
     """Turn-0 intent classification on masked prompt text for OWASP ASI01 Intent Capsule."""
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
-    try:
-        r = Anthropic(timeout=15).messages.create(
-            model=MODEL,
-            max_tokens=150,
-            thinking={"type": "disabled"},
-            system=INTENT_SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": body.prompt}],
-        )
-        raw = "".join(getattr(b, "text", "") for b in r.content).strip()
-        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE | re.DOTALL).strip()
-        data = json.loads(cleaned)
-        effects = [e for e in data.get("allowed_effects", []) if isinstance(e, str) and e in VALID_EFFECTS]
-        if "read" not in effects:
-            effects.insert(0, "read")
-        declared = str(data.get("declared_intent") or "user_request").strip()[:120]
-        return {"declaredIntent": declared, "allowedEffects": list(dict.fromkeys(effects))}
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(502, f"intent classify error: {type(e).__name__}") from e
+    if url := os.getenv("OLLAMA_URL", "").strip():
+        try:
+            return _parse_intent(ollama_agent.classify_intent(url, _ollama_model(), INTENT_SYSTEM_PROMPT, body.prompt))
+        except Exception as e:
+            raise HTTPException(502, f"intent classify error: {type(e).__name__}") from e
+    fallback = _ollama_fallback_url()
+    if os.getenv("ANTHROPIC_API_KEY"):
+        try:
+            r = Anthropic(timeout=15).messages.create(
+                model=MODEL,
+                max_tokens=150,
+                thinking={"type": "disabled"},
+                system=INTENT_SYSTEM_PROMPT,
+                messages=[{"role": "user", "content": body.prompt}],
+            )
+            raw = "".join(getattr(b, "text", "") for b in r.content).strip()
+            return _parse_intent(raw)
+        except Exception as e:
+            if fallback:
+                try:
+                    return _parse_intent(ollama_agent.classify_intent(fallback, _ollama_model(), INTENT_SYSTEM_PROMPT, body.prompt))
+                except Exception as fe:
+                    raise HTTPException(502, f"intent classify error: {type(fe).__name__}") from fe
+            raise HTTPException(502, f"intent classify error: {type(e).__name__}") from e
+    if fallback:
+        try:
+            return _parse_intent(ollama_agent.classify_intent(fallback, _ollama_model(), INTENT_SYSTEM_PROMPT, body.prompt))
+        except Exception as e:
+            raise HTTPException(502, f"intent classify error: {type(e).__name__}") from e
+    raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
 
 
 @app.get("/health")
@@ -189,30 +215,41 @@ def chat(body: ChatIn):
 @app.post("/agent/step", dependencies=[Depends(require_internal_key)])
 def agent_step(body: AgentStepIn):
     """One LLM turn with tool calling. Stateless: the backend owns the loop and the tools.
-    Runs on Ollama when OLLAMA_URL is set, else on Claude."""
-    if url := os.getenv("OLLAMA_URL", ""):
+    Runs on Ollama when OLLAMA_URL is set, else on Claude with automatic fallback to local Ollama."""
+    if url := os.getenv("OLLAMA_URL", "").strip():
         try:
-            return ollama_agent.step(url, os.getenv("OLLAMA_MODEL") or "qwen3:8b", body.system, body.messages, body.tools)
+            return ollama_agent.step(url, _ollama_model(), body.system, body.messages, body.tools)
         except Exception as e:
             raise HTTPException(502, f"model error: {type(e).__name__}") from e
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
-    try:
-        r = Anthropic(timeout=25).messages.create(
-            model=MODEL, max_tokens=1024, thinking={"type": "disabled"},
-            system=body.system, messages=body.messages, tools=body.tools,
-        )
-    except Exception as e:  # model/network failure -> 502 so the backend can mark the run failed
-        raise HTTPException(502, f"model error: {type(e).__name__}") from e
-    content = [b.model_dump(exclude_none=True) for b in r.content]
-    if r.stop_reason == "refusal" and not content:  # a refusal can come back empty: say so instead of a blank reply
-        content = [{"type": "text", "text": "Tôi không thể thực hiện yêu cầu này."}]
-    usage = getattr(r, "usage", None)
-    return {
-        "content": content,
-        "stop_reason": r.stop_reason,
-        "usage": {
-            "input_tokens": getattr(usage, "input_tokens", 0) if usage else 0,
-            "output_tokens": getattr(usage, "output_tokens", 0) if usage else 0,
-        },
-    }
+    fallback = _ollama_fallback_url()
+    if os.getenv("ANTHROPIC_API_KEY"):
+        try:
+            r = Anthropic(timeout=25).messages.create(
+                model=MODEL, max_tokens=1024, thinking={"type": "disabled"},
+                system=body.system, messages=body.messages, tools=body.tools,
+            )
+            content = [b.model_dump(exclude_none=True) for b in r.content]
+            if r.stop_reason == "refusal" and not content:  # a refusal can come back empty: say so instead of a blank reply
+                content = [{"type": "text", "text": "Tôi không thể thực hiện yêu cầu này."}]
+            usage = getattr(r, "usage", None)
+            return {
+                "content": content,
+                "stop_reason": r.stop_reason,
+                "usage": {
+                    "input_tokens": getattr(usage, "input_tokens", 0) if usage else 0,
+                    "output_tokens": getattr(usage, "output_tokens", 0) if usage else 0,
+                },
+            }
+        except Exception as e:  # model/network failure -> fall back to local Ollama when available
+            if fallback:
+                try:
+                    return ollama_agent.step(fallback, _ollama_model(), body.system, body.messages, body.tools)
+                except Exception as fe:
+                    raise HTTPException(502, f"model error: {type(fe).__name__}") from fe
+            raise HTTPException(502, f"model error: {type(e).__name__}") from e
+    if fallback:
+        try:
+            return ollama_agent.step(fallback, _ollama_model(), body.system, body.messages, body.tools)
+        except Exception as e:
+            raise HTTPException(502, f"model error: {type(e).__name__}") from e
+    raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
