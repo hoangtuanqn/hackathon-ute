@@ -29,7 +29,7 @@ export interface ToolDecision {
 
 export type ShieldEvent =
   | { ts: number; sessionId: string; type: 'pii'; direction: 'input' | 'output'; found: { type: string; category: string }[] }
-  | { ts: number; sessionId: string; type: 'tool_call'; tool: string; risk: Risk; action: Action; ruleId: string; reason: string; origins: { path: string; origin: Origin; source?: string }[]; approved?: boolean }
+  | { ts: number; sessionId: string; type: 'tool_call'; tool: string; risk: Risk; action: Action; ruleId: string; reason: string; origins: { path: string; origin: Origin; source?: string }[]; approved?: boolean; monitor?: boolean }
   | { ts: number; sessionId: string; type: 'canary' };
 
 export interface ApprovalRequest extends ToolDecision { sessionId: string }
@@ -122,10 +122,13 @@ export class Shield {
 
   /** Decide on one tool call without running it. */
   evaluate(tool: string, args: unknown, { sessionId }: Ctx): ToolDecision {
-    const risk = riskOf(this.policy, tool);
+    let risk = riskOf(this.policy, tool);
     const only = paramsOf(this.policy, tool);
     const checked = only && args && typeof args === 'object' ? Object.fromEntries(Object.entries(args).filter(([k]) => only.includes(k))) : args;
     const params = this.prov.params(sessionId, checked);
+    // sensitive data the user did not supply, leaving through an egress tool, counts as high risk (a recipient address alone is not sensitive)
+    const leaks = risk === 'medium' && params.some((p) => p.origin !== 'user' && detect(p.value).some((f) => f.type !== 'EMAIL'));
+    if (leaks) risk = 'high';
     const worst = worstOrigin(params.map((p) => p.origin));
     const { action, ruleId } = decide(this.policy, tool, risk, worst);
     const bad = params.find((p) => p.origin === worst && worst !== 'user');
@@ -135,7 +138,7 @@ export class Shield {
         ? `tham số "${bad.path}" = "${short(bad.value)}" chỉ xuất hiện trong nội dung không tin cậy (${bad.source}).`
         : `không xác định được nguồn của tham số "${bad.path}" = "${short(bad.value)}".`;
     const verb = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Chặn' }[action];
-    return { tool, risk, action, ruleId, params, reason: `${verb}: Agent gọi "${tool}" (rủi ro ${RISK_VI[risk]}); ${why} [rule: ${ruleId}]` };
+    return { tool, risk, action, ruleId, params, reason: `${verb}: Agent gọi "${tool}" (rủi ro ${RISK_VI[risk]}); ${why}${leaks ? ' Tham số chứa dữ liệu nhạy cảm nên được coi là rủi ro cao.' : ''} [rule: ${ruleId}]` };
   }
 
   /** Wrap tool functions so every call goes through the firewall. `ask` needs an approver; without one it is denied. */
@@ -153,10 +156,11 @@ export class Shield {
           if (riskOf(this.policy, name) !== 'low') throw new ShieldBlockedError(`Chặn: lỗi nội bộ khi kiểm tra "${name}" (${String(err)}).`);
           return (fn as (a: unknown) => unknown)(real);
         }
+        const monitor = this.policy.mode === 'monitor'; // log what would happen, enforce nothing
         let approved: boolean | undefined;
-        if (d.action === 'ask') approved = await this.askApprover(approve, { ...d, sessionId });
-        const ok = d.action === 'allow' || approved === true;
-        this.emit({ ts: Date.now(), sessionId, type: 'tool_call', tool: name, risk: d.risk, action: d.action, ruleId: d.ruleId, reason: this.redact(d.reason), origins: d.params.map(({ path, origin, source }) => ({ path, origin, source })), approved });
+        if (d.action === 'ask' && !monitor) approved = await this.askApprover(approve, { ...d, sessionId });
+        const ok = monitor || d.action === 'allow' || approved === true;
+        this.emit({ ts: Date.now(), sessionId, type: 'tool_call', tool: name, risk: d.risk, action: d.action, ruleId: d.ruleId, reason: this.redact(d.reason), origins: d.params.map(({ path, origin, source }) => ({ path, origin, source })), approved, ...(monitor && { monitor }) });
         if (!ok) throw new ShieldBlockedError(d.reason, d);
         return (fn as (a: unknown) => unknown)(real);
       };
