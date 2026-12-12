@@ -90,7 +90,7 @@ A working example is `backend/src/services/playground/agent.service.ts`.
 
 1. The arguments are the values listed in `params` (or all arguments if you did not set `params`). Set `params` to the arguments that decide **where data or money goes** (recipient, amount, order id). Generated text such as an email body or subject should not be listed, or every reply would need approval.
 2. Each value gets an origin, compared after normalizing case, accents and markup:
-   - `user`: it appears in something the user typed (or in the policy `allowlist`).
+   - `user`: it appears in something the user typed (or is listed in the policy `allowlist`).
    - `untrusted`: it appears only in content you passed to `protectExternal` or `addUntrusted`.
    - `unknown`: it appears nowhere. The model may have paraphrased or invented it.
 3. The worst origin among the arguments is used. The order is `user` < `unknown` < `untrusted`.
@@ -122,7 +122,7 @@ Pass an object or YAML text as `policy`. Rules you do not list fall back to the 
 ```yaml
 mode: enforce              # or monitor, see below
 default: ask
-allowlist: ["@company.test"]   # substrings that count as trusted wherever they appear in an argument
+allowlist: ["@company.test"]   # domains or exact values that are trusted as arguments
 maxCalls: 30               # after 30 tool calls in a session, calls that would be allowed ask a human instead
 tools:
   send_email: { risk: medium, params: [to, cc, bcc], allowed: ["@company.test", "@customer.test"] }
@@ -131,7 +131,7 @@ rules:
   - { id: med-untrusted-block, risk: medium, origin: untrusted, action: block }
 ```
 
-`allowed` limits where a tool may send: every checked argument must contain one of the listed values (case and accents ignored), otherwise the call is **blocked** with rule `tool-allowlist`, even if the user typed it. `maxCalls` is a brake against loops and slow leaks; call `shield.endSession(sessionId)` to reset the count.
+`allowed` limits where a tool may send: every checked argument must be one of the listed values, or a single address at a listed domain (`@company.test`), ignoring case, otherwise the call is **blocked** with rule `tool-allowlist`, even if the user typed it. `maxCalls` is a brake against loops and slow leaks; call `shield.endSession(sessionId)` to reset the count.
 
 A rule can set `tool`, `risk` and `origin` (each one value or a list) plus a required `action`. Bad policies throw at construction with a readable message.
 

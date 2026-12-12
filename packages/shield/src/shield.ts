@@ -7,7 +7,7 @@ import { inferFallbackIntent, IntentStore, normalizeEffects, type IntentCapsule,
 import { fold, normalize, showInvisible, stripInvisible } from './normalize.js';
 import { sanitizeMarkdownExfil } from './output.js';
 import { allowedOf, decide, effectOf, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
-import { Provenance, type ParamOrigin } from './provenance.js';
+import { isListed, Provenance, type ParamOrigin } from './provenance.js';
 import { Vault } from './vault.js';
 
 export interface ShieldOptions {
@@ -300,7 +300,7 @@ export class Shield {
     if (leaks) risk = 'high';
     const worst = worstOrigin(params.map((p) => p.origin));
     const allowed = allowedOf(this.policy, tool);
-    const outside = allowed && params.find((p) => !allowed.some((a) => fold(normalize(p.value).text).includes(fold(a))));
+    const outside = allowed && params.find((p) => !isListed(allowed, p.value));
     // arguments outside `params` (an email body) are not traced for routing, but sensitive data the user never typed still needs a person
     const carried = Boolean(
       only &&

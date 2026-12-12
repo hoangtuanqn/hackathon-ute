@@ -90,7 +90,7 @@ Một ví dụ chạy thật nằm ở `backend/src/services/playground/agent.se
 
 1. Các tham số được xét là những giá trị liệt kê trong `params` (hoặc toàn bộ tham số nếu bạn không đặt `params`). Hãy đặt `params` là những tham số quyết định **dữ liệu hoặc tiền đi đâu** (người nhận, số tiền, mã đơn). Văn bản do model sinh ra như nội dung hay tiêu đề email thì không nên liệt kê, nếu không mọi câu trả lời đều cần duyệt.
 2. Mỗi giá trị được gán một nguồn, so sánh sau khi chuẩn hóa chữ hoa/thường, dấu và thẻ markup:
-   - `user`: nó xuất hiện trong thứ người dùng đã gõ (hoặc trong `allowlist` của policy).
+   - `user`: nó xuất hiện trong thứ người dùng đã gõ (hoặc nằm trong danh sách `allowlist` của policy).
    - `untrusted`: nó chỉ xuất hiện trong nội dung bạn đã đưa qua `protectExternal` hoặc `addUntrusted`.
    - `unknown`: nó không xuất hiện ở đâu cả. Model có thể đã diễn đạt lại hoặc tự bịa ra.
 3. Lấy nguồn tệ nhất trong các tham số. Thứ tự là `user` < `unknown` < `untrusted`.
@@ -122,7 +122,7 @@ Truyền một object hoặc văn bản YAML vào `policy`. Phần `rules` bạn
 ```yaml
 mode: enforce              # hoặc monitor, xem phần sau
 default: ask
-allowlist: ["@company.test"]   # chuỗi con được coi là đáng tin ở bất cứ đâu trong một tham số
+allowlist: ["@company.test"]   # tên miền hoặc giá trị chính xác được coi là đáng tin
 maxCalls: 30               # sau 30 lời gọi tool trong một phiên, lời gọi lẽ ra được cho qua sẽ hỏi người duyệt
 tools:
   send_email: { risk: medium, params: [to, cc, bcc], allowed: ["@company.test", "@customer.test"] }
@@ -131,7 +131,7 @@ rules:
   - { id: med-untrusted-block, risk: medium, origin: untrusted, action: block }
 ```
 
-`allowed` giới hạn nơi tool được gửi tới: mọi tham số được kiểm tra phải chứa một trong các giá trị đã liệt kê (bỏ qua hoa/thường và dấu), nếu không lời gọi bị **chặn** với rule `tool-allowlist`, kể cả khi người dùng đã gõ địa chỉ đó. `maxCalls` là phanh chống vòng lặp và rò rỉ từ từ; gọi `shield.endSession(sessionId)` để đặt lại bộ đếm.
+`allowed` giới hạn nơi tool được gửi tới: mọi tham số được kiểm tra phải đúng là một giá trị đã liệt kê, hoặc một địa chỉ thuộc tên miền đã liệt kê (`@company.test`), bỏ qua hoa/thường, nếu không lời gọi bị **chặn** với rule `tool-allowlist`, kể cả khi người dùng đã gõ địa chỉ đó. `maxCalls` là phanh chống vòng lặp và rò rỉ từ từ; gọi `shield.endSession(sessionId)` để đặt lại bộ đếm.
 
 Một rule có thể đặt `tool`, `risk` và `origin` (mỗi trường là một giá trị hoặc một danh sách) cùng `action` là bắt buộc. Policy sai sẽ ném lỗi ngay khi khởi tạo, kèm thông báo dễ đọc.
 
