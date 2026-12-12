@@ -1,6 +1,9 @@
 import { dashboardRepository as repo } from '../repositories/dashboard.repositories.js';
+import { evalSummary } from './evalReport.service.js';
 
 export const dashboardService = {
+  evalReport: evalSummary,
+
   async summary(userId: string) {
     const [runs, byDecision, unprotected, canary, pii] = await Promise.all([
       repo.runCount(userId), repo.toolCallsByDecision(userId), repo.unprotectedCalls(userId), repo.canaryCount(userId), repo.piiDetails(userId),
