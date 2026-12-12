@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { requireAuth } from '../middlewares/auth.middlewares.js';
 import { authRouter } from './auth.routes.js';
+import { dashboardRouter } from './dashboard.routes.js';
 import { playgroundRouter } from './playground.routes.js';
 import { chatRouter } from './chat.routes.js';
 
 export const rootRouter = Router();
 rootRouter.get('/health', (_req, res) => void res.json({ ok: true }));
 rootRouter.use('/auth', authRouter);
+rootRouter.use('/dashboard', requireAuth, dashboardRouter);
 rootRouter.use('/playground', requireAuth, playgroundRouter);
 rootRouter.use('/chat', requireAuth, chatRouter);
