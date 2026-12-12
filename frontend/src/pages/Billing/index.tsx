@@ -9,8 +9,8 @@ import { useAppDispatch, useAppSelector } from '@/hooks/useRedux';
 import { usd } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { PlanDef } from '@/types/billing';
+import { errorMessage } from '@/utils/apiError';
 
-const errorMessage = (e: unknown) => (e as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Something went wrong. Please try again.';
 
 export default function Billing() {
   const dispatch = useAppDispatch();

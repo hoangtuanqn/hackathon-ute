@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { evalRequest, eventsRequest, summaryRequest } from '@/api-requests/dashboard.requests';
 import Button from '@/components/ui/Button';
+import PageHeader from '@/components/ui/PageHeader';
+import Pagination from '@/components/ui/Pagination';
+import { describeEvent } from '@/utils/events';
 import { useAppSelector } from '@/hooks/useRedux';
 import type { DashboardEvent, EvalReport, Summary } from '@/types/dashboard';
 
@@ -15,14 +18,6 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
 }
 
 const PAGE_SIZE = 10;
-
-function describe(e: DashboardEvent): string {
-  const d = e.detail ?? {};
-  if (e.type === 'tool_call') return `${e.tool}: ${e.decision} (${e.ruleId})`;
-  if (e.type === 'pii') return `Masked ${[...new Set(((d.found as { type: string }[]) ?? []).map((f) => f.type))].join(', ')}`;
-  if (e.type === 'canary') return 'Canary token leaked and blocked';
-  return `Approval for ${e.tool}: ${String(d.status)}`;
-}
 
 export default function Dashboard() {
   const user = useAppSelector((s) => s.auth.user);
@@ -51,10 +46,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-ink">Welcome, {user?.name}</h1>
-        <Button size="md" href="/playground">Open playground</Button>
-      </div>
+      <PageHeader title={`Welcome, ${user?.name ?? ''}`} subtitle="What Shield has done on your runs." action={<Button size="md" href="/playground">Open playground</Button>} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Runs" value={summary.runs} />
@@ -75,7 +67,7 @@ export default function Dashboard() {
           <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
             {events.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                <span className="text-ink [overflow-wrap:anywhere]">{describe(e)}</span>
+                <span className="text-ink [overflow-wrap:anywhere]">{describeEvent(e)}</span>
                 <span className="shrink-0 text-xs text-sub">{new Date(e.createdAt).toLocaleString()}</span>
               </li>
             ))}
@@ -85,13 +77,7 @@ export default function Dashboard() {
             No events yet. <Link to="/playground" className="text-blue underline">Run a scenario</Link> to see Shield at work.
           </p>
         )}
-        {total > PAGE_SIZE && (
-          <div className="mt-3 flex items-center justify-between text-sm text-sub">
-            <Button size="md" variant="outline" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-            <span>Page {page} of {Math.ceil(total / PAGE_SIZE)}</span>
-            <Button size="md" variant="outline" disabled={page * PAGE_SIZE >= total} onClick={() => setPage((p) => p + 1)}>Next</Button>
-          </div>
-        )}
+        <Pagination page={page} total={total} pageSize={PAGE_SIZE} onPage={setPage} />
       </section>
 
       {report && (

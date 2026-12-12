@@ -6,7 +6,8 @@ import MainLayout from '@/layout/MainLayout';
 import RequireAuth from '@/layout/RequireAuth';
 import AppLayout from '@/layout/AppLayout';
 import Billing from '@/pages/Billing';
-import ComingSoon from '@/components/ui/ComingSoon';
+import Activity from '@/pages/Activity';
+import Settings from '@/pages/Settings';
 import Dashboard from '@/pages/Dashboard';
 import Home from '@/pages/Home';
 import Login from '@/pages/Login';
@@ -25,9 +26,9 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="playground" element={<Playground />} />
-          <Route path="activity" element={<ComingSoon title="Activity" />} />
+          <Route path="activity" element={<Activity />} />
           <Route path="billing" element={<Billing />} />
-          <Route path="settings" element={<ComingSoon title="Settings" />} />
+          <Route path="settings" element={<Settings />} />
         </Route>
       </Route>
     </Routes>
