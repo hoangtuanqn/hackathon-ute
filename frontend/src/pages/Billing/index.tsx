@@ -160,12 +160,12 @@ export default function Billing() {
             <tbody className="divide-y divide-line">
               {acc.transactions.map((t) => (
                 <tr key={t.id} className="transition-colors hover:bg-cream/60">
-                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs tabular-nums text-sub">{new Date(t.createdAt).toLocaleString('vi-VN')}</td>
+                  <td className="whitespace-nowrap px-5 py-3 font-mono text-[13px] tabular-nums text-sub">{new Date(t.createdAt).toLocaleString('vi-VN')}</td>
                   <td className="px-5 py-3 text-ink">{localizeTransactionDescription(t.description)}</td>
-                  <td className={cn('whitespace-nowrap px-5 py-3 text-right font-mono text-xs font-semibold tabular-nums', t.amountCents < 0 ? 'text-ink' : 'text-emerald-700')}>
+                  <td className={cn('whitespace-nowrap px-5 py-3 text-right font-mono text-[13px] font-semibold tabular-nums', t.amountCents < 0 ? 'text-ink' : 'text-emerald-700')}>
                     {t.amountCents > 0 ? '+' : ''}{usd(t.amountCents)}
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-xs tabular-nums text-sub">{usd(t.balanceAfterCents)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-[13px] tabular-nums text-sub">{usd(t.balanceAfterCents)}</td>
                 </tr>
               ))}
             </tbody>
