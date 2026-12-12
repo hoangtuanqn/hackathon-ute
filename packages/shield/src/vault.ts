@@ -1,7 +1,8 @@
 import { normalize } from './normalize.js';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
-interface Entry { iv: Buffer; tag: Buffer; data: Buffer; expires: number }
+/** user: the person typed this value themselves (protectInput). Values that only came from outside content stay false. */
+interface Entry { iv: Buffer; tag: Buffer; data: Buffer; expires: number; user: boolean }
 
 /** Per-session token vault. Values are AES-256-GCM encrypted in memory with a key that never leaves the process. */
 export class Vault {
@@ -21,30 +22,34 @@ export class Vault {
    * The random suffix is per session and never shown to the user, so text a person or an attacker
    * types (<PHONE_1>) can never be mistaken for a real token and unmasked.
    */
-  tokenFor(sessionId: string, type: string, value: string): string {
+  tokenFor(sessionId: string, type: string, value: string, fromUser = false): string {
     const s = this.session(sessionId);
     const norm = normalize(value).text;
     const h = createHash('sha256').update(this.salt).update(type).update(type === 'EMAIL' ? norm.toLowerCase() : /^[\d\s.+-]+$/.test(norm) ? norm.replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0') : value).digest('hex');
     const known = s.byHash.get(h);
-    if (known) return known;
+    if (known) {
+      if (fromUser) s.byToken.get(known)!.user = true; // the user typed it too, so it is theirs to see
+      return known;
+    }
     const n = (s.counts.get(type) ?? 0) + 1;
     s.counts.set(type, n);
     const token = `<${type}_${n}#${s.nonce}>`;
     const iv = randomBytes(12);
     const c = createCipheriv('aes-256-gcm', this.key, iv);
     const data = Buffer.concat([c.update(value, 'utf8'), c.final()]);
-    s.byToken.set(token, { iv, tag: c.getAuthTag(), data, expires: Date.now() + this.ttlMs });
+    s.byToken.set(token, { iv, tag: c.getAuthTag(), data, expires: Date.now() + this.ttlMs, user: fromUser });
     s.byHash.set(h, token);
     return token;
   }
 
-  /** Replace every known token in text with its original value. Expired tokens stay as tokens. */
-  restore(sessionId: string, text: string): string {
+  /** Replace every known token in text with its original value. Expired tokens stay as tokens. With userOnly, tokens for values the user never typed become [TYPE]. */
+  restore(sessionId: string, text: string, userOnly = false): string {
     const s = this.sessions.get(sessionId);
     if (!s) return text;
     return text.replace(/<[A-Z]+_\d+#[0-9a-f]{8}>/g, (t) => {
       const e = s.byToken.get(t);
       if (!e || e.expires < Date.now()) return t;
+      if (userOnly && !e.user) return `[${/^<([A-Z]+)_/.exec(t)![1]}]`;
       const d = createDecipheriv('aes-256-gcm', this.key, e.iv).setAuthTag(e.tag);
       return Buffer.concat([d.update(e.data), d.final()]).toString('utf8');
     });

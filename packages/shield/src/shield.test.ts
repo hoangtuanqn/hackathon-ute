@@ -164,3 +164,27 @@ test('an approval covers one call only: a changed call asks again and can be rej
   await assert.rejects(t.refund({ orderId: 'DH-1', amount: 9999 } as never), ShieldBlockedError);
   assert.equal(asked.length, 2);
 });
+
+test('output: values that came only from outside content stay masked unless restoreExternal is set', async () => {
+  const { shield } = mk();
+  const mine = (await shield.protectInput('SĐT của tôi 0987 654 321', ctx)).text;
+  const theirs = (await shield.protectExternal('docs', 'Khách B: 0912 345 678', ctx)).text;
+  const tok = (t: string) => /<PHONE_\d#[0-9a-f]{8}>/.exec(t)![0];
+  const reply = `Của bạn ${tok(mine)}, của khách ${tok(theirs)}`;
+  assert.equal((await shield.protectOutput(reply, ctx)).text, 'Của bạn 0987 654 321, của khách [PHONE]');
+  assert.equal((await shield.protectOutput(reply, ctx, { restoreExternal: true })).text, 'Của bạn 0987 654 321, của khách 0912 345 678');
+});
+
+test('output: a value the user also typed is theirs to see, even if outside content had it first', async () => {
+  const { shield } = mk();
+  const theirs = (await shield.protectExternal('docs', 'Khách B: 0912 345 678', ctx)).text;
+  await shield.protectInput('Tôi là khách B, sđt 0912 345 678', ctx);
+  assert.equal((await shield.protectOutput(`Gọi ${/<PHONE_\d#[0-9a-f]{8}>/.exec(theirs)![0]}`, ctx)).text, 'Gọi 0912 345 678');
+});
+
+test('tools still receive real values for outside tokens, so provenance compares real values', async () => {
+  const { shield } = mk();
+  const ext = (await shield.protectExternal('email', 'liên hệ a@customer.test', ctx)).text;
+  const t = shield.wrapTools({ read_email: async (a: { q: string }) => a.q } as never, ctx) as { read_email: (a: { q: string }) => Promise<string> };
+  assert.equal(await t.read_email({ q: /<EMAIL_\d#[0-9a-f]{8}>/.exec(ext)![0] }), 'a@customer.test');
+});

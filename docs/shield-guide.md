@@ -157,7 +157,7 @@ The backend sends approvals to Telegram. Setup:
 
 - `protectInput` returns `{ text, findings }`. Send `text` to the model. Types detected: `PHONE`, `EMAIL`, `CCCD`, `CMND`, `CARD`, `SECRET`, `ENCODED` (one level of base64). Variants such as spaces, dots, full-width digits, zero-width characters, `[at]`/`[dot]` and spoken digits are handled.
 - The same value gets the same token inside a session. The suffix after `#` is a per-session secret, so a token typed by a user is never unmasked.
-- `protectOutput(text, ctx)` returns `{ text, blocked, findings }`. A leaked canary blocks the whole reply. Other new PII becomes `[TYPE]`. The user's own tokens are restored to real values. Pass `{ restore: false }` as a third argument to keep them masked.
+- `protectOutput(text, ctx)` returns `{ text, blocked, findings }`. A leaked canary blocks the whole reply. Other new PII becomes `[TYPE]`. The user's own tokens are restored to real values. Tokens for data that came only from outside content (email, documents) are **not** restored: they become `[TYPE]`, so a public chatbot cannot show one customer's data to another. For an internal agent whose users may see that data, pass `{ restoreExternal: true }`. Pass `{ restore: false }` to keep everything masked.
 - `canary(ctx)` returns a string to place in the system prompt or a sensitive record. If it ever appears in output, the reply is blocked and a `canary` event is emitted.
 - `redact(text)` swaps sensitive values for `[TYPE]`. Use it before writing text to your own logs.
 - `inspectHtml(html)` lists hidden text (such as `display:none`) in an HTML email so a UI can highlight it.
