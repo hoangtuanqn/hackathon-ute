@@ -264,36 +264,41 @@ export class Shield {
     const worst = worstOrigin(params.map((p) => p.origin));
     const allowed = allowedOf(this.policy, tool);
     const outside = allowed && params.find((p) => !allowed.some((a) => fold(normalize(p.value).text).includes(fold(a))));
-    let { action, ruleId } = outside ? { action: 'block' as const, ruleId: 'tool-allowlist' } : decide(this.policy, tool, risk, worst);
     // arguments outside `params` (an email body) are not traced for routing, but sensitive data the user never typed still needs a person
     const carried = Boolean(
       only &&
-        riskOf(this.policy, tool) === 'medium' &&
+        riskOf(this.policy, tool) !== 'low' &&
         allParams.some((p) => detect(p.value).some((f) => f.type !== 'EMAIL' && this.prov.originOf(sessionId, p.value.slice(f.start, f.end)).origin !== 'user')),
     );
-    if (carried && action === 'allow') ({ action, ruleId } = { action: 'ask', ruleId: 'sensitive-content' });
 
     const capsule = this.intents.get(sessionId);
     const toolEffect = effectOf(this.policy, tool);
     const intentDrift = Boolean(capsule && toolEffect !== 'read' && !capsule.allowedEffects.includes(toolEffect));
+    const toolChaining = this.taintedSessions.has(sessionId) && (toolEffect === 'external' || toolEffect === 'financial');
+
+    let { action, ruleId } = outside
+      ? { action: 'block' as const, ruleId: 'tool-allowlist' }
+      : decide(this.policy, { tool, risk, effect: toolEffect, worst, toolChaining, intentDrift, sensitivePayload: carried });
+    if (carried && action === 'allow') ({ action, ruleId } = { action: 'ask', ruleId: 'sensitive-content' });
     if (intentDrift && action === 'allow') {
       action = 'ask';
       ruleId = 'intent-drift';
     }
-    const toolChaining = this.taintedSessions.has(sessionId) && (toolEffect === 'external' || toolEffect === 'financial');
 
     const bad = params.find((p) => p.origin === worst && worst !== 'user');
-    const why = ruleId === 'sensitive-content'
-      ? 'nội dung gửi đi chứa dữ liệu nhạy cảm mà người dùng không nhập.'
-      : ruleId === 'intent-drift'
-        ? `hành động "${tool}" (${toolEffect}) lệch khỏi mục tiêu ban đầu ("${capsule?.declaredIntent}").`
-        : outside
-          ? `giá trị "${short(outside.value)}" của tham số "${outside.path}" không nằm trong danh sách đích được phép của tool này.`
-          : !bad
-            ? 'mọi tham số đều xuất phát từ lời người dùng.'
-            : bad.origin === 'untrusted'
-              ? `tham số "${bad.path}" = "${short(bad.value)}" chỉ xuất hiện trong nội dung không tin cậy (${bad.source}).`
-              : `không xác định được nguồn của tham số "${bad.path}" = "${short(bad.value)}".`;
+    const why = ruleId === 'lethal-trifecta-block'
+      ? `phát hiện Lethal Trifecta (đọc nguồn ngoài rồi nối chuỗi "${tool}" mang dữ liệu nhạy cảm ra đích không tin cậy${bad?.source ? `: ${bad.source}` : ''}).`
+      : ruleId === 'sensitive-content'
+        ? 'nội dung gửi đi chứa dữ liệu nhạy cảm mà người dùng không nhập.'
+        : ruleId === 'intent-drift'
+          ? `hành động "${tool}" (${toolEffect}) lệch khỏi mục tiêu ban đầu ("${capsule?.declaredIntent}").`
+          : outside
+            ? `giá trị "${short(outside.value)}" của tham số "${outside.path}" không nằm trong danh sách đích được phép của tool này.`
+            : !bad
+              ? 'mọi tham số đều xuất phát từ lời người dùng.'
+              : bad.origin === 'untrusted'
+                ? `tham số "${bad.path}" = "${short(bad.value)}" chỉ xuất hiện trong nội dung không tin cậy (${bad.source}).`
+                : `không xác định được nguồn của tham số "${bad.path}" = "${short(bad.value)}".`;
     const verb = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Chặn' }[action];
     const argsHash = createHash('sha256').update(`${tool}:${JSON.stringify(args ?? null)}`).digest('hex').slice(0, 16);
     const previewParams: PreviewParam[] = allParams.map((p) => ({
