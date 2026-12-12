@@ -10,6 +10,15 @@ import { usd } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { PlanDef } from '@/types/billing';
 import { errorMessage } from '@/utils/apiError';
+import { localizePlanFeature, localizeTransactionDescription } from '@/utils/localize';
+
+function CheckIcon() {
+  return (
+    <svg className="mt-0.5 h-4 w-4 shrink-0 text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m5 12 5 5L20 7" />
+    </svg>
+  );
+}
 
 export default function Billing() {
   const dispatch = useAppDispatch();
@@ -101,10 +110,17 @@ export default function Billing() {
             <Card key={p.id} className={cn('flex flex-col', current && 'border-blue ring-1 ring-blue')}>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-lg font-semibold text-ink">{p.name}</h3>
-                {current && <span className="rounded-full bg-blue/10 px-2.5 py-0.5 text-xs font-semibold text-blue">Hiện tại</span>}
+                {current && <span className="whitespace-nowrap rounded-full bg-blue/10 px-2.5 py-0.5 text-xs font-semibold text-blue">Hiện tại</span>}
               </div>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{price(p)}</p>
-              <ul className="mt-4 space-y-2 text-sm text-sub">{p.features.map((f) => <li key={f}>✓ {f}</li>)}</ul>
+              <ul className="mt-4 space-y-2.5 text-sm text-sub">
+                {p.features.map((f) => (
+                  <li key={f} className="flex items-start gap-2">
+                    <CheckIcon />
+                    <span>{localizePlanFeature(f)}</span>
+                  </li>
+                ))}
+              </ul>
               <div className="mt-auto pt-6">
                 {current ? (
                   <Button size="block" variant="outline" disabled>Gói của bạn</Button>
@@ -120,10 +136,10 @@ export default function Billing() {
         <Card className="flex flex-col">
           <h3 className="text-lg font-semibold text-ink">Enterprise</h3>
           <p className="mt-1 text-2xl font-semibold text-ink">Tùy chỉnh</p>
-          <ul className="mt-4 space-y-2 text-sm text-sub">
-            <li>✓ Tự lưu trữ / VPC</li>
-            <li>✓ SSO, RBAC, SLA</li>
-            <li>✓ Chính sách tùy chỉnh</li>
+          <ul className="mt-4 space-y-2.5 text-sm text-sub">
+            <li className="flex items-start gap-2"><CheckIcon /><span>Tự lưu trữ / VPC</span></li>
+            <li className="flex items-start gap-2"><CheckIcon /><span>SSO, RBAC, SLA</span></li>
+            <li className="flex items-start gap-2"><CheckIcon /><span>Chính sách tùy chỉnh</span></li>
           </ul>
           <div className="mt-auto pt-6"><Button size="block" variant="outline" href="mailto:sales@bithawk.test">Liên hệ chúng tôi</Button></div>
         </Card>
@@ -133,7 +149,7 @@ export default function Billing() {
       <Card className="overflow-x-auto p-0">
         {acc.transactions.length ? (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-line bg-cream/60 text-xs uppercase tracking-wider text-sub">
+            <thead className="border-b border-line bg-cream/70 text-xs font-medium text-sub">
               <tr>
                 <th className="px-5 py-3 font-semibold">Ngày</th>
                 <th className="px-5 py-3 font-semibold">Mô tả</th>
@@ -144,12 +160,12 @@ export default function Billing() {
             <tbody className="divide-y divide-line">
               {acc.transactions.map((t) => (
                 <tr key={t.id} className="transition-colors hover:bg-cream/60">
-                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs tabular-nums text-sub">{new Date(t.createdAt).toLocaleString('vi-VN')}</td>
-                  <td className="px-5 py-3 text-ink">{t.description}</td>
-                  <td className={cn('whitespace-nowrap px-5 py-3 text-right font-mono text-xs font-semibold tabular-nums', t.amountCents < 0 ? 'text-ink' : 'text-emerald-700')}>
+                  <td className="whitespace-nowrap px-5 py-3 font-mono text-[13px] tabular-nums text-sub">{new Date(t.createdAt).toLocaleString('vi-VN')}</td>
+                  <td className="px-5 py-3 text-ink">{localizeTransactionDescription(t.description)}</td>
+                  <td className={cn('whitespace-nowrap px-5 py-3 text-right font-mono text-[13px] font-semibold tabular-nums', t.amountCents < 0 ? 'text-ink' : 'text-emerald-700')}>
                     {t.amountCents > 0 ? '+' : ''}{usd(t.amountCents)}
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-xs tabular-nums text-sub">{usd(t.balanceAfterCents)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-[13px] tabular-nums text-sub">{usd(t.balanceAfterCents)}</td>
                 </tr>
               ))}
             </tbody>

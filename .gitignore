@@ -8,3 +8,4 @@ backend/src/generated
 
 # internal/personal data, never pushed
 _workspace/
+ai/models/

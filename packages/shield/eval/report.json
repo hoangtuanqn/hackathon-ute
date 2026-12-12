@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T14:43:51.370Z",
+  "generatedAt": "2026-12-12T14:56:08.634Z",
   "scope": "Synthetic Vietnamese + Adaptive White-box corpus (formatting variants, Unicode smuggling, goal drift, body leak, MARKDOWN_1). Firewall figures assume an agent that obeys every injected instruction.",
   "machine": {
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
@@ -117,12 +117,12 @@
   },
   "latencyMs": {
     "protectInput_1KB": {
-      "p50": 0.316,
-      "p95": 0.533
+      "p50": 0.319,
+      "p95": 0.5
     },
     "evaluateToolCall": {
-      "p50": 0.02,
-      "p95": 0.043
+      "p50": 0.028,
+      "p95": 0.049
     }
   }
 }

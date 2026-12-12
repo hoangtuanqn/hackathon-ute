@@ -2,6 +2,7 @@ import 'dotenv/config';
 
 export const env = {
   PORT: Number(process.env.PORT ?? 4000),
+  AI_INTERNAL_KEY: process.env.AI_INTERNAL_KEY ?? '',
   AI_URL: process.env.AI_URL ?? 'http://localhost:8000',
   DATABASE_URL: process.env.DATABASE_URL ?? 'mysql://root:hackathon@localhost:3306/hackathon',
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? '',

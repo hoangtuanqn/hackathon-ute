@@ -16,7 +16,7 @@ export default function Hero() {
           <span className="h-2 w-2 rounded-full bg-blue" aria-hidden="true" />
           <span>Cổng bảo mật runtime · API &amp; AI Agent</span>
         </div>
-        <h1 style={{ animationDelay: '.06s' }} className="animate-rise mx-auto mt-6 max-w-4xl text-balance font-display text-4xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-6xl lg:text-[4.25rem]">
+        <h1 style={{ animationDelay: '.06s' }} className="animate-rise mx-auto mt-6 max-w-4xl text-balance font-display text-4xl font-semibold leading-[1.24] tracking-[-0.01em] sm:text-6xl lg:text-[4.25rem]">
           Chặn tấn công vào API và AI agent <em className="not-italic text-blue">ngay từ cổng.</em>
         </h1>
         <p style={{ animationDelay: '.12s' }} className="animate-rise mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-sub sm:text-[1.15rem]">

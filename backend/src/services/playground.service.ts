@@ -3,7 +3,7 @@ import { runRepository } from '../repositories/run.repositories.js';
 import { AppError } from '../utils/appError.js';
 import { billingService } from './billing.service.js';
 import { notificationService } from './notification.service.js';
-import { aiService } from './ai.service.js';
+import { aiService, type PiiProvider } from './ai.service.js';
 import { runAgent, type EventInput, type Llm } from './playground/agent.service.js';
 import { settle, waitApproval } from './playground/approvals.js';
 
@@ -22,7 +22,7 @@ function recorder(runId: string) {
 }
 
 export const playgroundService = {
-  async start(userId: string, prompt: string, shieldOn: boolean, model: Llm = llm) {
+  async start(userId: string, prompt: string, shieldOn: boolean, detector: PiiProvider, model: Llm = llm) {
     await billingService.assertCanRun(userId);
     const { id } = await runRepository.create({ userId, prompt, shieldOn });
     const record = recorder(id);
@@ -30,6 +30,7 @@ export const playgroundService = {
     void runAgent(prompt, shieldOn, {
       runId: id,
       llm: model,
+      detector: (text) => aiService.detectPii(text, detector),
       classifyIntent: (maskedPrompt) => aiService.classifyIntent(maskedPrompt),
       record,
       setStatus: async (status) => void (await runRepository.update(id, { status })),
@@ -43,7 +44,7 @@ export const playgroundService = {
       .then((reply) => runRepository.update(id, { status: 'done', reply }))
       .catch((err: unknown) => {
         console.error(err);
-        return runRepository.update(id, { status: 'error', error: err instanceof Error ? err.message.slice(0, 480) : 'Agent failed' });
+        return runRepository.update(id, { status: 'error', error: 'Agent gặp lỗi. Chi tiết nằm trong log của máy chủ.' }); // the raw message can hold upstream or database details
       });
     return { id };
   },

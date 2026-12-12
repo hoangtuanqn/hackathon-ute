@@ -23,7 +23,7 @@ Gói chưa được publish. Nó nằm trong monorepo tại `packages/shield`.
 cd packages/shield
 npm install
 npm run build      # tạo thư mục dist/
-npm test           # 23 test
+npm test           # 30 test
 npm run eval       # ghi eval/report.json
 ```
 
@@ -123,12 +123,15 @@ Truyền một object hoặc văn bản YAML vào `policy`. Phần `rules` bạn
 mode: enforce              # hoặc monitor, xem phần sau
 default: ask
 allowlist: ["@company.test"]   # chuỗi con được coi là đáng tin ở bất cứ đâu trong một tham số
+maxCalls: 30               # sau 30 lời gọi tool trong một phiên, lời gọi lẽ ra được cho qua sẽ hỏi người duyệt
 tools:
-  send_email: { risk: medium, params: [to, cc, bcc] }
+  send_email: { risk: medium, params: [to, cc, bcc], allowed: ["@company.test", "@customer.test"] }
 rules:
   - { id: refund-always-ask, tool: refund, action: ask }
   - { id: med-untrusted-block, risk: medium, origin: untrusted, action: block }
 ```
+
+`allowed` giới hạn nơi tool được gửi tới: mọi tham số được kiểm tra phải chứa một trong các giá trị đã liệt kê (bỏ qua hoa/thường và dấu), nếu không lời gọi bị **chặn** với rule `tool-allowlist`, kể cả khi người dùng đã gõ địa chỉ đó. `maxCalls` là phanh chống vòng lặp và rò rỉ từ từ; gọi `shield.endSession(sessionId)` để đặt lại bộ đếm.
 
 Một rule có thể đặt `tool`, `risk` và `origin` (mỗi trường là một giá trị hoặc một danh sách) cùng `action` là bắt buộc. Policy sai sẽ ném lỗi ngay khi khởi tạo, kèm thông báo dễ đọc.
 
@@ -158,6 +161,7 @@ Backend gửi yêu cầu phê duyệt sang Telegram. Cách cài:
 - `protectInput` trả về `{ text, findings }`. Hãy gửi `text` cho model. Các loại được phát hiện: `PHONE`, `EMAIL`, `CCCD`, `CMND`, `CARD`, `SECRET`, `ENCODED` (base64 một lớp). Các biến thể như dấu cách, dấu chấm, chữ số full-width, ký tự zero-width, `[at]`/`[dot]` và số đọc bằng chữ đều được xử lý.
 - Cùng một giá trị nhận cùng một token trong một phiên. Phần sau `#` là bí mật riêng của phiên, nên token do người dùng tự gõ không bao giờ được giải mã.
 - `protectOutput(text, ctx)` trả về `{ text, blocked, findings }`. Nếu lộ canary, toàn bộ câu trả lời bị chặn. Dữ liệu nhạy cảm mới khác sẽ thành `[TYPE]`. Token của chính người dùng được khôi phục về giá trị thật. Token của dữ liệu chỉ đến từ nội dung bên ngoài (email, tài liệu) **không** được khôi phục: chúng thành `[TYPE]`, để một chatbot công khai không thể cho khách này xem dữ liệu của khách khác. Với agent nội bộ mà người dùng được phép xem dữ liệu đó, hãy truyền `{ restoreExternal: true }`. Truyền `{ restore: false }` để giữ mọi thứ ở dạng đã che.
+- Ký tự vô hình (zero-width, bidi, variation selector, ký tự tag Unicode) bị loại khỏi đầu vào, nội dung ngoài và đầu ra, nên không thể mang chỉ thị ẩn. Ảnh markdown và thẻ nhúng `<img>`/`<iframe>` trong đầu ra bị thay thế, vì giao diện chat sẽ tự tải chúng và có thể làm lộ dữ liệu qua URL. Liên kết thường được giữ.
 - `canary(ctx)` trả về một chuỗi để đặt trong system prompt hoặc một bản ghi nhạy cảm. Nếu nó xuất hiện trong đầu ra, câu trả lời bị chặn và một sự kiện `canary` được phát ra.
 - `redact(text)` đổi giá trị nhạy cảm thành `[TYPE]`. Dùng nó trước khi ghi văn bản vào log của bạn.
 - `inspectHtml(html)` liệt kê văn bản bị ẩn (như `display:none`) trong một email HTML để giao diện có thể làm nổi bật.

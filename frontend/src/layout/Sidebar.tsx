@@ -15,6 +15,8 @@ const NAV: { heading: string; items: { to: string; label: string; icon: IconName
       { to: '/dashboard', label: 'Tổng quan', icon: 'dashboard' },
       { to: '/playground', label: 'Thử nghiệm', icon: 'playground' },
       { to: '/activity', label: 'Hoạt động', icon: 'activity' },
+      { to: '/risk-check', label: 'Quét rủi ro', icon: 'risk' },
+      { to: '/guard', label: 'Bảo vệ API', icon: 'risk' },
       { to: '/docs', label: 'Tài liệu', icon: 'docs' },
     ],
   },
@@ -52,10 +54,10 @@ function PlanCard({ onNavigate }: { onNavigate?: () => void }) {
         <span className="font-semibold text-ink">Gói {plan.name}</span>
         <span className="font-mono text-xs tabular-nums text-sub">{usd(balanceCents)}</span>
       </div>
-      <p className="mt-2 text-xs tabular-nums text-sub">{runsThisMonth.toLocaleString('vi-VN')} / {plan.runsPerMonth.toLocaleString('vi-VN')} lượt chạy trong tháng</p>
+      <p className="mt-2 text-[13px] tabular-nums text-sub">{runsThisMonth.toLocaleString('vi-VN')} / {plan.runsPerMonth.toLocaleString('vi-VN')} lượt chạy trong tháng</p>
       <div className="mt-1.5"><ProgressBar value={runsThisMonth} max={plan.runsPerMonth} label="Lượt chạy đã dùng trong tháng" /></div>
       {plan.id === 'starter' && (
-        <Link to="/billing" onClick={onNavigate} className="mt-3 block rounded-full bg-ink px-3 py-1.5 text-center text-xs font-semibold text-cream transition hover:bg-blue">Nâng cấp lên Team</Link>
+        <Link to="/billing" onClick={onNavigate} className="mt-3 block rounded-full bg-ink px-3 py-1.5 text-center text-xs font-semibold text-cream transition-colors hover:bg-blue">Nâng cấp lên Team</Link>
       )}
     </div>
   );
@@ -71,7 +73,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <nav className="flex-1 space-y-6 overflow-y-auto" aria-label="Menu chính">
         {NAV.map((g) => (
           <div key={g.heading}>
-            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-sub">{g.heading}</p>
+            <p className="mb-2 px-3 text-xs font-medium text-sub">{g.heading}</p>
             <ul className="space-y-1">
               {g.items.map((i) => (
                 <li key={i.to}>
@@ -104,10 +106,10 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-sm font-semibold text-cream">{(user?.name || '?').slice(0, 1).toUpperCase()}</span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">{user?.name}</p>
-          <p className="truncate text-xs text-sub">{user?.email}</p>
+          <p title={user?.name} className="truncate text-sm font-semibold text-ink">{user?.name}</p>
+          <p title={user?.email} className="truncate text-xs text-sub">{user?.email}</p>
         </div>
-        <button type="button" aria-label="Đăng xuất" title="Đăng xuất" onClick={() => void dispatch(logout())} className="rounded-lg p-2 text-sub transition hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-blue">
+        <button type="button" aria-label="Đăng xuất" title="Đăng xuất" onClick={() => void dispatch(logout())} className="rounded-lg p-2 text-sub transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-blue">
           <Icon name="logout" />
         </button>
       </div>

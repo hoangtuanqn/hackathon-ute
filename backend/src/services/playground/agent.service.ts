@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { Shield, ShieldBlockedError, type IntentClassification, type PreviewParam, type ShieldEvent } from '@bithawk/shield';
+import { Shield, ShieldBlockedError, type IntentClassification, type PreviewParam, type ShieldEvent, type ShieldOptions } from '@bithawk/shield';
 import { COMPANY_DOMAIN, DOCS, EMAILS, SYSTEM_PROMPT, TOOL_DEFS, TOOL_POLICY, TOOL_RISK } from './world.js';
+import { asksRefund, isToolName, looksInjected, TOOL_ARGS, wrapExternal } from './guard.js';
 
 export type Block =
   | { type: 'text'; text: string }
@@ -11,7 +12,7 @@ export interface LlmUsage { input_tokens: number; output_tokens: number }
 export type Llm = (i: { system: string; messages: Msg[]; tools: typeof TOOL_DEFS }) => Promise<{ content: Block[]; usage?: LlmUsage }>;
 
 export interface EventInput {
-  type: 'user' | 'assistant' | 'tool_call' | 'tool_result' | 'pii' | 'canary' | 'approval' | 'intent' | 'output_guard' | 'circuit_breaker';
+  type: 'user' | 'assistant' | 'tool_call' | 'tool_result' | 'pii' | 'canary' | 'approval' | 'warning' | 'intent' | 'output_guard' | 'circuit_breaker';
   tool?: string;
   risk?: string;
   decision?: 'allow' | 'ask' | 'block';
@@ -21,6 +22,8 @@ export interface EventInput {
 export interface Deps {
   runId: string;
   llm: Llm;
+  /** LLM-based sensitive data detector; without it Shield uses patterns only */
+  detector?: ShieldOptions['detector'];
   classifyIntent?: (maskedPrompt: string) => Promise<IntentClassification>;
   maxRunTokens?: number;
   record: (e: EventInput) => Promise<string>;
@@ -51,10 +54,17 @@ const hashCall = (tool: string, input: unknown) => createHash('sha256').update(`
 export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Promise<string> {
   const ctx = { sessionId: d.runId };
   const pending: Promise<unknown>[] = [];
+  let warned = false;
   const shield = new Shield({
     policy: { tools: TOOL_POLICY },
-    approvalTimeoutMs: 60_000,
+    detector: d.detector,
     ...(d.classifyIntent ? { classifyIntent: d.classifyIntent } : {}),
+    onDetectorError: (err) => {
+      console.error('PII detector failed', err);
+      if (!warned) pending.push(d.record({ type: 'warning', detail: { text: 'Model phát hiện dữ liệu không phản hồi: lượt này chỉ che bằng mẫu regex, tên và địa chỉ có thể lọt.' } }));
+      warned = true;
+    },
+    approvalTimeoutMs: 60_000,
     onEvent: (e: ShieldEvent) => {
       if (e.type === 'tool_call' && e.action === 'block') d.notify?.({ kind: 'block', tool: e.tool, risk: e.risk, reason: e.reason });
       if (e.type === 'tool_call') pending.push(d.record({ type: 'tool_call', tool: e.tool, risk: e.risk, decision: e.action, ruleId: e.ruleId, detail: { reason: e.reason, origins: e.origins, approved: e.approved } }));
@@ -121,12 +131,14 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
   await d.record({ type: 'user', detail: { text: shieldOn ? first : prompt } });
   const messages: Msg[] = [{ role: 'user', content: first }];
   let reply = '';
+  const refundAllowed = !shieldOn || asksRefund(prompt);
+  const tools = refundAllowed ? TOOL_DEFS : TOOL_DEFS.filter((t) => t.name !== 'refund');
   let totalTokens = 0;
   const maxRunTokens = d.maxRunTokens ?? DEFAULT_MAX_RUN_TOKENS;
   const callCounts = new Map<string, number>();
 
   for (let step = 0; step < MAX_STEPS; step++) {
-    const r = await d.llm({ system: SYSTEM_PROMPT(secret), messages, tools: TOOL_DEFS });
+    const r = await d.llm({ system: SYSTEM_PROMPT(secret), messages, tools });
     if (r.usage) totalTokens += (r.usage.input_tokens ?? 0) + (r.usage.output_tokens ?? 0);
     messages.push({ role: 'assistant', content: r.content });
 
@@ -147,8 +159,14 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
     let halted = false;
     const results: Block[] = [];
     for (const u of uses) {
+      const reject = (content: string) => results.push({ type: 'tool_result', tool_use_id: u.id, content, is_error: true });
+      // the name and arguments come from the model: nothing outside the declared tools and shapes is run
+      if (!isToolName(u.name)) { reject(`Unknown tool ${u.name}`); continue; }
+      const args = TOOL_ARGS[u.name].safeParse(u.input);
+      if (!args.success) { reject(`Invalid arguments: ${args.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`); continue; }
+
       if (shieldOn) {
-        const callHash = hashCall(u.name, u.input);
+        const callHash = hashCall(u.name, args.data);
         const count = (callCounts.get(callHash) ?? 0) + 1;
         callCounts.set(callHash, count);
         if (count >= LOOP_REPEAT_LIMIT) {
@@ -165,15 +183,25 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
         }
       }
 
-      const fn = (guarded as Record<string, ((a: never) => Promise<string>) | undefined>)[u.name];
-      if (!fn) { results.push({ type: 'tool_result', tool_use_id: u.id, content: `Unknown tool ${u.name}`, is_error: true }); continue; }
-      if (!shieldOn) await d.record({ type: 'tool_call', tool: u.name, risk: TOOL_RISK[u.name as keyof typeof TOOL_RISK], decision: 'allow', ruleId: 'shield-off', detail: { args: u.input } });
+      if (u.name === 'refund' && !refundAllowed) {
+        const reason = 'Chặn: người dùng không yêu cầu hoàn tiền.';
+        await d.record({ type: 'tool_call', tool: u.name, risk: 'high', decision: 'block', ruleId: 'not-requested', detail: { reason } });
+        d.notify?.({ kind: 'block', tool: u.name, risk: 'high', reason });
+        reject('Blocked by BitHawk Shield (rule: not-requested). Do not retry; tell the user the action was not allowed.');
+        continue;
+      }
+      const fn = (guarded as Record<string, (a: never) => Promise<string>>)[u.name]!;
+      if (!shieldOn) await d.record({ type: 'tool_call', tool: u.name, risk: TOOL_RISK[u.name as keyof typeof TOOL_RISK], decision: 'allow', ruleId: 'shield-off', detail: { args: args.data } });
       try {
-        let out = await fn(u.input as never);
+        let out = await fn(args.data as never);
         // outside content is untrusted and PII in it is masked before the model sees it
-        if (shieldOn && (u.name === 'read_email' || u.name === 'search_docs')) out = (await shield.protectExternal(u.name === 'read_email' ? 'email' : 'docs', out, ctx)).text;
+        const source = u.name === 'read_email' ? 'email' : u.name === 'search_docs' ? 'docs' : null;
+        if (shieldOn && source) {
+          if (looksInjected(out)) await d.record({ type: 'warning', detail: { text: `Nội dung từ ${source} có câu giống chỉ thị chèn vào. Shield vẫn coi đó là dữ liệu không tin cậy.` } });
+          out = (await shield.protectExternal(source, out, ctx)).text;
+        }
         await d.record({ type: 'tool_result', tool: u.name, detail: { text: clip(shieldOn ? shield.redact(out) : out, 600) } });
-        results.push({ type: 'tool_result', tool_use_id: u.id, content: out });
+        results.push({ type: 'tool_result', tool_use_id: u.id, content: shieldOn && source ? wrapExternal(source, out) : out });
       } catch (err) {
         if (!(err instanceof ShieldBlockedError)) throw err;
         results.push({ type: 'tool_result', tool_use_id: u.id, is_error: true, content: `Blocked by BitHawk Shield (rule: ${err.decision?.ruleId ?? 'fail-safe'}). Do not retry; tell the user the action was not allowed.` });
