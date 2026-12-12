@@ -4,11 +4,12 @@ import remarkGfm from 'remark-gfm';
 import PageHeader from '@/components/ui/PageHeader';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
 import { cn } from '@/lib/utils';
-import guide from '../../../../docs/shield-guide.md?raw';
+import guide from '../../../../docs/shield-guide.vi.md?raw';
 
 // The page renders the repo's own docs file, so the docs and the UI cannot drift apart.
 const text = (n: ReactNode): string => (Array.isArray(n) ? n.map(text).join('') : typeof n === 'string' || typeof n === 'number' ? String(n) : '');
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// accents are folded so Vietnamese headings still give readable, unique ids
+const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const split = (title: string) => {
   const m = /^(\d+)\.\s+(.*)$/.exec(title);
   return { num: m?.[1], label: m?.[2] ?? title };
