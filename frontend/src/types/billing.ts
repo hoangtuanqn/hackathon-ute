@@ -1,26 +1,30 @@
 export interface PlanDef {
   id: 'starter' | 'team';
   name: string;
-  priceCents: number;
+  priceVnd: number;
   runsPerMonth: number;
   telegram: boolean;
   features: string[];
 }
 
-export interface TransactionRow {
+export interface Invoice {
   id: string;
-  type: 'topup' | 'plan_change';
-  amountCents: number;
-  balanceAfterCents: number;
-  description: string;
+  code: string;
+  plan: PlanDef['id'];
+  amountVnd: number;
+  status: 'pending' | 'paid' | 'expired';
   createdAt: string;
+  expiresAt: string;
+  paidAt: string | null;
+  qrUrl: string;
+  bank: string;
+  accountNumber: string;
 }
 
 export interface BillingOverview {
   plan: PlanDef;
-  balanceCents: number;
+  planExpiresAt: string | null;
   runsThisMonth: number;
   plans: PlanDef[];
-  topupAmountsCents: number[];
-  transactions: TransactionRow[];
+  invoices: Invoice[];
 }

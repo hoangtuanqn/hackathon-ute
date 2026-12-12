@@ -3,6 +3,7 @@ import Button from '@/components/ui/Button';
 import Reveal from '@/components/ui/Reveal';
 import SectionHeading from '@/components/ui/SectionHeading';
 import { PLANS } from '@/constants/landing';
+import { vnd } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export default function Pricing() {
@@ -30,7 +31,7 @@ export default function Pricing() {
                   {p.highlight && <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink">Phổ biến nhất</span>}
                 </div>
                 <p className="mt-4 font-display text-5xl font-semibold tracking-[-0.02em]">
-                  {price === null ? 'Liên hệ' : <><span key={String(annual)} className="inline-block animate-rise tabular-nums">${price}</span><span className={cn('font-sans text-base font-medium', p.highlight ? 'text-white/55' : 'text-sub')}> /tháng</span></>}
+                  {price === null ? 'Liên hệ' : <><span key={String(annual)} className="inline-block animate-rise tabular-nums">{vnd(price)}</span><span className={cn('font-sans text-base font-medium', p.highlight ? 'text-white/55' : 'text-sub')}> /tháng</span></>}
                 </p>
                 <ul className={cn('mt-7 flex-1 space-y-3 text-[15px]', p.highlight ? 'text-white/80' : 'text-sub')}>
                   {p.features.map((f) => (

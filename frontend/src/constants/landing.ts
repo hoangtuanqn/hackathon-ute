@@ -192,7 +192,7 @@ export interface Plan {
 
 export const PLANS: readonly Plan[] = [
   { name: 'Starter', monthly: 0, annual: 0, features: ['100K lượt / tháng', 'Schema và giới hạn tần suất', 'Nhật ký kiểm toán 7 ngày'], cta: 'Bắt đầu' },
-  { name: 'Team', monthly: 49, annual: 39, features: ['5M lượt / tháng', 'LLM guard và che PII', 'Agent Firewall với phê duyệt qua Telegram', 'Nhật ký kiểm toán 90 ngày'], cta: 'Dùng thử miễn phí 14 ngày', highlight: true },
+  { name: 'Team', monthly: 199_000, annual: 159_000, features: ['5M lượt / tháng', 'LLM guard và che PII', 'Agent Firewall với phê duyệt qua Telegram', 'Nhật ký kiểm toán 90 ngày'], cta: 'Dùng thử miễn phí 14 ngày', highlight: true },
   { name: 'Enterprise', monthly: null, annual: null, features: ['Tự host / VPC', 'SSO, RBAC, SLA', 'Chính sách tùy chỉnh'], cta: 'Liên hệ chúng tôi' },
 ];
 

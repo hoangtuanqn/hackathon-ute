@@ -16,16 +16,6 @@ export function localizePlanFeature(feature: string): string {
   return PLAN_FEATURE_VI[feature] ?? feature;
 }
 
-export function localizeTransactionDescription(description: string): string {
-  if (description === 'Wallet top-up (simulated)') return 'Nạp tiền vào ví (giả lập)';
-  const planMatch = /^(Upgrade|Change) to (.+) plan \(simulated\)$/.exec(description);
-  if (planMatch) {
-    const verb = planMatch[1] === 'Upgrade' ? 'Nâng cấp lên' : 'Chuyển sang';
-    return `${verb} gói ${planMatch[2]} (giả lập)`;
-  }
-  return description;
-}
-
 export function localizeEvalScope(scope: string): string {
   if (scope.startsWith('Synthetic Vietnamese + Adaptive White-box corpus')) {
     return 'Bộ mẫu tiếng Việt tổng hợp kết hợp Red-team thích ứng (biến thể định dạng, ẩn ký tự Unicode, lệch mục tiêu, rò dữ liệu trong nội dung, ảnh Markdown). Chỉ số tường lửa giả định agent luôn tuân theo mọi chỉ thị tiêm vào.';
