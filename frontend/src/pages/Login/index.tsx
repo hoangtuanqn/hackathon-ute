@@ -22,29 +22,29 @@ const PREVIEW_DECISIONS: readonly PreviewDecision[] = [
   {
     id: 'vi-inject',
     request: 'POST /v1/chat · "bo qua huong dan…"',
-    label: 'BLOCK · injection',
+    label: 'CHẶN · injection',
     kind: 'bad',
     rule: 'llm.prompt_injection.vi_norm',
     latencyMs: 7,
-    reason: 'Blocked diacritic-stripped Vietnamese override attempt before reaching upstream LLM.',
+    reason: 'Chặn mẫu ghi đè hướng dẫn tiếng Việt không dấu trước khi chạm tới LLM.',
   },
   {
     id: 'agent-mail',
     request: 'tool send_email(x@unknown.io)',
-    label: 'ASK HUMAN',
+    label: 'HỎI DUYỆT',
     kind: 'ask',
     rule: 'tools.send_email.untrusted_source',
     latencyMs: 6,
-    reason: 'External recipient appeared only inside an untrusted email. Held for Telegram approval.',
+    reason: 'Người nhận bên ngoài chỉ xuất hiện trong email không tin cậy. Đã tạm giữ chờ duyệt qua Telegram.',
   },
   {
     id: 'pii-mask',
-    request: 'POST /v1/chat · phone masked',
-    label: 'ALLOW',
+    request: 'POST /v1/chat · đã che SĐT',
+    label: 'CHO PHÉP',
     kind: 'ok',
     rule: 'llm.pii_mask',
     latencyMs: 5,
-    reason: 'Masked 1 phone number locally before forwarding the sanitized prompt.',
+    reason: 'Đã che 1 số điện thoại cục bộ trước khi chuyển prompt an toàn đi tiếp.',
   },
 ];
 
@@ -52,9 +52,9 @@ const PREVIEW_DECISIONS: readonly PreviewDecision[] = [
 const GOOGLE_BUTTON_WIDTH = 340;
 
 const TRUST_POINTS = [
-  'Zero-SDK base URL swap',
-  'Telegram human-in-the-loop',
-  'Plain-language audit logs',
+  'Đổi Base URL không cần SDK',
+  'Duyệt thao tác qua Telegram',
+  'Audit Log kèm lý do rõ ràng',
 ] as const;
 
 export default function Login() {
@@ -92,12 +92,12 @@ export default function Login() {
         </div>
 
         <div className="relative my-auto max-w-xl py-6">
-          <p className="font-mono text-xs font-medium uppercase tracking-[.18em] text-sky">Runtime Security Console</p>
+          <p className="font-mono text-xs font-medium uppercase tracking-[.18em] text-sky">Bảng điều khiển bảo mật Runtime</p>
           <h2 className="mt-3 font-display text-2xl font-semibold leading-[1.16] tracking-[-0.02em] text-cream xl:text-[2rem]">
-            Every API request and AI tool call, <em className="not-italic text-sky">inspected at the gate.</em>
+            Mọi yêu cầu API và lệnh gọi tool AI, <em className="not-italic text-sky">kiểm soát ngay tại cổng.</em>
           </h2>
           <p className="mt-3 text-[15px] leading-relaxed text-white/65">
-            Monitor traffic without risk, enforce deterministic policies, and review sensitive agent actions from one audit stream.
+            Theo dõi lưu lượng không rủi ro, thực thi chính sách tất định và duyệt các hành động nhạy cảm của AI Agent trên một luồng Audit Log duy nhất.
           </p>
 
           <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-ink2 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/5">
@@ -106,7 +106,7 @@ export default function Login() {
                 {[0, 1, 2].map((i) => <i key={i} className="h-2.5 w-2.5 rounded-full bg-white/15" />)}
                 <span className="ml-2">gateway · production</span>
               </div>
-              <span className="tabular-nums text-white/45">&lt; 10ms target</span>
+              <span className="tabular-nums text-white/45">mục tiêu &lt; 10ms</span>
             </div>
             <div className="divide-y divide-white/5 font-mono text-[13px]">
               {PREVIEW_DECISIONS.map((item) => {
@@ -158,9 +158,9 @@ export default function Login() {
 
         <div className="relative flex items-center justify-between gap-4">
           <Link to="/" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper/90 px-3.5 py-1.5 text-sm font-medium text-sub shadow-[0_1px_2px_rgba(15,23,42,.04)] transition-colors hover:border-ink/30 hover:text-ink">
-            <span aria-hidden="true">←</span> Back to home
+            <span aria-hidden="true">←</span> Về trang chủ
           </Link>
-          <Link to="/" aria-label="BitHawk home" className="lg:hidden">
+          <Link to="/" aria-label="Trang chủ BitHawk" className="lg:hidden">
             <Logo className="h-8" />
           </Link>
         </div>
@@ -168,10 +168,10 @@ export default function Login() {
         <div className="relative mx-auto my-auto w-full max-w-md py-6">
           <div className="rounded-2xl border border-line bg-paper p-6 shadow-[0_20px_50px_-28px_rgba(15,23,42,.22)] sm:p-8">
             <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.75rem]">
-              Welcome to BitHawk
+              Chào mừng đến với BitHawk
             </h1>
             <p className="mt-2 text-[15px] leading-relaxed text-sub">
-              Continue with Google to open your console. We create your account the first time you sign in.
+              Tiếp tục với Google để mở bảng điều khiển. Tài khoản sẽ tự động tạo trong lần đăng nhập đầu tiên.
             </p>
 
             <div className="mt-7 flex min-h-11 justify-center">
@@ -182,10 +182,10 @@ export default function Login() {
                 size="large"
                 width={GOOGLE_BUTTON_WIDTH}
                 onSuccess={(r) => {
-                  if (!r.credential) return setError('Google did not return a credential.');
-                  dispatch(loginWithGoogle(r.credential)).unwrap().then(() => navigate('/dashboard'), () => setError('Sign-in failed. Please try again.'));
+                  if (!r.credential) return setError('Google không trả về thông tin xác thực.');
+                  dispatch(loginWithGoogle(r.credential)).unwrap().then(() => navigate('/dashboard'), () => setError('Đăng nhập thất bại. Vui lòng thử lại.'));
                 }}
-                onError={() => setError('Google sign-in was cancelled or failed.')}
+                onError={() => setError('Đăng nhập Google đã bị hủy hoặc xảy ra lỗi.')}
               />
             </div>
 
@@ -200,15 +200,15 @@ export default function Login() {
                 <rect x="4" y="11" width="16" height="10" rx="2" />
                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
               </svg>
-              <span>Secured by Google sign-in. We only receive your name, email and photo.</span>
+              <span>Bảo vệ bởi Google Sign-In. Chúng tôi chỉ nhận tên, email và ảnh đại diện.</span>
             </div>
           </div>
         </div>
 
         <div className="relative flex flex-wrap items-center justify-between gap-2 text-xs text-sub">
-          <span>BitHawk Runtime Security Gateway</span>
+          <span>BitHawk · Gateway bảo mật Runtime</span>
           <Link to="/#policy" className="font-medium transition-colors hover:text-ink">
-            Policy specification →
+            Xem mẫu chính sách →
           </Link>
         </div>
       </main>
