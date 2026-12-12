@@ -1,6 +1,6 @@
 # BitHawk API
 
-API cho phép hệ thống của bạn dùng Shield và Guard qua HTTP, bằng bất kỳ ngôn ngữ nào. Request và response đều là JSON.
+API cho phép hệ thống của bạn dùng Shield qua HTTP, bằng bất kỳ ngôn ngữ nào. Request và response đều là JSON.
 
 ## 1. Tổng quan
 
@@ -12,10 +12,7 @@ http://localhost:4000/api/v1
 
 Khi triển khai thật, thay bằng tên miền của bạn. Chỉ gọi API **từ server**, không gọi từ trình duyệt hay app di động: ai đọc được mã sẽ lấy được key.
 
-| Nhóm | Dùng để |
-|---|---|
-| Shield (`/shield/...`) | Che dữ liệu nhạy cảm trước khi tới model, kiểm tra lời gọi tool, kiểm tra câu trả lời |
-| Guard proxy (`/guard/proxy/...`) | Đứng trước API của bạn: chặn xem dữ liệu người khác, chặn field lạ, che dữ liệu |
+Shield (`/shield/...`) che dữ liệu nhạy cảm trước khi tới model, kiểm tra lời gọi tool và kiểm tra câu trả lời.
 
 Cần gói **Team** còn hạn.
 
@@ -27,7 +24,6 @@ Tạo key ở trang [API Keys](/api-keys) và gửi trong header `x-api-key` c�
 |---|---|---|
 | `x-api-key` | có | Key dạng `sk-bh-...` |
 | `content-type` | khi có body | `application/json` |
-| `authorization` | chỉ với Guard proxy | Token của **người dùng cuối** trong app của bạn |
 
 - Key chỉ hiện **một lần** khi tạo. BitHawk chỉ lưu bản băm nên không xem lại được.
 - Mỗi tài khoản có tối đa 10 key. Nên dùng riêng một key cho mỗi môi trường.
@@ -285,49 +281,7 @@ Response `200`:
 
 `blocked: true` nghĩa là toàn bộ câu trả lời bị chặn vì lộ dữ liệu nội bộ.
 
-## 11. Guard proxy
-
-`<METHOD> /guard/proxy/:apiId/<đường dẫn của API gốc>`
-
-Khai báo API ở trang [Bảo vệ API](/guard) để lấy `apiId`, rồi trỏ app của bạn vào proxy thay vì API gốc.
-
-```bash
-curl "$BASE/guard/proxy/$API_ID/orders/1001" \
-  -H "x-api-key: $BITHAWK_API_KEY" \
-  -H "authorization: Bearer $END_USER_TOKEN"
-```
-
-Khi được phép, response là response của API gốc, với field nhạy cảm đã che:
-
-```json
-{ "orderId": "1001", "userId": "an", "phone": "091*****78", "total": 250000 }
-```
-
-Khi bị chặn:
-
-```json
-{
-  "type": "error",
-  "error": { "type": "permission_error", "message": "Chặn: bạn không phải chủ của dữ liệu này", "details": { "rule": "bola" } },
-  "request_id": "req_aadb625bd2ea942fe1bfad85d57cceab"
-}
-```
-
-| `details.rule` | HTTP | Ý nghĩa |
-|---|---|---|
-| `unknown-route` | 404 | Method và đường dẫn chưa khai báo |
-| `unknown-field` | 400 | Có query string (chưa hỗ trợ) |
-| `invalid-input` | 400 | Body có field lạ hoặc sai kiểu |
-| `bad-token` | 401 | Token người dùng cuối không hợp lệ |
-| `bola` | 403 | Người dùng cuối không phải chủ dữ liệu |
-| `no-secret` | 500 | Route kiểm tra chủ sở hữu nhưng API chưa có JWT secret |
-| `upstream-error` | theo API gốc | API gốc trả lỗi |
-| `not-json` | 502 | API gốc không trả JSON |
-| `upstream-unreachable` | 502 | Không gọi được API gốc |
-
-Proxy chỉ chuyển tiếp `authorization` và body. `x-api-key` không bao giờ được gửi tới API của bạn.
-
-## 12. Lỗi
+## 11. Lỗi
 
 Mọi response có header `request-id`. Gửi mã này khi cần hỗ trợ. Lỗi luôn có dạng:
 
@@ -340,15 +294,15 @@ Mọi response có header `request-id`. Gửi mã này khi cần hỗ trợ. L�
 | 400 | `invalid_request_error` | Body sai | Sửa theo `message`, đừng thử lại nguyên văn |
 | 401 | `authentication_error` | Thiếu, sai, đã tắt hoặc hết hạn key | Kiểm tra key |
 | 402 | `billing_error` | Hết hạn mức tháng | Đợi sang tháng |
-| 403 | `permission_error` | Gói không còn hạn, hoặc Guard chặn | Gia hạn gói, hoặc xem `details.rule` |
+| 403 | `permission_error` | Gói không còn hạn | Gia hạn gói |
 | 404 | `not_found_error` | Session hay API không có, hoặc không phải của bạn | Tạo session mới |
 | 413 | `request_too_large` | Body trên 1MB, hoặc session đã đầy | Chia nhỏ, hoặc tạo session mới |
 | 429 | `rate_limit_error` | Quá tốc độ, hoặc quá 100 session | Đợi theo `retry-after`, hoặc xoá bớt session |
-| 500, 502 | `api_error` | Lỗi phía BitHawk hoặc API gốc | Thử lại với thời gian chờ tăng dần |
+| 500 | `api_error` | Lỗi phía BitHawk | Thử lại với thời gian chờ tăng dần |
 
 Nếu không nhận được quyết định từ `tool-check` (lỗi hoặc hết giờ), hãy coi như `block`.
 
-## 13. Giới hạn sử dụng
+## 12. Giới hạn sử dụng
 
 | Giới hạn | Giá trị | Tính theo |
 |---|---|---|
@@ -366,7 +320,7 @@ Tạo thêm key không làm tăng giới hạn. Request đã qua được kiểm
 
 Số liệu sử dụng và số lần bị chặn xem ở trang [API Keys](/api-keys).
 
-## 14. Giới hạn của Shield
+## 13. Giới hạn của Shield
 
 - Shield giảm rủi ro, không bảo đảm an toàn tuyệt đối. Luôn có người duyệt cho hành động rủi ro cao.
 - Nếu model viết lại một giá trị (dịch, mã hoá, tách nhỏ), việc truy nguồn có thể thất bại và giá trị thành `unknown`.
