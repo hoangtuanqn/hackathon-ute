@@ -21,7 +21,8 @@ const TIMEOUT_MS = 30_000;
 /** Never includes the password: the library's messages do not carry it. */
 function describe(err: unknown): string {
   if (typeof err === 'object' && err && 'authenticationFailed' in err && err.authenticationFailed) {
-    return 'Gmail từ chối đăng nhập. Kiểm tra MAIL_IMAP_USER và mật khẩu ứng dụng (tài khoản phải bật xác minh 2 bước).';
+    const said = 'responseText' in err && typeof err.responseText === 'string' ? ` Gmail báo: "${err.responseText.slice(0, 120)}".` : '';
+    return `Gmail từ chối đăng nhập.${said} Kiểm tra MAIL_IMAP_USER và mật khẩu ứng dụng (tài khoản phải bật xác minh 2 bước).`;
   }
   return `Không đọc được hộp thư: ${(err instanceof Error ? err.message : String(err)).slice(0, 200)}`;
 }
