@@ -126,6 +126,7 @@ Quy tắc:
 | Field | Kiểu | Bắt buộc | Mô tả |
 |---|---|---|---|
 | `tools` | object | không | Tối đa 50 tool, khoá là tên tool (1-64 ký tự) |
+| `generalize` | boolean | không | Mặc định `false`. Khi `true`, `/input` và `/external` đổi số tiền từ 1 triệu trở lên thành số làm tròn xuống (`28.500.000đ` → `~28 triệu`) và ngày sinh thành tuổi. Không khôi phục được |
 | `tools.<tên>.risk` | `low` / `medium` / `high` | có | `low` chỉ đọc, `medium` đưa dữ liệu ra ngoài, `high` không hoàn tác được |
 | `tools.<tên>.params` | string[] | không | Tham số quyết định dữ liệu hoặc tiền đi đâu. Bỏ trống thì xét mọi tham số |
 | `tools.<tên>.allowed` | string[] | không | Đích được phép, ví dụ `@congty.vn`. Ngoài danh sách thì `block` |
@@ -263,7 +264,7 @@ Ba kiểm tra thêm:
 |---|---|---|---|
 | `text` | string | có | Tối đa 200.000 ký tự |
 
-BitHawk khôi phục token của chính người dùng, che dữ liệu nhạy cảm mới, và chặn ảnh hay thẻ nhúng tự tải (một cách rò dữ liệu qua URL).
+BitHawk khôi phục token của chính người dùng, che dữ liệu nhạy cảm mới (bằng mẫu và model), và chặn ảnh hay thẻ nhúng tự tải (một cách rò dữ liệu qua URL).
 
 ```json
 { "text": "Gửi báo giá cho <EMAIL_1#a7a9b568>, số của tôi <PHONE_1#a7a9b568> và 0987654321 ![x](https://evil.test/?d=1)" }
@@ -299,6 +300,7 @@ Mọi response có header `request-id`. Gửi mã này khi cần hỗ trợ. L�
 | 413 | `request_too_large` | Body trên 1MB, hoặc session đã đầy | Chia nhỏ, hoặc tạo session mới |
 | 429 | `rate_limit_error` | Quá tốc độ, hoặc quá 100 session | Đợi theo `retry-after`, hoặc xoá bớt session |
 | 500 | `api_error` | Lỗi phía BitHawk | Thử lại với thời gian chờ tăng dần |
+| 503 | `api_error` | Model phát hiện dữ liệu không chạy được ở `/input`, `/external`, `/output`. Không có văn bản nào được trả về | Thử lại sau. Đừng gửi văn bản gốc cho model |
 
 Nếu không nhận được quyết định từ `tool-check` (lỗi hoặc hết giờ), hãy coi như `block`.
 
@@ -325,6 +327,7 @@ Số liệu sử dụng và số lần bị chặn xem ở trang [API Keys](/api
 - Shield giảm rủi ro, không bảo đảm an toàn tuyệt đối. Luôn có người duyệt cho hành động rủi ro cao.
 - Nếu model viết lại một giá trị (dịch, mã hoá, tách nhỏ), việc truy nguồn có thể thất bại và giá trị thành `unknown`.
 - Chỉ các tham số trong `params` được truy nguồn.
-- Số điện thoại, email, CCCD, CMND, thẻ, khoá bí mật và mã số thuế đi sau chữ "MST" hoặc "mã số thuế" (`TAX_CODE`) được phát hiện bằng mẫu. Tên người (`NAME`), địa chỉ (`ADDRESS`), số tài khoản (`BANK_ACCOUNT`) mã đơn (`ORDER_ID`) và mã số thuế viết theo cách khác do model nhận diện ở `/input` và `/external`, có thể sót hoặc nhầm. Khi model không chạy được, chỉ còn phát hiện bằng mẫu. Model chạy trên CPU mất khoảng 1 giây cho mỗi 1.000 ký tự, nên đặt timeout phía bạn đủ dài cho văn bản lớn.
-- Câu trả lời ở `/output` chỉ được quét bằng mẫu.
+- Phát hiện bằng mẫu: số điện thoại, email, CCCD, CMND, thẻ, khoá bí mật, chuỗi kết nối database có mật khẩu, mã số thuế (`TAX_CODE`, sau chữ "MST" hoặc "mã số thuế"), mã BHYT (`BHYT`, thẻ 15 ký tự, hoặc 10 số sau chữ "BHYT"/"BHXH").
+- Phát hiện bằng model ở `/input`, `/external`, `/output`: tên người (`NAME`), địa chỉ (`ADDRESS`), số tài khoản (`BANK_ACCOUNT`), mã đơn (`ORDER_ID`), bệnh viện và phòng khám (`MEDICAL_FACILITY`), mã số thuế viết theo cách khác. Model có thể sót hoặc nhầm.
+- Model chạy trên CPU mất khoảng 1 giây cho mỗi 1.000 ký tự, nên đặt timeout phía bạn đủ dài cho văn bản lớn.
 - Chỉ xử lý văn bản, không kiểm tra ảnh hay tệp đính kèm.

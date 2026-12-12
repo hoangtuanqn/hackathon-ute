@@ -6,7 +6,7 @@ const names = z.array(z.string().min(1).max(200)).max(50);
 const toolsPolicy = z.record(z.string().min(1).max(64), z.object({ risk: z.enum(['low', 'medium', 'high']), params: names.optional(), allowed: names.optional() })).refine((t) => Object.keys(t).length <= 50, 'At most 50 tools');
 export type ToolsPolicy = z.infer<typeof toolsPolicy>;
 
-export const createSessionBody = z.object({ tools: toolsPolicy.optional() }).default({});
+export const createSessionBody = z.object({ tools: toolsPolicy.optional(), generalize: z.boolean().optional() }).default({});
 export type CreateSessionBody = z.infer<typeof createSessionBody>;
 
 export const textBody = z.object({ text });

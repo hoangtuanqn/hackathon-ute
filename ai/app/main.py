@@ -74,7 +74,7 @@ class PiiIn(BaseModel):
 
 class PiiItem(BaseModel):
     model_config = ConfigDict(extra="forbid")  # structured outputs need additionalProperties: false
-    type: Literal["NAME", "ADDRESS", "ORDER_ID", "BANK_ACCOUNT", "TAX_CODE"]
+    type: Literal["NAME", "ADDRESS", "ORDER_ID", "BANK_ACCOUNT", "TAX_CODE", "MEDICAL_FACILITY"]
     text: str
 
 

@@ -37,6 +37,16 @@ class SealTagTest(unittest.TestCase):
         self.assertEqual(ner.tag_seal("số: 0109876543", Model()), [(4, 14, "TAX_CODE")])
 
 
+    def test_only_medical_organizations_are_kept(self):
+        text = "khám ở Bệnh viện Chợ Rẫy, làm ở Công ty ABC"
+
+        class Model:
+            def predict_entities(self, part, labels, threshold):
+                return [{"start": part.index(name), "end": part.index(name) + len(name), "label": "organization"} for name in ("Bệnh viện Chợ Rẫy", "Công ty ABC")]
+
+        self.assertEqual([(text[s:e], k) for s, e, k in ner.tag_seal(text, Model())], [("Bệnh viện Chợ Rẫy", "MEDICAL_FACILITY")])
+
+
 class RulesTest(unittest.TestCase):
     def test_order_codes_are_found_and_medical_or_product_terms_are_not(self):
         text = "đơn SPX0493827161, DH-99812, #240118XYZ; HbA1c LDL-C iPhone15 500mg 2.700.000"

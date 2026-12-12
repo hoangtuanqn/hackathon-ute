@@ -98,7 +98,8 @@ export const validatePublic =
 export const publicErrorHandler: ErrorRequestHandler = (err: unknown, _req, res, _next) => {
   // AppError and the body parser both carry a status; anything else is our fault and stays in the log
   const status = (err as { status?: number }).status;
-  if (status && status < 500) return fail(res, status, (err as Error).message);
+  // a 503 we raise on purpose tells the caller what to do, so its message is kept
+  if (status && (status < 500 || (status === 503 && err instanceof AppError))) return fail(res, status, (err as Error).message);
   console.error(err);
   fail(res, err instanceof AppError ? err.status : 500, 'Internal error. Please try again.');
 };

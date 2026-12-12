@@ -7,8 +7,15 @@ import { aiService } from './ai.service.js';
 
 interface Session { userId: string; shield: Shield; expiresAt: number; chars: number }
 
-// the AI server is down or too slow: the text is still masked by patterns
-const onDetectorError = (err: unknown) => console.error('PII detector failed', err);
+// the AI server is down or too slow: a customer relies on the answer being fully masked, so refuse instead
+const refuse = (detector: NonNullable<ShieldOptions['detector']>): ShieldOptions['detector'] => async (text) => {
+  try {
+    return await detector(text);
+  } catch (err) {
+    console.error('PII detector failed', err);
+    throw new AppError(503, 'Sensitive data detection is temporarily unavailable. Nothing was returned; retry later.');
+  }
+};
 
 // shortcut: in memory, one instance; move to Redis to scale out
 // every stored text is rescanned on each tool check, so its size bounds both memory and CPU
@@ -22,7 +29,7 @@ export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChar
   };
 
   return {
-    create(userId: string, tools: ToolsPolicy = {}) {
+    create(userId: string, tools: ToolsPolicy = {}, { generalize = false }: { generalize?: boolean } = {}) {
       let open = 0;
       for (const [id, s] of sessions) {
         if (s.expiresAt <= now()) sessions.delete(id);
@@ -32,7 +39,7 @@ export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChar
       const id = `sess_${randomBytes(16).toString('hex')}`;
       const expiresAt = now() + ttlMs;
       // the session owns the lifetime: tokens must not die while it is still in use
-      sessions.set(id, { userId, shield: new Shield({ policy: { tools }, vaultTtlMs: Infinity, detector, onDetectorError }), expiresAt, chars: 0 });
+      sessions.set(id, { userId, shield: new Shield({ policy: { tools }, vaultTtlMs: Infinity, generalize, ...(detector && { detector: refuse(detector), onDetectorFailure: 'block' }) }), expiresAt, chars: 0 });
       return { id, expiresAt: new Date(expiresAt) };
     },
     /** Using a session keeps it alive. `chars` is how much new text the session is about to keep. */

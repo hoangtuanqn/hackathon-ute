@@ -1,8 +1,8 @@
 import { fold, normalize } from './normalize.js';
 
-export type EntityType = 'PHONE' | 'EMAIL' | 'CCCD' | 'CMND' | 'TAX_CODE' | 'CARD' | 'SECRET' | 'ENCODED' | 'NAME' | 'ADDRESS' | 'ORDER_ID' | 'BANK_ACCOUNT';
+export type EntityType = 'PHONE' | 'EMAIL' | 'CCCD' | 'CMND' | 'TAX_CODE' | 'BHYT' | 'MEDICAL_FACILITY' | 'CARD' | 'SECRET' | 'ENCODED' | 'NAME' | 'ADDRESS' | 'ORDER_ID' | 'BANK_ACCOUNT';
 export type Category = 'PII' | 'PCI' | 'SECRET';
-export const CATEGORY: Record<EntityType, Category> = { PHONE: 'PII', EMAIL: 'PII', CCCD: 'PII', CMND: 'PII', TAX_CODE: 'PII', CARD: 'PCI', SECRET: 'SECRET', ENCODED: 'SECRET', NAME: 'PII', ADDRESS: 'PII', ORDER_ID: 'PII', BANK_ACCOUNT: 'PCI' };
+export const CATEGORY: Record<EntityType, Category> = { PHONE: 'PII', EMAIL: 'PII', CCCD: 'PII', CMND: 'PII', TAX_CODE: 'PII', BHYT: 'PII', MEDICAL_FACILITY: 'PII', CARD: 'PCI', SECRET: 'SECRET', ENCODED: 'SECRET', NAME: 'PII', ADDRESS: 'PII', ORDER_ID: 'PII', BANK_ACCOUNT: 'PCI' };
 
 export interface Finding {
   type: EntityType;
@@ -15,6 +15,9 @@ export interface Finding {
 const ID_CONTEXT = /cccd|can cuoc|cmnd|cmt|chung minh|dinh danh|citizen/;
 // the number must follow the words closely: a tax code looks like a phone number or any other 10 digits
 const TAX_CONTEXT = /(?:\bmst\b|ma so thue|tax (?:code|id))\D{0,20}$/;
+const INSURANCE_CONTEXT = /(?:\bbhyt\b|\bbhxh\b|bao hiem (?:y te|xa hoi))\D{0,20}$/;
+// health insurance card: two letters and 13 digits
+const INSURANCE_CARD = /\b[A-Z]{2}[ -]?\d(?:[ -]?\d){12}(?!\d)/g;
 // quantifiers are bounded (RFC: local part <= 64, label <= 63) so long runs cannot cause quadratic backtracking
 const EMAIL = /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,8}\.[a-z]{2,24}/gi;
 const SECRETS = [
@@ -22,6 +25,8 @@ const SECRETS = [
   /\bAKIA[0-9A-Z]{16}\b/g,
   /\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}/g,
   /\b(?:password|passwd|mat khau|mk)\s*[:=]\s*\S{4,}/gi,
+  // a connection string that carries a password
+  /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|mssql|sqlserver|ftp):\/\/[^\s"'<>@/]{0,200}:[^\s"'<>/]{1,200}@[^\s"'<>]{1,300}/gi,
 ];
 const DIGIT_RUN = /\d(?:[ .-]?\d)*/g; // linear: one optional separator then a digit
 
@@ -53,6 +58,7 @@ export function luhn(digits: string): boolean {
 function classify(digits: string, before: string): EntityType | null {
   const words = fold(before);
   const ctx = ID_CONTEXT.test(words);
+  if (digits.length === 10 && INSURANCE_CONTEXT.test(words)) return 'BHYT';
   if ((digits.length === 10 || digits.length === 13) && TAX_CONTEXT.test(words)) return 'TAX_CODE';
   if (/^0[35789]\d{8}$/.test(digits) || /^84[35789]\d{8}$/.test(digits)) return 'PHONE';
   if (digits.length >= 13 && digits.length <= 19 && luhn(digits)) return 'CARD';
@@ -85,6 +91,7 @@ export function detect(src: string, depth = 0): Finding[] {
       if (decoded.length >= 8 && PRINTABLE.test(decoded) && detect(decoded, 1).length) push('ENCODED', m.index, m.index + m[0].length);
     }
   for (const re of SECRETS) for (const m of text.matchAll(re)) push('SECRET', m.index, m.index + m[0].length);
+  for (const m of text.matchAll(INSURANCE_CARD)) push('BHYT', m.index, m.index + m[0].length);
   for (const m of text.matchAll(EMAIL)) push('EMAIL', m.index, m.index + m[0].length);
 
   for (const m of text.matchAll(DIGIT_RUN)) {
