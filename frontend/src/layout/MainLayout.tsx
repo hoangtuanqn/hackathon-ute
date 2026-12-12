@@ -52,7 +52,7 @@ function Header() {
   }, [menuOpen, dispatch]);
 
   return (
-    <header className={cn('sticky top-0 z-50 border-b border-line bg-cream/90 backdrop-blur transition-shadow duration-300', scrolled && 'shadow-[0_10px_30px_-18px_rgba(21,23,30,.35)]')}>
+    <header className={cn('sticky top-0 z-50 border-b border-line/80 bg-cream/85 backdrop-blur-md transition-shadow duration-300', scrolled && 'shadow-[0_10px_30px_-18px_rgba(15,23,42,.22)]')}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <a href="#top" aria-label="BitHawk home" className="transition-transform duration-300 hover:scale-[1.03]"><Logo /></a>
         <nav className="hidden items-center gap-9 text-[15px] font-medium text-sub md:flex" aria-label="Primary">
