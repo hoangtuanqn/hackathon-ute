@@ -16,7 +16,6 @@ const NAV: { heading: string; items: { to: string; label: string; icon: IconName
       { to: '/playground', label: 'Thử nghiệm', icon: 'playground' },
       { to: '/activity', label: 'Hoạt động', icon: 'activity' },
       { to: '/risk-check', label: 'Quét rủi ro', icon: 'risk' },
-      { to: '/coverage', label: 'Độ phủ OWASP', icon: 'coverage' },
       { to: '/docs', label: 'Tài liệu', icon: 'docs' },
     ],
   },

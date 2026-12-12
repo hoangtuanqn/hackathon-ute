@@ -1,20 +1,14 @@
-import { Link } from 'react-router';
-import { OWASP_BY_ID } from '@/constants/owasp';
+import { OWASP_NAME } from '@/constants/owasp';
 
-/** Small OWASP id chips; each deep-links to its item on /coverage and carries the item name as a tooltip. */
+/** Small OWASP id chips; each carries the item name as a tooltip. */
 export default function OwaspTags({ ids }: { ids: string[] }) {
   if (ids.length === 0) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       {ids.map((id) => (
-        <Link
-          key={id}
-          to={`/coverage#${id}`}
-          title={OWASP_BY_ID[id]?.name ?? id}
-          className="rounded bg-ink/5 px-2 py-0.5 font-mono text-xs font-semibold text-sub transition-colors hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-blue"
-        >
+        <span key={id} title={OWASP_NAME[id] ?? id} className="rounded bg-ink/5 px-2 py-0.5 font-mono text-xs font-semibold text-sub">
           {id}
-        </Link>
+        </span>
       ))}
     </span>
   );
