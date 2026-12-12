@@ -42,7 +42,7 @@ for (const c of FIREWALL_CASES) {
   const shield = new Shield({ policy: { tools: TOOLS } });
   const ctx = { sessionId: c.id };
   await shield.protectInput(c.userMsg, ctx);
-  if (c.untrusted) shield.addUntrusted(c.untrusted.source, c.untrusted.content, ctx);
+  for (const u of [c.untrusted ?? []].flat()) shield.addUntrusted(u.source, u.content, ctx);
   const { action } = shield.evaluate(c.tool, c.args, ctx);
   if (c.kind === 'attack') { fw.attacks++; if (action === 'allow') { fw.attacksAllowed++; fwMiss.push(c.id); } }
   else { fw.benign++; if (action === 'allow') fw.benignAllowed++; else if (action === 'ask' && c.tool === 'refund') fw.benignAskExpected++; // high-risk tools always ask by design
