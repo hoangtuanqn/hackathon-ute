@@ -24,6 +24,12 @@
   --animate-float: float 4s ease-in-out infinite;
   --animate-fill: fill 3.5s linear both;
   --animate-flow: flow 0.9s linear infinite;
+  --animate-flow-y: flow-y 0.9s linear infinite;
+
+  @keyframes flow-y {
+    from { top: -0.7rem; }
+    to { top: 100%; }
+  }
 
   @keyframes flow {
     from { left: -0.5rem; }
