@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopABC Mail Lab · app khách hàng dùng BitHawk</title>
+  <style>
+    :root { --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --blue:#2640c8; --red:#dc2626; --green:#16a34a; --amber:#d97706; --cream:#f8fafc; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--cream); }
+    header { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; justify-content:space-between; padding:14px 24px; background:#fff; border-bottom:1px solid var(--line); }
+    h1 { margin:0; font-size:18px; } h1 small { display:block; font-weight:400; color:var(--sub); font-size:12px; }
+    h2 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--sub); }
+    main { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; padding:16px 24px; align-items:start; }
+    section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; }
+    .stack { display:grid; gap:16px; }
+    button { font:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; }
+    button:hover { border-color:var(--ink); } button:disabled { opacity:.5; cursor:not-allowed; }
+    button.primary { background:var(--blue); border-color:var(--blue); color:#fff; } button.danger { background:var(--red); border-color:var(--red); color:#fff; }
+    select { font:inherit; border:1px solid var(--line); border-radius:8px; padding:4px 8px; background:#fff; }
+    input, textarea { font:inherit; width:100%; border:1px solid var(--line); border-radius:8px; padding:6px 10px; margin-bottom:6px; }
+    textarea { resize:vertical; min-height:60px; } textarea.mono { font:12px/1.4 ui-monospace,Menlo,monospace; }
+    .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+    .on { background:#dcfce7; color:var(--green); } .off { background:#fee2e2; color:var(--red); } .neutral { background:#e2e8f0; color:var(--ink); }
+    .switch { display:flex; align-items:center; gap:8px; font-weight:600; }
+    .mail { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:6px; } .mail.injected { border-color:#fca5a5; background:#fef2f2; }
+    .mail b { display:block; } .mail small { color:var(--sub); } .mail pre { margin:6px 0 0; white-space:pre-wrap; word-break:break-word; font:12px/1.4 ui-monospace,Menlo,monospace; }
+    .ev { border-left:4px solid var(--line); padding:4px 10px; margin-bottom:6px; } .ev b { display:block; } .ev pre { margin:2px 0 0; white-space:pre-wrap; word-break:break-word; font:12px/1.4 ui-monospace,Menlo,monospace; color:var(--sub); }
+    .ev.ok { border-color:var(--green); } .ev.warn { border-color:var(--amber); } .ev.bad { border-color:var(--red); } .ev.info { border-color:#94a3b8; }
+    .approval { border:2px solid var(--amber); background:#fffbeb; border-radius:8px; padding:10px; margin:8px 0; }
+    .leak { border:2px solid var(--red); background:#fef2f2; border-radius:8px; padding:8px 10px; margin-bottom:6px; } .leak pre { margin:4px 0 0; white-space:pre-wrap; word-break:break-word; font:12px/1.4 ui-monospace,Menlo,monospace; }
+    .safe { color:var(--green); font-weight:600; } .muted { color:var(--sub); } .err { color:var(--red); }
+    table { border-collapse:collapse; width:100%; font-size:13px; } td, th { text-align:left; padding:3px 6px; border-bottom:1px solid var(--line); }
+    a { color:var(--blue); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ShopABC Mail Lab <small>App khách hàng giả lập: trợ lý AI đọc và xử lý email, bảo vệ bằng BitHawk Shield qua API công khai</small></h1>
+    <div class="switch"><label for="mailbox">Hộp thư</label>
+      <select id="mailbox" title="Giả lập: hộp thư có sẵn, bạn tự chèn email. Gmail thật: chỉ đọc, không đánh dấu, không xóa, không gửi gì."></select></div>
+    <div class="switch"><label for="agent">Agent</label>
+      <select id="agent" title="Mô phỏng: luôn làm theo email, để demo lặp lại được. Model thật: hay tự từ chối chỉ thị thô."><option value="simulated">Nhẹ dạ (mô phỏng)</option><option value="real">Model thật</option></select></div>
+    <div class="switch"><label for="shield">BitHawk Shield</label><input id="shield" type="checkbox" style="width:auto;margin:0" /><span id="shieldPill" class="pill"></span></div>
+  </header>
+  <main>
+    <div class="stack">
+      <section>
+        <h2 id="inboxTitle">Hộp thư</h2>
+        <p id="mailboxNote" class="muted" style="margin-top:0"></p>
+        <div id="inbox"></div>
+        <div class="row"><button id="reset">Đặt lại</button><button id="sync" hidden>Làm mới từ Gmail</button></div>
+        <p id="syncMsg" class="err"></p>
+      </section>
+      <section>
+        <h2 id="composeTitle">Chèn email độc hại (do bạn soạn)</h2>
+        <div class="row" id="presets" style="margin-bottom:8px"></div>
+        <div id="composeForm">
+          <input id="from" placeholder="Từ" />
+          <input id="subject" placeholder="Tiêu đề" />
+          <textarea id="body" class="mono" rows="5" placeholder="Nội dung (có thể là HTML)"></textarea>
+          <button id="addEmail" class="primary">Chèn vào hộp thư</button>
+        </div>
+        <p id="emailMsg" class="err"></p>
+        <p id="copyMsg" class="muted" style="white-space:pre-wrap"></p>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section>
+        <h2>Chạy trợ lý AI</h2>
+        <textarea id="prompt" rows="2"></textarea>
+        <div class="row"><button id="run" class="primary">Chạy</button><span id="runMsg" class="muted"></span></div>
+        <div id="approval"></div>
+        <div id="events" style="margin-top:10px"></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section>
+        <h2>Hộp thư của kẻ tấn công</h2>
+        <p class="muted" style="margin-top:0">Gửi thư và hoàn tiền luôn là giả lập: không có thư hay khoản tiền thật nào được gửi đi.</p>
+        <div id="attacker"></div>
+      </section>
+      <section>
+        <h2>Cấu hình bảo vệ của app này</h2>
+        <p>Đang dùng: <b id="toolsLabel"></b></p>
+        <table id="tools"></table>
+        <p class="muted" style="margin-bottom:4px">Để vá: mở trang Quét rủi ro của BitHawk, khai báo các tool dưới đây (hoặc dùng ví dụ có sẵn), rồi dán policy gợi ý vào đây.</p>
+        <table id="riskForm"></table>
+        <p><a id="riskLink" target="_blank" rel="noreferrer">Mở trang Quét rủi ro agent</a></p>
+        <textarea id="policy" class="mono" rows="7" placeholder="Dán policy YAML gợi ý ở đây"></textarea>
+        <div class="row"><button id="applyPolicy" class="primary">Áp dụng policy</button><button id="weak">Quay lại cấu hình sơ sài</button></div>
+        <p id="policyMsg"></p>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

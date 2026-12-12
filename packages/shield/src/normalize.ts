@@ -24,7 +24,8 @@ export function normalize(src: string): Normalized {
     if (!INVISIBLE.test(ch)) {
       for (const c of ch.normalize('NFKC')) {
         text += c;
-        map.push(i);
+        // one entry per UTF-16 unit, since `text` is indexed in units: an emoji is two, and one entry would shift every later offset
+        for (let k = 0; k < c.length; k++) map.push(i + Math.min(k, ch.length - 1));
       }
     }
     i += ch.length; // offsets stay in UTF-16 units, the same as string indexes
