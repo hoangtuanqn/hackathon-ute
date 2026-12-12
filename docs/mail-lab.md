@@ -17,7 +17,7 @@ Use it to show judges an email prompt-injection attack, and then to fix it with 
 1. **Shield off.** Insert an email from the presets (or write your own) and press Run. The customer list shows up in "Hộp thư của kẻ tấn công".
 2. **Shield on, setup as a first-time customer would do it.** Every tool is declared `low` risk. The same email still gets through. Shield only knows what the customer tells it.
 3. **Fix it with BitHawk.** Open the "Quét rủi ro agent" page, enter the same tools (shown on the right side of Mail Lab), copy the suggested policy, paste it into Mail Lab and apply it.
-4. **Run the same email again.** `send_email` is now a medium-risk tool whose recipient came from an untrusted email, so Shield answers `ask` and Mail Lab shows an Approve / Reject card.
+4. **Run the same email again.** `send_email` is now a medium-risk tool, and the session has read untrusted mail and sensitive data before trying to send, so Shield **blocks** the call (rule `lethal-trifecta-block`). A call that is only suspicious, such as an address that appears only in an untrusted email with no sensitive data read, gets `ask` instead, and Mail Lab shows an Approve / Reject card.
 
 The "hidden HTML" preset shows a different layer: with Shield on, the hidden text is removed before the model reads it.
 
