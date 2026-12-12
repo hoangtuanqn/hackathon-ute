@@ -5,9 +5,9 @@ export default function Pagination({ page, total, pageSize, onPage }: { page: nu
   if (pages <= 1) return null;
   return (
     <div className="mt-3 flex items-center justify-between text-sm text-sub">
-      <Button size="md" variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
-      <span>Page {page} of {pages}</span>
-      <Button size="md" variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</Button>
+      <Button size="md" variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>Trước</Button>
+      <span>Trang {page}/{pages}</span>
+      <Button size="md" variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau</Button>
     </div>
   );
 }

@@ -27,7 +27,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
     <div className="mt-5 overflow-hidden rounded-xl border border-ink2 bg-ink2 shadow-sm">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-white/50">
         <span className="font-mono uppercase tracking-wide">{lang}</span>
-        <button type="button" onClick={copy} className="rounded px-2 py-0.5 font-medium text-white/70 transition hover:bg-white/10 hover:text-white">{copied ? 'Copied' : 'Copy'}</button>
+        <button type="button" onClick={copy} className="rounded px-2 py-0.5 font-medium text-white/70 transition hover:bg-white/10 hover:text-white">{copied ? 'Đã chép' : 'Sao chép'}</button>
       </div>
       <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-6 text-slate-100">{body}</pre>
     </div>
@@ -64,10 +64,10 @@ export default function Docs() {
   const active = useScrollSpy(ids);
   return (
     <>
-      <PageHeader title="Documentation" subtitle="Protect an AI agent with BitHawk Shield: setup, policy, approvals and the demo." />
+      <PageHeader title="Tài liệu" subtitle="Bảo vệ AI agent bằng BitHawk Shield: cài đặt, chính sách, phê duyệt và bản demo." />
       <div className="grid items-start gap-10 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav aria-label="On this page" className="hidden rounded-xl border border-line bg-paper p-3 lg:sticky lg:top-6 lg:block">
-          <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-sub">On this page</p>
+        <nav aria-label="Trong trang này" className="hidden rounded-xl border border-line bg-paper p-3 lg:sticky lg:top-6 lg:block">
+          <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-sub">Trong trang này</p>
           <ul className="space-y-1">
             {sections.map((s) => (
               <li key={s.id}>

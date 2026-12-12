@@ -11,10 +11,10 @@ import { DECISION_META, describeEvent, EVENT_LABEL } from '@/utils/events';
 
 const PAGE_SIZE = 20;
 const FILTERS: { value: Decision | undefined; label: string }[] = [
-  { value: undefined, label: 'All' },
-  { value: 'allow', label: 'Allowed' },
-  { value: 'ask', label: 'Needs approval' },
-  { value: 'block', label: 'Blocked' },
+  { value: undefined, label: 'Tất cả' },
+  { value: 'allow', label: 'Cho phép' },
+  { value: 'ask', label: 'Cần duyệt' },
+  { value: 'block', label: 'Đã chặn' },
 ];
 
 export default function Activity() {
@@ -40,8 +40,8 @@ export default function Activity() {
 
   return (
     <>
-      <PageHeader title="Activity" subtitle="Every decision Shield made on your runs." />
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by decision">
+      <PageHeader title="Hoạt động" subtitle="Mọi quyết định Shield đã đưa ra trong các lượt chạy của bạn." />
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Lọc theo quyết định">
         {FILTERS.map((f) => (
           <button
             key={f.label}
@@ -60,8 +60,8 @@ export default function Activity() {
       <Card className="overflow-x-auto p-0">
         {state === 'error' ? (
           <div role="alert" className="flex flex-col items-center gap-3 p-6 text-center text-sm text-red">
-            <p>Could not load activity.</p>
-            <Button size="md" variant="outline" onClick={() => { setState('loading'); setReloadKey((k) => k + 1); }}>Retry</Button>
+            <p>Không tải được hoạt động.</p>
+            <Button size="md" variant="outline" onClick={() => { setState('loading'); setReloadKey((k) => k + 1); }}>Thử lại</Button>
           </div>
         ) : state === 'loading' ? (
           <div className="divide-y divide-line p-4" aria-busy="true">
@@ -73,16 +73,16 @@ export default function Activity() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line bg-cream/60 text-xs uppercase tracking-wider text-sub">
               <tr>
-                <th className="px-5 py-3 font-semibold">Time</th>
-                <th className="px-5 py-3 font-semibold">Type</th>
-                <th className="px-5 py-3 font-semibold">Details</th>
-                <th className="px-5 py-3 font-semibold">Decision</th>
+                <th className="px-5 py-3 font-semibold">Thời gian</th>
+                <th className="px-5 py-3 font-semibold">Loại</th>
+                <th className="px-5 py-3 font-semibold">Chi tiết</th>
+                <th className="px-5 py-3 font-semibold">Quyết định</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((e) => (
                 <tr key={e.id} className="transition-colors hover:bg-cream/60">
-                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs tabular-nums text-sub">{new Date(e.createdAt).toLocaleString()}</td>
+                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs tabular-nums text-sub">{new Date(e.createdAt).toLocaleString('vi-VN')}</td>
                   <td className="whitespace-nowrap px-5 py-3 font-medium text-ink">{EVENT_LABEL[e.type]}</td>
                   <td className="px-5 py-3 text-ink [overflow-wrap:anywhere]">{describeEvent(e)}</td>
                   <td className="whitespace-nowrap px-5 py-3">
@@ -91,7 +91,7 @@ export default function Activity() {
                         {DECISION_META[e.decision].label}
                       </span>
                     ) : e.type === 'tool_call' ? (
-                      <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Unprotected</span>
+                      <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Không bảo vệ</span>
                     ) : null}
                   </td>
                 </tr>
@@ -99,7 +99,7 @@ export default function Activity() {
             </tbody>
           </table>
         ) : (
-          <p className="p-6 text-center text-sm text-sub">No events match this filter.</p>
+          <p className="p-6 text-center text-sm text-sub">Không có sự kiện nào khớp bộ lọc.</p>
         )}
       </Card>
       <Pagination page={page} total={total} pageSize={PAGE_SIZE} onPage={(p) => { setState('loading'); setPage(p); }} />

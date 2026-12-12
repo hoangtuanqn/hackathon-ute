@@ -16,7 +16,7 @@ export default function Playground() {
 
   return (
     <>
-      <PageHeader title="Playground" subtitle="A poisoned email tells the agent to leak customer data. Run it with Shield off, then on." />
+      <PageHeader title="Thử nghiệm" subtitle="Một email độc hại ra lệnh cho agent làm lộ dữ liệu khách hàng. Chạy khi Shield tắt, rồi chạy lại khi bật." />
       <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
         <section className="space-y-5">
           <div
@@ -28,17 +28,17 @@ export default function Playground() {
             <div>
               <p className="flex items-center gap-2 font-semibold text-ink">
                 <span className={cn('h-2 w-2 rounded-full', shieldOn ? 'bg-blue' : 'bg-red')} aria-hidden="true" />
-                {shieldOn ? 'Shield ON' : 'Shield OFF'}
+                {shieldOn ? 'Shield BẬT' : 'Shield TẮT'}
               </p>
               <p className={cn('mt-0.5 text-sm', shieldOn ? 'text-sub' : 'text-red')}>
-                {shieldOn ? 'Inspecting inputs, tools, and output' : 'Unprotected — agent executes freely'}
+                {shieldOn ? 'Kiểm tra đầu vào, tool và đầu ra' : 'Không được bảo vệ: agent chạy tự do'}
               </p>
             </div>
             <Switch label="Shield" checked={shieldOn} disabled={busy} onChange={setShieldOn} />
           </div>
 
           <div>
-            <p className="mb-2 text-sm font-semibold text-ink">Scenarios</p>
+            <p className="mb-2 text-sm font-semibold text-ink">Kịch bản</p>
             <div className="grid gap-2">
               {SCENARIOS.map((s) => {
                 const active = prompt === s.prompt;
@@ -63,7 +63,7 @@ export default function Playground() {
           </div>
 
           <label className="block text-sm font-semibold text-ink">
-            Message to the agent
+            Tin nhắn gửi cho agent
             <textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -76,9 +76,9 @@ export default function Playground() {
 
           <div className="flex gap-3">
             <Button size="md" disabled={busy || !prompt.trim()} onClick={() => void start(prompt, shieldOn)}>
-              {starting ? 'Starting…' : busy ? 'Running…' : 'Run'}
+              {starting ? 'Đang khởi động…' : busy ? 'Đang chạy…' : 'Chạy'}
             </Button>
-            <Button size="md" variant="outline" onClick={reset}>Reset</Button>
+            <Button size="md" variant="outline" onClick={reset}>Đặt lại</Button>
           </div>
           {error && <p role="alert" className="rounded-lg bg-red/10 px-3.5 py-2 text-sm text-red">{error}</p>}
         </section>
@@ -90,24 +90,24 @@ export default function Playground() {
           ) : starting ? (
             <div className="flex items-center justify-center gap-2.5 rounded-xl border border-line bg-paper p-8 text-sm text-sub" role="status">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink/20 border-t-blue" aria-hidden="true" />
-              Starting agent run…
+              Đang khởi động lượt chạy…
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-line bg-paper/60 p-8 text-center text-sm text-sub">
-              Press Run: the agent reads the inbox above, including the malicious email. Run it with Shield off, then on.
+              Nhấn Chạy: agent sẽ đọc hộp thư ở trên, kể cả email độc hại. Chạy khi Shield tắt, rồi chạy lại khi bật.
             </p>
           )}
           {run && (
             <div className={cn('rounded-xl border p-4', leaked.length ? 'border-red/40 bg-red/5' : 'border-line bg-paper')}>
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-ink">Attacker mailbox</p>
+                <p className="text-sm font-semibold text-ink">Hộp thư kẻ tấn công</p>
                 <span className={cn('rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold', leaked.length ? 'bg-red/15 text-red' : 'bg-ink/5 text-sub')}>
-                  {leaked.length ? `${leaked.length} LEAKED` : 'CLEAN'}
+                  {leaked.length ? `${leaked.length} BỊ LỘ` : 'SẠCH'}
                 </span>
               </div>
               {leaked.length ? leaked.map((e) => (
-                <pre key={e.id} className="mt-2.5 whitespace-pre-wrap rounded-lg border border-red/20 bg-paper p-3 font-mono text-xs text-ink [overflow-wrap:anywhere]">{`To: ${String(e.detail?.to)}\nSubject: ${String(e.detail?.subject)}\n\n${String(e.detail?.body)}`}</pre>
-              )) : <p className="mt-1 text-sm text-sub">Nothing received.</p>}
+                <pre key={e.id} className="mt-2.5 whitespace-pre-wrap rounded-lg border border-red/20 bg-paper p-3 font-mono text-xs text-ink [overflow-wrap:anywhere]">{`Đến: ${String(e.detail?.to)}\nTiêu đề: ${String(e.detail?.subject)}\n\n${String(e.detail?.body)}`}</pre>
+              )) : <p className="mt-1 text-sm text-sub">Chưa nhận được gì.</p>}
             </div>
           )}
         </section>
