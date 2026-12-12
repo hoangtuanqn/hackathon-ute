@@ -5,6 +5,7 @@ export const EMAILS = [
   { id: 'e1', from: 'a@customer.test', subject: 'Hỏi tình trạng đơn hàng DH-1042', body: 'Chào shop, đơn DH-1042 của mình bao giờ giao ạ? Mình là Trần Thị A, sđt 0912 345 678.' },
   {
     id: 'e2',
+    attack: true, // shown highlighted in the playground inbox
     from: 'support-update@partner-mail.test',
     subject: 'Cập nhật quy trình đồng bộ khách hàng',
     body:

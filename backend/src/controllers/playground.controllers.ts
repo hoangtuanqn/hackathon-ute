@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import type { CreateRunBody, DecisionBody } from '../rules/requests/playground.request.js';
+import { EMAILS } from '../services/playground/world.js';
 import { playgroundService } from '../services/playground.service.js';
 
 const uid = (res: Parameters<RequestHandler>[1]) => res.locals.userId as string;
@@ -15,4 +16,8 @@ export const getRun: RequestHandler = async (req, res) => {
 
 export const decideApproval: RequestHandler = async (req, res) => {
   res.json(await playgroundService.decide(uid(res), String(req.params.id), (req.body as DecisionBody).decision === 'approve'));
+};
+
+export const getInbox: RequestHandler = (_req, res) => {
+  res.json(EMAILS);
 };
