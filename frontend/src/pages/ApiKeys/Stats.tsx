@@ -76,17 +76,14 @@ export default function Stats({ usage, stats }: { usage: ApiKeyOverview['usage']
         <Tile label="Bị chặn" value={num(stats.blocked)} note="Shield và Guard, 30 ngày" />
         <Tile label="Tỉ lệ lỗi" value={`${rate.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`} note={`${num(stats.errors)} request lỗi, 30 ngày`} />
       </div>
-      {stats.total === 0 ? (
-        <Card title="Request theo ngày"><p className="text-sm text-sub">Chưa có request nào trong 30 ngày qua.</p></Card>
-      ) : (
-        <>
-          <Card title="Request theo ngày"><DailyChart days={stats.days} /></Card>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Theo chức năng"><RankedBars rows={stats.byEndpoint} empty="Chưa có dữ liệu." /></Card>
-            <Card title="Theo key"><RankedBars rows={stats.byKey} empty="Chưa có dữ liệu." /></Card>
-          </div>
-        </>
-      )}
+      <Card title="Request theo ngày">
+        {stats.total === 0 && <p className="mb-3 text-sm text-sub">Chưa có request nào trong 30 ngày qua. Gọi API bằng key của bạn thì biểu đồ sẽ có cột.</p>}
+        <DailyChart days={stats.days} />
+      </Card>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Theo chức năng"><RankedBars rows={stats.byEndpoint} empty="Chưa có dữ liệu." /></Card>
+        <Card title="Theo key"><RankedBars rows={stats.byKey} empty="Chưa có dữ liệu." /></Card>
+      </div>
     </div>
   );
 }
