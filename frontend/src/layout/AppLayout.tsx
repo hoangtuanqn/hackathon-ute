@@ -26,7 +26,7 @@ export default function AppLayout() {
   }, [open]);
 
   return (
-    <div className="app-shell min-h-screen bg-paper lg:pl-64">
+    <div className="app-shell min-h-screen bg-cream lg:pl-64">
       {/* desktop: fixed sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-line bg-paper lg:block">
         <Sidebar />

@@ -20,5 +20,5 @@ export default function CountUp({ end, duration = 1100 }: { end: number; duratio
     return () => cancelAnimationFrame(raf);
   }, [inView, reduce, end, duration]);
 
-  return <span ref={ref}>{(reduce ? end : value).toLocaleString('vi-VN')}</span>;
+  return <span ref={ref}>{reduce ? end : value}</span>;
 }
