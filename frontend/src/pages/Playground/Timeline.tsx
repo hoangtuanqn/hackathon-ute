@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
 import OwaspTags from '@/components/OwaspTags';
 import { EVENT_OWASP, owaspForRule } from '@/constants/owasp';
@@ -6,6 +7,65 @@ import type { Run, RunEvent } from '@/types/playground';
 import { DECISION_META, isUnprotectedToolCall, ORIGIN_META, RISK_VI, SOURCE_VI, type ParamOrigin } from '@/utils/events';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const FRICTION_SECONDS = 3;
+
+function ApprovalActions({
+  eventId,
+  argsHash,
+  needsFriction,
+  submitting,
+  onDecide,
+}: {
+  eventId: string;
+  argsHash?: string;
+  needsFriction: boolean;
+  submitting: boolean;
+  onDecide: (id: string, d: 'approve' | 'reject', argsHash?: string) => void;
+}) {
+  const [cooldown, setCooldown] = useState(needsFriction ? FRICTION_SECONDS : 0);
+
+  useEffect(() => {
+    if (!needsFriction) {
+      setCooldown(0);
+      return;
+    }
+    setCooldown(FRICTION_SECONDS);
+    const timer = window.setInterval(() => {
+      setCooldown((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [eventId, needsFriction]);
+
+  const approveDisabled = submitting || cooldown > 0;
+  return (
+    <>
+      <p className="mt-2 text-[13px] text-amber-900">
+        {needsFriction && cooldown > 0
+          ? `Hành động rủi ro cao: vui lòng đọc kỹ tham số ở trên trước khi duyệt (${cooldown}s).`
+          : 'Bạn có thể bấm Duyệt / Từ chối ngay tại đây hoặc phản hồi trên Telegram đã liên kết.'}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          size="md"
+          className="border border-red bg-red text-white hover:bg-red/90"
+          disabled={approveDisabled}
+          onClick={() => onDecide(eventId, 'approve', argsHash)}
+        >
+          {submitting ? 'Đang gửi…' : cooldown > 0 ? `Chờ xác nhận (${cooldown}s)` : 'Xác nhận Duyệt (1 lần)'}
+        </Button>
+        <Button size="md" variant="outline" disabled={submitting} onClick={() => onDecide(eventId, 'reject', argsHash)}>
+          Từ chối
+        </Button>
+      </div>
+    </>
+  );
+}
 
 const EFFECT_VI: Record<string, string> = {
   read: 'Chỉ đọc',
@@ -181,8 +241,8 @@ function EventItem({
 }: {
   e: RunEvent;
   run: Run;
-  decidingId: string | null;
-  onDecide: (id: string, d: 'approve' | 'reject') => void;
+  decidingId?: string | null;
+  onDecide?: (id: string, d: 'approve' | 'reject', argsHash?: string) => void;
 }) {
   const d = e.detail ?? {};
   switch (e.type) {
@@ -192,10 +252,17 @@ function EventItem({
       const effects = (d.allowedEffects as string[] | undefined) ?? [];
       const rawSource = str(d.source) || 'fallback';
       const rawIntent = str(d.declaredIntent);
+      const capsuleId = str(d.capsuleId);
+      const signature = str(d.signature);
       return (
         <Card title="Intent Capsule (Khóa mục tiêu Turn 0)" tone="ok">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge title={rawSource} className="bg-blue/10 text-blue">{`Nguồn: ${INTENT_SOURCE_VI[rawSource] ?? rawSource}`}</Badge>
+            {capsuleId && (
+              <Badge mono title={signature ? `${capsuleId} · ${signature.slice(0, 12)}` : capsuleId} className="bg-ink/10 text-ink">
+                HMAC-SHA256
+              </Badge>
+            )}
             {effects.map((eff) => (
               <Badge key={eff} title={eff} className="bg-emerald-200/70 text-emerald-900">{EFFECT_VI[eff] ?? eff}</Badge>
             ))}
@@ -315,19 +382,17 @@ function EventItem({
             </div>
           )}
           {pending ? (
-            <>
-              <p className="mt-2 text-[13px] text-amber-900">
-                Bạn có thể bấm Duyệt / Từ chối ngay tại đây hoặc phản hồi trên Telegram đã liên kết.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="md" className="border border-red bg-red text-white hover:bg-red/90" disabled={submitting} onClick={() => onDecide(e.id, 'approve')}>
-                  {submitting ? 'Đang gửi…' : 'Xác nhận Duyệt (1 lần)'}
-                </Button>
-                <Button size="md" variant="outline" disabled={submitting} onClick={() => onDecide(e.id, 'reject')}>
-                  Từ chối
-                </Button>
-              </div>
-            </>
+            onDecide ? (
+              <ApprovalActions
+                eventId={e.id}
+                argsHash={str(d.argsHash) || undefined}
+                needsFriction={e.risk === 'high' || intentDrift || toolChaining}
+                submitting={submitting}
+                onDecide={onDecide}
+              />
+            ) : (
+              <p className="mt-2 font-semibold text-amber-900">Đang chờ phê duyệt</p>
+            )
           ) : (
             <p className="mt-2 font-semibold text-ink">{approved ? 'Đã duyệt' : 'Đã từ chối hoặc hết hạn'}</p>
           )}
@@ -377,8 +442,8 @@ export default function Timeline({
   afterBanner,
 }: {
   run: Run;
-  decidingId: string | null;
-  onDecide: (id: string, d: 'approve' | 'reject') => void;
+  decidingId?: string | null;
+  onDecide?: (id: string, d: 'approve' | 'reject', argsHash?: string) => void;
   onRetryWithShield?: () => void;
   afterBanner?: React.ReactNode;
 }) {

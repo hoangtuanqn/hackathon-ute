@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { eventsRequest } from '@/api-requests/dashboard.requests';
 import OwaspTags from '@/components/OwaspTags';
+import TraceReplayModal from '@/components/TraceReplayModal';
 import Button from '@/components/ui/Button';
 import { EVENT_OWASP, owaspForRule } from '@/constants/owasp';
 import Card from '@/components/ui/Card';
@@ -27,6 +28,7 @@ export default function Activity() {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [reloadKey, setReloadKey] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [replayRunId, setReplayRunId] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -161,6 +163,13 @@ export default function Activity() {
                               <span className="rounded-md border border-line bg-paper px-2 py-1 font-mono text-sub">
                                 run: {e.runId.slice(0, 8)}
                               </span>
+                              <button
+                                type="button"
+                                onClick={() => setReplayRunId(e.runId)}
+                                className="rounded-md border border-blue/40 bg-blue/5 px-2 py-1 text-xs font-medium text-blue transition-colors hover:bg-blue/10"
+                              >
+                                Phát lại trace
+                              </button>
                             </div>
                             {reason && <p className="text-sm text-ink">{reason}</p>}
                             {e.detail && Object.keys(e.detail).length > 0 && (
@@ -183,6 +192,7 @@ export default function Activity() {
         )}
       </Card>
       <Pagination page={page} total={total} pageSize={PAGE_SIZE} onPage={(p) => { setState('loading'); setExpandedId(null); setPage(p); }} />
+      {replayRunId && <TraceReplayModal runId={replayRunId} onClose={() => setReplayRunId(null)} />}
     </>
   );
 }

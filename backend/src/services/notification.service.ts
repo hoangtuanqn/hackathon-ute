@@ -16,6 +16,7 @@ export interface NotifyEvent {
   tool: string;
   risk: string;
   reason: string;
+  argsHash?: string;
   userPrompt?: string;
   intentDrift?: boolean;
   previewParams?: { path: string; value: string; origin: string; source?: string }[];
@@ -73,7 +74,8 @@ export const notificationService = {
           ? `\nParams:\n${e.previewParams.map((p) => `- ${p.path}: ${p.value} [${p.origin}${p.source ? `:${p.source}` : ''}]`).join('\n')}`
           : '';
         const intentLine = e.userPrompt ? `\nUser Intent: ${e.userPrompt}${e.intentDrift ? ' [GOAL DRIFT]' : ''}` : '';
-        await telegram.send(s.telegramChatId, `Approval needed (Policy Engine)\nTool: ${e.tool} (risk ${e.risk})${intentLine}${paramsLine}\n${e.reason}`, [
+        const hashSuffix = e.argsHash ? ` #${e.argsHash.slice(0, 8)}` : '';
+        await telegram.send(s.telegramChatId, `Approval needed (Policy Engine)\nTool: ${e.tool} (risk ${e.risk})${hashSuffix}${intentLine}${paramsLine}\n${e.reason}`, [
           { text: 'Approve', callback_data: `ap:${e.eventId}:y` },
           { text: 'Reject', callback_data: `ap:${e.eventId}:n` },
         ]);
@@ -105,7 +107,9 @@ export const notificationService = {
     const [linked, event] = await Promise.all([repo.userByChat(chatId), runRepository.findEvent(parts[1]!)]);
     if (!linked || !event || event.run.userId !== linked.userId) return void (await telegram.answer(q.id, 'Not allowed'));
     const approve = parts[2] === 'y';
-    const done = settle(parts[1]!, approve);
+    const detail = (event.detail && typeof event.detail === 'object' ? event.detail : null) as Record<string, unknown> | null;
+    const storedHash = typeof detail?.argsHash === 'string' ? detail.argsHash : undefined;
+    const done = settle(parts[1]!, approve, { runId: event.runId, argsHash: storedHash });
     await telegram.answer(q.id, done ? (approve ? 'Approved' : 'Rejected') : 'Already decided or expired');
     await telegram.edit(q.message.chat.id, q.message.message_id, `${done ? (approve ? 'Approved' : 'Rejected') : 'Expired'}: this request is closed.`).catch(() => undefined);
   },
