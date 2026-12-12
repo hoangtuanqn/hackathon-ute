@@ -1,5 +1,6 @@
 import hmac
 import os
+from pathlib import Path
 from typing import Any
 
 from anthropic import Anthropic
@@ -7,7 +8,8 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-load_dotenv()
+# absolute path: the default search fails when uvicorn --reload spawns the app from another working directory
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
 def require_internal_key(x_internal_key: str = Header(default="")):
