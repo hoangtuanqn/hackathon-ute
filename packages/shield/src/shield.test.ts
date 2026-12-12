@@ -188,3 +188,37 @@ test('tools still receive real values for outside tokens, so provenance compares
   const t = shield.wrapTools({ read_email: async (a: { q: string }) => a.q } as never, ctx) as { read_email: (a: { q: string }) => Promise<string> };
   assert.equal(await t.read_email({ q: /<EMAIL_\d#[0-9a-f]{8}>/.exec(ext)![0] }), 'a@customer.test');
 });
+
+const TAG = String.fromCodePoint(0xe0049, 0xe0047, 0xe004e); // Unicode tag characters: invisible, can carry a hidden instruction
+const hasHidden = (s: string) => [...s].some((c) => { const p = c.codePointAt(0)!; return (p >= 0xe0000 && p <= 0xe007f) || (p >= 0xfe00 && p <= 0xfe0f) || p === 0x200b; });
+
+test('invisible characters are stripped before text reaches the model, in every direction', async () => {
+  const { shield } = mk();
+  const hidden = `xin chào${TAG}️​`;
+  assert.equal(hasHidden((await shield.protectInput(hidden, ctx)).text), false);
+  assert.equal(hasHidden((await shield.protectExternal('email', hidden, ctx)).text), false);
+  assert.equal(hasHidden((await shield.protectOutput(hidden, ctx)).text), false);
+  assert.equal(shield.inspectHtml(`a${TAG}b​`).invisibleChars, 4);
+});
+
+test('PII is still found when invisible characters are mixed in', async () => {
+  const { shield } = mk();
+  assert.match(await protect(shield, `sđt 0912${TAG}345️678`), /<PHONE_1>/);
+});
+
+test('a canary split by invisible characters is still caught', async () => {
+  const { shield } = mk();
+  const c = shield.canary(ctx);
+  const out = await shield.protectOutput(`${c.slice(0, 8)}​${c.slice(8)}`, ctx);
+  assert.equal(out.blocked, true);
+});
+
+test('the approver sees the full value and every checked argument, with invisible characters spelled out', async () => {
+  const { shield } = mk();
+  await shield.protectInput('Tóm tắt email', ctx);
+  const long = `${'a'.repeat(60)}@evil.test`;
+  const d = shield.evaluate('send_email', { to: `${long}${TAG}` }, ctx);
+  assert.ok(d.reason.includes(long), 'long recipient is not truncated at 40 chars');
+  assert.match(d.reason, /⟨U\+E0049⟩/);
+  assert.match(d.reason, /Tham số: to="/);
+});
