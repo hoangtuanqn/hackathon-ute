@@ -20,6 +20,7 @@ export interface Run {
   status: RunStatus;
   reply: string | null;
   error: string | null;
+  createdAt?: string;
   events: RunEvent[];
 }
 
