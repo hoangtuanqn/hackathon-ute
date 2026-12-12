@@ -2,7 +2,6 @@ import { GoogleLogin } from '@react-oauth/google';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import logoMark from '@/assets/logo-mark.svg';
-import Logo from '@/components/Logo';
 import StatusPill, { type PillKind } from '@/components/ui/StatusPill';
 import { loginWithGoogle } from '@/features/auth/authSlice';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -49,7 +48,20 @@ function Showcase() {
         </h2>
 
         {/* hovering or focusing the list pauses the cycle */}
-        <div style={rise(.14)} className="animate-rise group mt-8 rounded-2xl border border-white/10 bg-white/[.04] p-2 shadow-[0_30px_70px_-30px_rgba(0,0,0,.8)] backdrop-blur-md">
+        <div style={rise(.14)} className="animate-rise group mt-8 rounded-2xl border border-white/10 bg-white/[.04] p-2 pt-0 shadow-[0_30px_70px_-30px_rgba(0,0,0,.8)] backdrop-blur-md">
+          <div className="-mx-2 mb-2 flex items-center justify-between border-b border-white/10 px-4 py-3 font-mono text-xs text-white/55">
+            <span className="flex items-center gap-1.5">
+              {[0, 1, 2].map((i) => <i key={i} className="h-2.5 w-2.5 rounded-full bg-white/15" />)}
+              <span className="ml-2">gateway · production</span>
+            </span>
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="relative flex h-1.5 w-1.5">
+                <span className="absolute inset-0 animate-ping rounded-full bg-sky" />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-sky" />
+              </span>
+              đang kiểm tra
+            </span>
+          </div>
           {DECISIONS.map((item, i) => (
             <button
               key={item.rule}
@@ -105,8 +117,12 @@ export default function Login() {
         <main style={rise(.1)} className="animate-rise relative w-full max-w-[400px] overflow-hidden rounded-2xl bg-line p-[1.5px] shadow-[0_30px_70px_-34px_rgba(38,64,200,.45)]">
           <div aria-hidden="true" className="animate-beam absolute -inset-1/2 bg-[conic-gradient(from_0deg,transparent_0_70%,var(--color-sky)_85%,var(--color-blue)_95%,transparent)]" />
           <div className="relative rounded-[calc(1rem-1.5px)] bg-paper px-6 py-10 text-center sm:px-10">
-            <Link to="/" aria-label="Trang chủ BitHawk" className="animate-float inline-block lg:hidden"><Logo className="h-10" /></Link>
-            <h1 style={rise(.18)} className="animate-rise mt-8 font-display text-2xl font-semibold tracking-[-0.01em] text-ink lg:mt-0">Đăng nhập</h1>
+            <Link to="/" aria-label="Trang chủ BitHawk" className="relative mx-auto grid h-20 w-20 place-items-center">
+              {[0, 1.2].map((delay) => <span key={delay} aria-hidden="true" style={rise(delay)} className="absolute inset-1 animate-ping rounded-full border border-blue/30 [animation-duration:2.4s]" />)}
+              <span aria-hidden="true" className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(38,64,200,.14),transparent_70%)]" />
+              <img src={logoMark} alt="" className="animate-float relative h-14 w-14 drop-shadow-[0_10px_14px_rgba(38,64,200,.3)]" />
+            </Link>
+            <h1 style={rise(.18)} className="animate-rise mt-5 font-display text-2xl font-semibold tracking-[-0.01em] text-ink">Đăng nhập <span className="text-blue">BitHawk</span></h1>
             <p style={rise(.24)} className="animate-rise mt-2 text-[15px] leading-relaxed text-sub">Tài khoản được tạo tự động ở lần đăng nhập đầu tiên.</p>
             <div style={rise(.3)} className="animate-rise mt-8 flex min-h-11 justify-center transition-transform duration-200 hover:-translate-y-0.5">
               <GoogleLogin
