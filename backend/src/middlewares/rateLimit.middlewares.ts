@@ -20,7 +20,7 @@ const tooMany: RequestHandler = (_req, res) => {
   res.status(429).json(id ? publicError(429, message, id) : { error: { message } });
 };
 
-// shortcut: keyed by IP; behind a reverse proxy set `app.set('trust proxy', ...)` or every client shares one bucket
+// keyed by IP; index.ts sets 'trust proxy' in production
 /** Floor for the whole API: slows scraping and brute force without touching normal use. */
 export const apiLimiter: RequestHandler = rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false, handler: tooMany });
 /** Tighter cap for sign-in. */
