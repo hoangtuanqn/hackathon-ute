@@ -24,7 +24,7 @@ const initial = (): FeedState => Array.from({ length: 6 }).reduce<FeedState>((s)
 
 const fmt = (n: number) => n.toLocaleString('vi-VN');
 
-export default function LiveConsole({ className }: { className?: string }) {
+export default function LiveConsole() {
   const reduce = useReducedMotion();
   const [feed, setFeed] = useState(initial);
   const [paused, setPaused] = useState(false);
@@ -67,7 +67,7 @@ export default function LiveConsole({ className }: { className?: string }) {
   return (
     <figure
       style={{ animationDelay: '.24s' }}
-      className={cn('animate-rise mx-auto mt-14 max-w-5xl text-left', className)}
+      className="animate-rise mx-auto mt-14 max-w-5xl text-left"
       onPointerMove={tilt}
       onPointerLeave={() => winRef.current && (winRef.current.style.transform = '')}
     >
