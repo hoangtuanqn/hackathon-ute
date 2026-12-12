@@ -9,5 +9,6 @@ Documentation of the finished code. Add a file per topic and link it here.
 | Database schema | `database.md` | todo |
 | AI service flow | `ai.md` | todo |
 | Run and demo guide | `demo.md` | todo |
+| Shield developer guide | `shield-guide.md` | done |
 
 Personal or internal notes do NOT go here; use `_workspace/` (git-ignored).
