@@ -15,7 +15,7 @@ async function callAI<T>(path: string, body: unknown, timeoutMs = 30_000): Promi
   return (await res.json()) as T;
 }
 
-const piiSchema = z.object({ items: z.array(z.object({ type: z.enum(['NAME', 'ADDRESS', 'ORDER_ID', 'BANK_ACCOUNT', 'TAX_CODE']), text: z.string() })) });
+const piiSchema = z.object({ items: z.array(z.object({ type: z.enum(['NAME', 'ADDRESS', 'ORDER_ID', 'BANK_ACCOUNT', 'TAX_CODE', 'MEDICAL_FACILITY']), text: z.string() })) });
 
 export type PiiProvider = 'local' | 'cloud';
 

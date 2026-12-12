@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { CATEGORY, detect, type EntityType, type Finding } from './detect.js';
+import { generalize } from './generalize.js';
 import { inspectHtml, stripHidden } from './html.js';
 import { inferFallbackIntent, IntentStore, normalizeEffects, type IntentClassification, type ToolEffect } from './intent.js';
 import { fold, normalize, showInvisible, stripInvisible } from './normalize.js';
@@ -18,8 +19,12 @@ export interface ShieldOptions {
   approvalTimeoutMs?: number;
   /** Extra detector (e.g. an LLM) for what patterns cannot find. It can only add masking, never remove it. */
   detector?: (text: string) => Promise<{ type: EntityType; text: string }[]>;
-  /** The detector failed; the text was masked by patterns only. */
+  /** The detector failed. */
   onDetectorError?: (err: unknown) => void;
+  /** 'patterns' (default) keeps going with pattern masking only; 'block' rethrows, so no text leaves half checked. */
+  onDetectorFailure?: 'patterns' | 'block';
+  /** Also replace exact amounts with rough ones and birth dates with ages, in input and outside content. Cannot be undone. */
+  generalize?: boolean;
   /** Optional Turn-0 LLM intent classifier receiving masked prompt text (never raw PII). */
   classifyIntent?: (maskedPrompt: string) => Promise<IntentClassification>;
 }
@@ -66,6 +71,26 @@ const stripAutoFetch = (s: string) => s.replace(AUTO_FETCH, '[nội dung tự t�
 const RISK_VI: Record<Risk, string> = { low: 'thấp', medium: 'trung bình', high: 'cao' };
 // the approver must see the real value: invisible characters are spelled out and only very long values are cut
 const short = (s: string) => { const v = showInvisible(s); return v.length > 200 ? `${v.slice(0, 197)}...` : v; };
+
+const TOKEN = /<[A-Z_]+_\d+#[0-9a-f]{8}>/g;
+
+/** Cut vault tokens out of the findings, so a detector that reads one as a name cannot break it. */
+function outsideTokens(text: string, findings: Finding[]): Finding[] {
+  const tokens = [...text.matchAll(TOKEN)].map((m) => [m.index, m.index + m[0].length] as const);
+  return findings.flatMap((f) => {
+    const pieces: Finding[] = [];
+    let at = f.start;
+    for (const [s, e] of [...tokens, [f.end, f.end] as const]) {
+      if (e <= at) continue;
+      const piece = text.slice(at, Math.min(s, f.end));
+      const start = at + piece.length - piece.trimStart().length;
+      if (piece.trim().length >= 2) pieces.push({ ...f, start, end: start + piece.trim().length });
+      at = e;
+      if (at >= f.end) break;
+    }
+    return pieces;
+  });
+}
 
 function mask(text: string, findings: Finding[], token: (f: Finding, raw: string) => string): string {
   let out = '';
@@ -122,18 +147,23 @@ export class Shield {
       return merged;
     } catch (err) {
       this.opts.onDetectorError?.(err);
+      if (this.opts.onDetectorFailure === 'block') throw err;
       return found;
     }
+  }
+
+  private rough(text: string) {
+    return this.opts.generalize ? generalize(text) : text;
   }
 
   /** Mask sensitive data before it goes to the LLM, strip invisible smuggling chars, and lock Turn-0 Intent Capsule. */
   async protectInput(input: string, { sessionId }: Ctx) {
     this.guardLen(input);
     const text = stripInvisible(input); // hidden characters must not reach the model
-    this.prov.addTrusted(sessionId, text);
     const findings = await this.findAll(text);
+    this.prov.addTrusted(sessionId, text); // only a message that was accepted counts as typed by the user
     if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
-    const maskedText = mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw, true));
+    const maskedText = this.rough(mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw, true)));
 
     if (!this.intents.get(sessionId)) {
       let classification: IntentClassification;
@@ -178,7 +208,7 @@ export class Shield {
     const content = stripHidden(full);
     const findings = await this.findAll(content);
     if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
-    return { text: mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw)), findings };
+    return { text: this.rough(mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw))), findings };
   }
 
   /** Hidden text and zero-width characters in HTML content (for highlighting in a UI). */
@@ -209,7 +239,7 @@ export class Shield {
     const exfil = sanitizeMarkdownExfil(afterAuto);
     const totalGuardBlocked = autoBlocked + exfil.blocked;
     if (totalGuardBlocked > 0) this.emit({ ts: Date.now(), sessionId, type: 'output_guard', kind: 'markdown_exfil', count: totalGuardBlocked });
-    const findings = detect(exfil.text);
+    const findings = outsideTokens(exfil.text, await this.findAll(exfil.text));
     if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'output', found: findings.map((f) => ({ type: f.type, category: f.category })) });
     // new PII gets a fixed placeholder (not a vault token), so restoring the user's own tokens below can't undo it
     const masked = mask(exfil.text, findings, (f) => `[${f.type}]`);

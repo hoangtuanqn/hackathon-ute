@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { test } from 'node:test';
 import express, { type RequestHandler } from 'express';
 import { publicBody, publicErrorHandler } from '../middlewares/publicApi.middlewares.js';
-import { shieldRouter } from './shield.routes.js';
+
+// a stand-in for the AI server, so the test does not depend on a model being up
+let detectorDown = false;
+const ai = createServer((_req, res) => { res.writeHead(detectorDown ? 502 : 200, { 'content-type': 'application/json' }).end('{"items":[]}'); }).listen(0);
+ai.unref();
+process.env.AI_URL = `http://127.0.0.1:${(ai.address() as { port: number }).port}`;
+const { shieldRouter } = await import('./shield.routes.js');
 
 test('a conversation over HTTP: create, mask, block, delete, and public 404s', async () => {
   const app = express();
@@ -31,6 +38,11 @@ test('a conversation over HTTP: create, mask, block, delete, and public 404s', a
     assert.ok(check.rule_id);
 
     assert.equal((await call(`/sessions/${id}/input`, {})).status, 400);
+    detectorDown = true;
+    const refused = await call(`/sessions/${id}/input`, { text: 'chị Lan' });
+    assert.equal(refused.status, 503);
+    assert.match(((await refused.json()) as { error: { message: string } }).error.message, /Nothing was returned/);
+    detectorDown = false;
     assert.equal((await call(`/sessions/${id}`, undefined, 'DELETE')).status, 204);
     assert.equal((await call(`/sessions/${id}/input`, { text: 'x' })).status, 404);
     const unknown = await call('/nothing', {});

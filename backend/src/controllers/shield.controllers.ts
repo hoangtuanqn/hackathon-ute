@@ -9,7 +9,8 @@ const open = (req: Request, res: Response, chars = 0) => {
 };
 
 export const createShieldSession: RequestHandler = (req, res) => {
-  const { id, expiresAt } = shieldSessions.create(uid(res), (req.body as CreateSessionBody).tools);
+  const { tools, generalize } = req.body as CreateSessionBody;
+  const { id, expiresAt } = shieldSessions.create(uid(res), tools, { generalize });
   res.status(201).json({ id, expires_at: expiresAt.toISOString() });
 };
 

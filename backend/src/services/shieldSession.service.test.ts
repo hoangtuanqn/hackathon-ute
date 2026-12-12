@@ -75,3 +75,19 @@ test('the extra detector masks what patterns cannot find, in messages and outsid
   const mail = await shield.protectExternal('email', 'Trần Thị Lan chờ hàng', { sessionId: id });
   assert.doesNotMatch(mail.text, /Lan/);
 });
+
+test('when the detector is down the text is refused with 503, not half masked', async () => {
+  const sessions = createShieldSessions({ detector: async () => { throw new Error('offline'); } });
+  const { id } = sessions.create('a');
+  await assert.rejects(sessions.get('a', id).protectInput('chị Lan', { sessionId: id }), { status: 503, message: /Nothing was returned/ });
+});
+
+test('a session can ask for rough amounts; by default they are kept', async () => {
+  const sessions = createShieldSessions();
+  const text = async (generalize?: boolean) => {
+    const { id } = sessions.create('a', {}, { generalize });
+    return (await sessions.get('a', id).protectInput('lương 28.500.000đ', { sessionId: id })).text;
+  };
+  assert.equal(await text(), 'lương 28.500.000đ');
+  assert.equal(await text(true), 'lương ~28 triệu');
+});

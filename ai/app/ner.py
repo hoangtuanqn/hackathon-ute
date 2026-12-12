@@ -9,9 +9,11 @@ SEAL_REPO = "flowops-vn/seal-pii"  # pretrained Vietnamese GLiNER, Apache-2.0
 SEAL_DIR = Path(__file__).resolve().parents[1] / "models" / "seal-pii"  # used when the files were downloaded by hand
 # the labels it was trained on; those mapped to None are asked for so they absorb amounts and phones, then dropped
 SEAL_LABELS = {
-    "person": "NAME", "street address": "ADDRESS", "bank account number": "BANK_ACCOUNT", "order code": "ORDER_ID", "tax code": "TAX_CODE",
-    **dict.fromkeys(["phone number", "national id number", "vehicle license plate", "organization", "money amount", "email", "gps coordinates"]),
+    "person": "NAME", "street address": "ADDRESS", "bank account number": "BANK_ACCOUNT", "order code": "ORDER_ID", "tax code": "TAX_CODE", "organization": "MEDICAL_FACILITY",
+    **dict.fromkeys(["phone number", "national id number", "vehicle license plate", "money amount", "email", "gps coordinates"]),
 }
+# of the organizations the model finds, only places of care say something about a person's health
+MEDICAL = re.compile(r"(?i)\b(?:bệnh viện|benh vien|bv|phòng khám|phong kham|phòng mạch|trung tâm y tế|trạm y tế|nha khoa)\b")
 WINDOW, OVERLAP = 180, 40  # words; the model silently ignores what is past its length limit
 _loading = threading.Lock()
 # seal-pii leaves order numbers alone on purpose: capitals and at least 3 digits, such as SPX0493827161, DH-99812 or #240118XYZ
@@ -123,7 +125,10 @@ def tag_seal(text: str, model=None, threshold: float = 0.5) -> list[tuple[int, i
     found: set[tuple[int, int, str]] = set()
     for at, part in windows(text):
         for e in model.predict_entities(part, list(SEAL_LABELS), threshold=threshold):
-            if kind := SEAL_LABELS[e["label"]]:
+            kind = SEAL_LABELS[e["label"]]
+            if kind == "MEDICAL_FACILITY" and not MEDICAL.search(part[e["start"] : e["end"]]):
+                continue
+            if kind:
                 found.add((at + e["start"], at + e["end"], kind))
     found.update(order_codes(text))
     return join_addresses(text, list(found))

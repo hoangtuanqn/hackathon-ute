@@ -7,6 +7,7 @@ export type { IntentCapsule, IntentClassification } from './intent.js';
 export { sanitizeMarkdownExfil } from './output.js';
 export type { OutputGuardResult } from './output.js';
 export { stripInvisible } from './normalize.js';
+export { generalize } from './generalize.js';
 export type { EntityType, Finding } from './detect.js';
 export type { HtmlInspection } from './html.js';
 export { analyzeAgent } from './analyze.js';
