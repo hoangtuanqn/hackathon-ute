@@ -11,6 +11,8 @@ import { startPolling } from './services/telegram.client.js';
 import { rootRouter } from './routes/root.routes.js';
 
 const app = express();
+// prod runs behind our nginx: take the client IP it forwards, or all users share one rate limit
+if (env.IS_PROD) app.set('trust proxy', 1);
 app.use(helmet(), cors());
 app.use(PUBLIC_PATHS, publicBody);
 app.use(express.json(), cookieParser());
