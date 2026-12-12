@@ -24,8 +24,8 @@ export class Provenance {
   /** Where did this value come from? Compared on normalized, accent-folded text. */
   originOf(id: string, value: string): { origin: Origin; source?: string } {
     const v = key(value);
-    // shortcut: values under 3 chars can't be attributed reliably, so they count as user-supplied
-    if (v.length < 3 || this.allowlist.some((a) => v.includes(key(a)))) return { origin: 'user' };
+    if (this.allowlist.some((a) => { const ka = key(a); return ka.length > 0 && v.includes(ka); })) return { origin: 'user' };
+    if (!v.length) return { origin: 'unknown' };
     const c = this.ctx(id);
     if (c.trusted.some((t) => t.includes(v))) return { origin: 'user' };
     const u = c.untrusted.find((x) => x.text.includes(v));
@@ -35,7 +35,10 @@ export class Provenance {
   params(id: string, args: unknown): ParamOrigin[] {
     const out: ParamOrigin[] = [];
     const walk = (v: unknown, path: string, depth: number) => {
-      if (depth > 6) return; // shortcut: deeper nesting is ignored
+      if (depth > 6) {
+        out.push({ path: path || '(nested)', value: '[depth-exceeded]', origin: 'unknown' });
+        return;
+      }
       if (typeof v === 'string' || typeof v === 'number') out.push({ path, value: String(v), ...this.originOf(id, String(v)) });
       else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`, depth + 1));
       else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k, depth + 1);

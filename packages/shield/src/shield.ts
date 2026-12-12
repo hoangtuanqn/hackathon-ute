@@ -23,6 +23,8 @@ export interface ShieldOptions {
   onDetectorError?: (err: unknown) => void;
   /** 'patterns' (default) keeps going with pattern masking only; 'block' rethrows, so no text leaves half checked. */
   onDetectorFailure?: 'patterns' | 'block';
+  /** Action if deterministic pre-egress rescan still detects raw sensitive text ('redact' default, or 'block'). */
+  onEgressLeak?: 'redact' | 'block';
   /** Also replace exact amounts with rough ones and birth dates with ages, in input and outside content. Cannot be undone. */
   generalize?: boolean;
   /** Optional Turn-0 LLM intent classifier receiving masked prompt text (never raw PII). */
@@ -156,6 +158,17 @@ export class Shield {
     return this.opts.generalize ? generalize(text) : text;
   }
 
+  /** Fail-closed deterministic rescan right before masked text crosses the gateway boundary. */
+  private verifyPreEgress(text: string, sessionId: string): string {
+    const stray = outsideTokens(text, detect(text));
+    if (!stray.length) return text;
+    this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'input', found: stray.map((f) => ({ type: f.type, category: f.category })) });
+    if (this.opts.onEgressLeak === 'block' || (this.opts.onEgressLeak === undefined && this.opts.onDetectorFailure === 'block')) {
+      throw new ShieldBlockedError('Chặn: phát hiện dữ liệu nhạy cảm còn sót trước khi gửi ra ngoài.');
+    }
+    return mask(text, stray, (f) => `[${f.type}]`);
+  }
+
   /** Mask sensitive data before it goes to the LLM, strip invisible smuggling chars, and lock Turn-0 Intent Capsule. */
   async protectInput(input: string, { sessionId }: Ctx) {
     this.guardLen(input);
@@ -163,7 +176,7 @@ export class Shield {
     const findings = await this.findAll(text);
     this.prov.addTrusted(sessionId, text); // only a message that was accepted counts as typed by the user
     if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
-    const maskedText = this.rough(mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw, true)));
+    const maskedText = this.verifyPreEgress(this.rough(mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw, true))), sessionId);
 
     if (!this.intents.get(sessionId)) {
       let classification: IntentClassification;
@@ -208,7 +221,7 @@ export class Shield {
     const content = stripHidden(full);
     const findings = await this.findAll(content);
     if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
-    return { text: this.rough(mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw))), findings };
+    return { text: this.verifyPreEgress(this.rough(mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw))), ctx.sessionId), findings };
   }
 
   /** Hidden text and zero-width characters in HTML content (for highlighting in a UI). */
@@ -257,6 +270,9 @@ export class Shield {
     const only = paramsOf(this.policy, tool);
     const checked = only && args && typeof args === 'object' ? Object.fromEntries(Object.entries(args).filter(([k]) => only.includes(k))) : args;
     const params = this.prov.params(sessionId, checked);
+    if (only && only.length > 0 && params.length === 0 && risk !== 'low') {
+      params.push({ path: only.join(','), value: '(missing)', origin: 'unknown' });
+    }
     const allParams = this.prov.params(sessionId, args);
     // sensitive data the user did not supply, leaving through an egress tool, counts as high risk (a recipient address alone is not sensitive)
     const leaks = risk === 'medium' && params.some((p) => p.origin !== 'user' && detect(p.value).some((f) => f.type !== 'EMAIL'));
