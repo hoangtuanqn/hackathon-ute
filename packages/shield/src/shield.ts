@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { detect, type Finding } from './detect.js';
+import { inspectHtml } from './html.js';
 import { decide, loadPolicy, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
 import { Provenance, type ParamOrigin } from './provenance.js';
 import { Vault } from './vault.js';
@@ -89,6 +90,9 @@ export class Shield {
     if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
     return { text: mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw)), findings };
   }
+
+  /** Hidden text and zero-width characters in HTML content (for highlighting in a UI). */
+  inspectHtml = inspectHtml;
 
   /** Replace sensitive values with [TYPE] placeholders. Use before writing text to logs. */
   redact(text: string): string {

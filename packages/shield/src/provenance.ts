@@ -18,7 +18,8 @@ export class Provenance {
     return c;
   }
   addTrusted(id: string, text: string) { this.ctx(id).trusted.push(key(text)); }
-  addUntrusted(id: string, source: string, text: string) { this.ctx(id).untrusted.push({ source, text: key(text) }); }
+  // tags are stripped so a value split by markup still matches
+  addUntrusted(id: string, source: string, text: string) { this.ctx(id).untrusted.push({ source, text: key(text.replace(/<[^>]{0,500}>/g, ' ')) }); }
 
   /** Where did this value come from? Compared on normalized, accent-folded text. */
   originOf(id: string, value: string): { origin: Origin; source?: string } {

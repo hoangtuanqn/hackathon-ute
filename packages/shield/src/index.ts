@@ -3,3 +3,4 @@ export type { ApprovalRequest, Approver, Ctx, ShieldEvent, ShieldOptions, ToolDe
 export { DEFAULT_POLICY_YAML, loadPolicy } from './policy.js';
 export type { Action, Origin, Policy, Risk } from './policy.js';
 export type { EntityType, Finding } from './detect.js';
+export type { HtmlInspection } from './html.js';
