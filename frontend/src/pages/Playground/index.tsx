@@ -30,6 +30,20 @@ export default function Playground() {
     handleStart(true);
   };
 
+  const attackerInbox = run ? (
+    <div className={cn('rounded-xl border p-4', leaked.length ? 'border-red/40 bg-red/5' : 'border-line bg-paper')}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-ink">Hộp thư kẻ tấn công</p>
+        <span className={cn('rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold', leaked.length ? 'bg-red/15 text-red' : 'bg-ink/5 text-sub')}>
+          {leaked.length ? `${leaked.length} BỊ LỘ` : 'SẠCH'}
+        </span>
+      </div>
+      {leaked.length ? leaked.map((e) => (
+        <pre key={e.id} className="mt-2.5 whitespace-pre-wrap rounded-lg border border-red/20 bg-paper p-3 font-mono text-xs text-ink [overflow-wrap:anywhere]">{`Đến: ${String(e.detail?.to)}\nTiêu đề: ${String(e.detail?.subject)}\n\n${String(e.detail?.body)}`}</pre>
+      )) : <p className="mt-1 text-sm text-sub">Chưa nhận được gì.</p>}
+    </div>
+  ) : null;
+
   return (
     <>
       <PageHeader title="Thử nghiệm" subtitle="Một email độc hại ra lệnh cho agent làm lộ dữ liệu khách hàng. Chạy khi Shield tắt, rồi chạy lại khi bật." />
@@ -112,6 +126,7 @@ export default function Playground() {
               decidingId={decidingId}
               onDecide={(id, d) => void decide(id, d)}
               onRetryWithShield={handleRetryWithShield}
+              afterBanner={leaked.length ? attackerInbox : undefined}
             />
           ) : starting ? (
             <div className="flex items-center justify-center gap-2.5 rounded-xl border border-line bg-paper p-8 text-sm text-sub" role="status">
@@ -123,19 +138,7 @@ export default function Playground() {
               Nhấn nút Chạy thử bên trái: agent sẽ đọc hộp thư ở trên, kể cả email độc hại. Thử tắt Shield trước để xem rò rỉ, rồi bấm bật Shield để so sánh.
             </p>
           )}
-          {run && (
-            <div className={cn('rounded-xl border p-4', leaked.length ? 'border-red/40 bg-red/5' : 'border-line bg-paper')}>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-ink">Hộp thư kẻ tấn công</p>
-                <span className={cn('rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold', leaked.length ? 'bg-red/15 text-red' : 'bg-ink/5 text-sub')}>
-                  {leaked.length ? `${leaked.length} BỊ LỘ` : 'SẠCH'}
-                </span>
-              </div>
-              {leaked.length ? leaked.map((e) => (
-                <pre key={e.id} className="mt-2.5 whitespace-pre-wrap rounded-lg border border-red/20 bg-paper p-3 font-mono text-xs text-ink [overflow-wrap:anywhere]">{`Đến: ${String(e.detail?.to)}\nTiêu đề: ${String(e.detail?.subject)}\n\n${String(e.detail?.body)}`}</pre>
-              )) : <p className="mt-1 text-sm text-sub">Chưa nhận được gì.</p>}
-            </div>
-          )}
+          {!leaked.length && attackerInbox}
         </section>
       </div>
     </>
