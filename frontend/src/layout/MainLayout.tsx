@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button';
 import { NAV_IDS, NAV_LINKS } from '@/constants/landing';
 import { useScrolled, useScrollSpy } from '@/hooks/useScrollSpy';
 import { cn } from '@/lib/utils';
+import Footer from './Footer';
 
 function ScrollProgress() {
   const [progress, setProgress] = useState(0);
@@ -38,17 +39,6 @@ function Header() {
         <Button size="md" href="#cta">Book a demo</Button>
       </div>
     </header>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="px-6 pb-10 text-sm text-sub">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-line pt-8">
-        <span className="flex items-center gap-3"><Logo className="h-8" />© 2026 · Preview build</span>
-        <span>Docs · Security · Contact</span>
-      </div>
-    </footer>
   );
 }
 

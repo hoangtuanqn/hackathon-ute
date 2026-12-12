@@ -92,3 +92,9 @@ export const QUICKSTART = `# 1. Point your client at BitHawk
 # 2. Watch first, enforce later
 bithawk policy apply --mode monitor
 bithawk policy apply --mode enforce`;
+
+export const FOOTER_COLUMNS = [
+  { title: 'Product', links: ['Platform', 'Agent Firewall', 'LLM guard', 'Pricing'] },
+  { title: 'Resources', links: ['Documentation', 'API reference', 'Policy examples', 'Changelog'] },
+  { title: 'Company', links: ['About', 'Security', 'Contact', 'Careers'] },
+] as const;
