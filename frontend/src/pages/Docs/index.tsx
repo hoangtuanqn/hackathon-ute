@@ -65,8 +65,15 @@ const md: Components = {
   ol: ({ children }) => <ol className="mt-4 list-decimal space-y-2 pl-6 leading-7 text-ink/80 marker:font-semibold marker:text-blue">{children}</ol>,
   a: ({ href, children }) => <a href={href} className="font-medium text-blue underline decoration-blue/30 underline-offset-2 hover:decoration-blue">{children}</a>,
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-  code: ({ className, children }) => (className ? <code className={className}>{children}</code> : <code className="rounded-md border border-line bg-cream px-1.5 py-0.5 font-mono text-[13px] text-ink">{children}</code>),
-  table: ({ children }) => <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-paper"><table className="w-full border-collapse text-left text-sm">{children}</table></div>,
+  code: ({ className, children }) => (className ? <code className={className}>{children}</code> : <code className="rounded-md border border-line bg-cream px-1.5 py-0.5 font-mono text-[13px] text-ink [overflow-wrap:anywhere]">{children}</code>),
+  table: ({ children }) => (
+    <div className="mt-5">
+      <p className="mb-1.5 text-xs text-sub sm:hidden">Vuốt ngang để xem thêm cột →</p>
+      <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+        <table className="w-full border-collapse text-left text-sm">{children}</table>
+      </div>
+    </div>
+  ),
   th: ({ children }) => <th className="whitespace-nowrap bg-cream px-4 py-2.5 text-xs font-semibold text-sub">{children}</th>,
   td: ({ children }) => <td className="border-t border-line px-4 py-3 align-top leading-6 text-ink/80">{children}</td>,
   blockquote: ({ children }) => <blockquote className="mt-5 rounded-r-xl border-l-4 border-blue/50 bg-blue/[.04] px-4 py-3 text-sub [&>p]:mt-0">{children}</blockquote>,
@@ -74,10 +81,11 @@ const md: Components = {
 
 export default function Docs() {
   const active = useScrollSpy(ids);
+  const tocRef = useRef<HTMLDetailsElement>(null);
   return (
     <>
       <PageHeader title="Tài liệu" subtitle="Gọi BitHawk qua API: xác thực, endpoint, lỗi và giới hạn." />
-      <details className="mb-6 rounded-xl border border-line bg-paper lg:hidden">
+      <details ref={tocRef} className="mb-6 rounded-xl border border-line bg-paper lg:hidden">
         <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-ink">
           Mục lục trong trang ({sections.length} mục)
         </summary>
@@ -86,6 +94,7 @@ export default function Docs() {
             <li key={s.id}>
               <a
                 href={`#${s.id}`}
+                onClick={() => { if (tocRef.current) tocRef.current.open = false; }}
                 className={cn(
                   'flex items-baseline gap-2.5 rounded-lg px-3 py-2 text-sm leading-snug transition-colors',
                   active === s.id ? 'bg-blue/10 font-semibold text-blue' : 'text-sub hover:bg-cream hover:text-ink',

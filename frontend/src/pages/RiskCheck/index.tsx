@@ -8,6 +8,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import StatusPill, { type PillKind } from '@/components/ui/StatusPill';
 import { cn } from '@/lib/utils';
 import type { Risk, RiskResult, ToolForm } from '@/types/risk';
+import { errorMessage } from '@/utils/apiError';
 
 type ToolRow = ToolForm & { _id: string };
 
@@ -74,6 +75,7 @@ export default function RiskCheck() {
   const [busy, setBusy] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
   const copyTimerRef = useRef<number | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => {
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -138,12 +140,16 @@ export default function RiskCheck() {
       const payload: ToolForm[] = tools.map(({ _id: _ignore, ...rest }) => ({ ...rest, name: rest.name.trim() }));
       setResult(await riskCheckRequest(payload));
       setStale(false);
+      // On stacked mobile layouts, bring the freshly rendered result into view below the sticky header.
+      if (window.matchMedia('(max-width: 1023px)').matches) {
+        requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      }
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 400) {
         const detail = (err.response.data as { message?: string } | undefined)?.message;
         setError(detail ? `Dữ liệu khai báo chưa hợp lệ: ${detail}` : 'Dữ liệu khai báo chưa hợp lệ. Kiểm tra lại các trường bị đánh dấu đỏ.');
       } else {
-        setError('Không kết nối được máy chủ phân tích. Vui lòng thử lại sau giây lát.');
+        setError(errorMessage(err));
       }
     } finally {
       setBusy(false);
@@ -278,11 +284,11 @@ export default function RiskCheck() {
           {error && <p role="alert" className="text-sm text-red">{error}</p>}
         </div>
 
-        <div className="space-y-4 lg:sticky lg:top-6 lg:self-start" aria-live="polite">
+        <div ref={resultRef} className="scroll-mt-20 space-y-4 lg:sticky lg:top-6 lg:self-start" aria-live="polite">
           {!result ? (
             <Card>
               <p className="text-sm text-sub">
-                Kết quả hiện ở đây. Ví dụ bên trái là một agent hỗ trợ khách hàng đủ ba điều kiện nguy hiểm: đọc email lạ, đọc dữ liệu khách và gửi ra ngoài.
+                Kết quả hiện ở đây. Danh sách tool mẫu là một agent hỗ trợ khách hàng đủ ba điều kiện nguy hiểm: đọc email lạ, đọc dữ liệu khách và gửi ra ngoài.
               </p>
             </Card>
           ) : (

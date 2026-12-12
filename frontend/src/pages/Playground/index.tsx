@@ -151,7 +151,7 @@ export default function Playground() {
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-line bg-paper/60 p-8 text-center text-sm text-sub">
-              Nhấn nút Chạy thử bên trái: agent sẽ đọc hộp thư ở trên, kể cả email độc hại. Thử tắt Shield trước để xem rò rỉ, rồi bấm bật Shield để so sánh.
+              Nhấn nút Chạy thử để agent đọc hộp thư (kể cả email độc hại). Thử tắt Shield trước để xem rò rỉ, rồi bấm bật Shield để so sánh.
             </p>
           )}
           {!leaked.length && attackerInbox}
