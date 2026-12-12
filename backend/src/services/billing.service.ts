@@ -5,7 +5,7 @@ import { billingRepository as repo } from '../repositories/billing.repositories.
 import { AppError } from '../utils/appError.js';
 import { qrUrl, sepayReady } from './sepay.client.js';
 
-const monthStart = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); };
+export const monthStart = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); };
 
 type InvoiceRow = NonNullable<Awaited<ReturnType<typeof repo.invoice>>>;
 

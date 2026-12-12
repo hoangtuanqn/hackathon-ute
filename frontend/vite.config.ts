@@ -6,5 +6,6 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
-  server: { proxy: { '/api': 'http://localhost:4000' }, fs: { allow: ['..'] } }, // lets the Docs page import ../docs/*.md
+  // '^/api/', not '/api': a plain prefix also sends the /api-keys page to the backend on reload
+  server: { proxy: { '^/api/': 'http://localhost:4000' }, fs: { allow: ['..'] } }, // lets the Docs page import ../docs/*.md
 });

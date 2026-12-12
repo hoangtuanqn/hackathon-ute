@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm';
 import PageHeader from '@/components/ui/PageHeader';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
 import { cn } from '@/lib/utils';
-import guide from '../../../../docs/shield-guide.vi.md?raw';
+import guide from '../../../../docs/api-reference.vi.md?raw';
 
 // The page renders the repo's own docs file, so the docs and the UI cannot drift apart.
 const text = (n: ReactNode): string => (Array.isArray(n) ? n.map(text).join('') : typeof n === 'string' || typeof n === 'number' ? String(n) : '');
@@ -15,7 +15,7 @@ const split = (title: string) => {
   return { num: m?.[1], label: m?.[2] ?? title };
 };
 
-const sections = [...guide.matchAll(/^## (.+)$/gm)].map((m) => ({ id: slug(m[1]!), ...split(m[1]!) }));
+const sections = [...guide.matchAll(/^## (.+)$/gm)].map((m) => ({ id: slug(m[1]!.trim()), ...split(m[1]!.trim()) }));
 const ids = sections.map((s) => s.id);
 
 function CodeBlock({ children }: { children: ReactNode }) {
@@ -84,7 +84,7 @@ export default function Docs() {
   const tocRef = useRef<HTMLDetailsElement>(null);
   return (
     <>
-      <PageHeader title="Tài liệu" subtitle="Bảo vệ AI agent bằng BitHawk Shield: cài đặt, chính sách, phê duyệt và bản demo." />
+      <PageHeader title="Tài liệu" subtitle="Gọi BitHawk qua API: xác thực, endpoint, lỗi và giới hạn." />
       <details ref={tocRef} className="mb-6 rounded-xl border border-line bg-paper lg:hidden">
         <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-ink">
           Mục lục trong trang ({sections.length} mục)

@@ -334,3 +334,10 @@ test('body leak: flags bodyLeak and toolChaining when untrusted PII is in unchec
   assert.equal(d.ruleId, 'sensitive-content');
   assert.equal(d.action, 'ask');
 });
+
+test('restoreArgs gives a tool the real values behind tokens', async () => {
+  const { shield } = mk();
+  const { text } = await shield.protectInput('gọi 0912345678', ctx);
+  const token = text.split(' ')[1]!;
+  assert.deepEqual(shield.restoreArgs({ a: [token] }, ctx), { a: ['0912345678'] });
+});

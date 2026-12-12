@@ -199,6 +199,14 @@ Mở `/playground` sau khi đăng nhập.
 
 Mọi dữ liệu và email đều là giả, và không có gì thực sự được gửi đi. Kết quả phụ thuộc vào việc model có thật sự làm theo chỉ thị ẩn hay không, nên hãy chạy thử vài lần trước buổi demo trực tiếp.
 
+## 11. Public API
+
+Hệ thống không chạy được thư viện, hoặc không viết bằng TypeScript, có thể dùng Shield qua HTTP bằng API key. Xem [Tham chiếu API](api-reference.vi.md).
+
+## Giới hạn sử dụng
+
+60 request/phút và 10.000 request/tháng cho **mỗi tài khoản**, tạo thêm key không tăng. Header: `bithawk-ratelimit-requests-limit`, `-remaining`, `-reset`, và `retry-after` khi bị 429. Request đã qua được kiểm tra key, gói và giới hạn đều tính, kể cả khi Guard chặn.
+
 ## Giới hạn
 
 - Nếu model viết lại một giá trị (dịch, mã hóa lại, tách nhỏ), việc khớp nguồn có thể thất bại. Những giá trị đó thành `unknown` và đi vào phê duyệt, nhưng một kẻ tấn công quyết tâm có thể tìm đường khác. Hãy luôn có người duyệt cho các hành động rủi ro cao.

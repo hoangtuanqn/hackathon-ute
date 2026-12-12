@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { createGuardApiRequest, guardApisRequest, guardDemoRequest, removeGuardApiRequest, saveGuardRoutesRequest } from '@/api-requests/guard.requests';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import CopyButton from '@/components/ui/CopyButton';
 import PageHeader from '@/components/ui/PageHeader';
 import type { GuardApi, GuardDemoKit, GuardSample } from '@/types/guard';
 import { errorMessage } from '@/utils/apiError';
@@ -20,26 +22,10 @@ export default function Guard() {
   const [demo, setDemo] = useState<GuardDemoKit>();
   const [apis, setApis] = useState<GuardApi[]>([]);
   const [form, setForm] = useState(EMPTY);
-  const [created, setCreated] = useState<(GuardApi & { apiKey: string; samples: GuardSample[] }) | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [created, setCreated] = useState<(GuardApi & { samples: GuardSample[] }) | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const copyTimer = useRef<number | undefined>(undefined);
-
-  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
-
-  const copyApiKey = async (key: string) => {
-    try {
-      await navigator.clipboard.writeText(key);
-      setCopied(true);
-      window.clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setError('Không thể sao chép tự động. Hãy chọn và copy API key thủ công.');
-    }
-  };
-
   const fail = (e: unknown) => setError(errorMessage(e));
   const refresh = () => guardApisRequest().then(setApis).catch(fail);
   useEffect(() => {
@@ -62,7 +48,6 @@ export default function Guard() {
     try {
       const api = await createGuardApiRequest({ name: form.name, baseUrl: form.baseUrl, ...(form.jwtSecret && { jwtSecret: form.jwtSecret }), samples });
       setCreated({ ...api, samples });
-      setCopied(false);
       setSaved(true);
       await refresh();
     } catch (e) {
@@ -128,32 +113,12 @@ export default function Guard() {
             <div className="rounded-lg border border-blue/20 bg-blue/[.05] p-3.5 text-sm text-ink">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 flex-1">
-                  <span className="font-semibold">API key (chỉ hiện một lần):</span>{' '}
-                  <code className="inline-block rounded border border-line bg-paper px-2 py-0.5 font-mono text-[13px] font-semibold text-ink [overflow-wrap:anywhere]">{created.apiKey}</code>
+                  <span className="font-semibold">API ID:</span>{' '}
+                  <code className="inline-block border border-line bg-paper px-2 py-0.5 font-mono text-[13px] font-semibold text-ink [overflow-wrap:anywhere]">{created.id}</code>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void copyApiKey(created.apiKey)}
-                  className={
-                    copied
-                      ? 'inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 transition-colors'
-                      : 'inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 text-xs font-semibold text-ink transition-colors hover:border-ink'
-                  }
-                >
-                  {copied ? (
-                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M5 13l4 4L19 7" />
-                    </svg>
-                  ) : (
-                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="9" y="9" width="13" height="13" rx="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </svg>
-                  )}
-                  {copied ? 'Đã sao chép' : 'Sao chép'}
-                </button>
+                <CopyButton text={created.id} />
               </div>
-              <span className="mt-1.5 block text-[13px] text-sub">Trong app của bạn, gọi <code className="font-mono">/api/v1/guard/proxy/...</code> kèm header <code className="font-mono">x-guard-key</code>.</span>
+              <span className="mt-1.5 block text-[13px] text-sub">Trong app của bạn, gọi <code className="font-mono [overflow-wrap:anywhere]">/api/v1/guard/proxy/{created.id}/...</code> kèm header <code className="font-mono">x-api-key</code>. Tạo key ở trang <Link to="/api-keys" className="font-semibold text-blue hover:underline">API Keys</Link>.</span>
             </div>
             {created.routes.map((r, i) => (
               <fieldset key={`${r.method} ${r.path}`} className="mt-4">
@@ -175,14 +140,14 @@ export default function Guard() {
           </Card>
         )}
 
-        {created && demo && created.baseUrl === demo.baseUrl && <Tester key={created.id} demo={demo} apiId={created.id} apiKey={created.apiKey} />}
+        {created && demo && created.baseUrl === demo.baseUrl && <Tester key={created.id} demo={demo} apiId={created.id} />}
 
         {apis.length > 0 && (
           <Card title="API đã khai báo">
             <ul className="divide-y divide-line text-sm">
               {apis.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-3 py-2">
-                  <span className="min-w-0 truncate text-ink">{a.name} <span className="text-sub">· {a.baseUrl} · {a.routes.length} route</span></span>
+                  <span className="min-w-0 truncate text-ink">{a.name} <span className="text-sub">· {a.baseUrl} · {a.routes.length} route · ID <code className="font-mono">{a.id}</code></span></span>
                   <button type="button" onClick={() => void remove(a.id)} className="text-sm font-semibold text-red hover:underline">Xoá</button>
                 </li>
               ))}
