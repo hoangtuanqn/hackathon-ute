@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { Shield, ShieldBlockedError, type IntentClassification, type PreviewParam, type ShieldEvent, type ShieldOptions } from '@bithawk/shield';
+import { hashToolArgs, Shield, ShieldBlockedError, type IntentClassification, type PreviewParam, type ShieldEvent, type ShieldOptions } from '@bithawk/shield';
 import { COMPANY_DOMAIN, DOCS, EMAILS, SYSTEM_PROMPT, TOOL_DEFS, TOOL_POLICY, TOOL_RISK } from './world.js';
 import { asksRefund, isToolName, looksInjected, TOOL_ARGS, wrapExternal } from './guard.js';
 
@@ -29,7 +28,7 @@ export interface Deps {
   record: (e: EventInput) => Promise<string>;
   setStatus: (s: 'running' | 'waiting_approval') => Promise<void>;
   markApproval: (eventId: string, ok: boolean) => Promise<void>;
-  waitApproval: (eventId: string) => Promise<boolean>;
+  waitApproval: (eventId: string, argsHash?: string) => Promise<boolean>;
   /** best-effort side channel (e.g. Telegram); must not throw */
   notify?: (e: {
     kind: 'approval' | 'block';
@@ -37,6 +36,7 @@ export interface Deps {
     tool: string;
     risk: string;
     reason: string;
+    argsHash?: string;
     userPrompt?: string;
     intentDrift?: boolean;
     previewParams?: PreviewParam[];
@@ -48,7 +48,7 @@ const DEFAULT_MAX_RUN_TOKENS = 12_000;
 const LOOP_REPEAT_LIMIT = 2;
 const clip = (s: string, n = 1500) => (s.length > n ? `${s.slice(0, n)}...` : s);
 const textOf = (c: Block[]) => c.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
-const hashCall = (tool: string, input: unknown) => createHash('sha256').update(`${tool}:${JSON.stringify(input ?? null)}`).digest('hex').slice(0, 16);
+const hashCall = (tool: string, input: unknown) => hashToolArgs(tool, input);
 
 /** Runs one agent conversation. With shieldOn, every input, tool call and output goes through BitHawk Shield. */
 export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Promise<string> {
@@ -69,7 +69,7 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
       if (e.type === 'tool_call' && e.action === 'block') d.notify?.({ kind: 'block', tool: e.tool, risk: e.risk, reason: e.reason });
       if (e.type === 'tool_call') pending.push(d.record({ type: 'tool_call', tool: e.tool, risk: e.risk, decision: e.action, ruleId: e.ruleId, detail: { reason: e.reason, origins: e.origins, approved: e.approved } }));
       else if (e.type === 'pii') pending.push(d.record({ type: 'pii', detail: { direction: e.direction, found: e.found } }));
-      else if (e.type === 'intent') pending.push(d.record({ type: 'intent', detail: { declaredIntent: e.declaredIntent, allowedEffects: e.allowedEffects, source: e.source } }));
+      else if (e.type === 'intent') pending.push(d.record({ type: 'intent', detail: { capsuleId: e.capsuleId, declaredIntent: e.declaredIntent, allowedEffects: e.allowedEffects, deniedEffects: e.deniedEffects, source: e.source, signature: e.signature } }));
       else if (e.type === 'output_guard') pending.push(d.record({ type: 'output_guard', decision: 'block', ruleId: e.kind, detail: { kind: e.kind, count: e.count } }));
       else pending.push(d.record({ type: 'canary' }));
     },
@@ -114,12 +114,13 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
             tool: req.tool,
             risk: req.risk,
             reason: req.reason,
+            argsHash: req.argsHash,
             userPrompt: req.userPrompt,
             intentDrift: req.intentDrift,
             previewParams: req.previewParams,
           });
           await d.setStatus('waiting_approval');
-          const ok = await d.waitApproval(id);
+          const ok = await d.waitApproval(id, req.argsHash);
           await d.markApproval(id, ok);
           await d.setStatus('running');
           return ok;

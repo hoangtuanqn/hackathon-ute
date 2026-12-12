@@ -38,7 +38,7 @@ export const playgroundService = {
         const ev = await runRepository.findEvent(eventId);
         await runRepository.updateEventDetail(eventId, { ...(ev?.detail as object), status: ok ? 'approved' : 'rejected' });
       },
-      waitApproval: (eventId) => waitApproval(eventId, id),
+      waitApproval: (eventId, argsHash) => waitApproval(eventId, id, argsHash),
       notify: (e) => void notificationService.notify(userId, e),
     })
       .then((reply) => runRepository.update(id, { status: 'done', reply }))
@@ -55,10 +55,15 @@ export const playgroundService = {
     return run;
   },
 
-  async decide(userId: string, eventId: string, approve: boolean) {
+  async decide(userId: string, eventId: string, approve: boolean, argsHash?: string) {
     const ev = await runRepository.findEvent(eventId);
     if (!ev || ev.run.userId !== userId) throw new AppError(404, 'Approval not found');
-    if (!settle(eventId, approve)) throw new AppError(409, 'Approval already decided or expired');
+    const detail = (ev.detail && typeof ev.detail === 'object' ? ev.detail : null) as Record<string, unknown> | null;
+    const storedHash = typeof detail?.argsHash === 'string' ? detail.argsHash : undefined;
+    if (argsHash && storedHash && argsHash !== storedHash) throw new AppError(409, 'Approval payload mismatch');
+    if (!settle(eventId, approve, { runId: ev.runId, argsHash: argsHash ?? storedHash })) {
+      throw new AppError(409, 'Approval already decided or expired');
+    }
     return { ok: true };
   },
 };

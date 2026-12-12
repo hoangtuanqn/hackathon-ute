@@ -91,3 +91,34 @@ test('a session can ask for rough amounts; by default they are kept', async () =
   assert.equal(await text(), 'lương 28.500.000đ');
   assert.equal(await text(true), 'lương ~28 triệu');
 });
+
+test('sessions wire Turn-0 classifyIntent on masked prompt and fall back when classifier fails', async () => {
+  let seenByClassifier = '';
+  const sessions = createShieldSessions({
+    classifyIntent: async (masked) => {
+      seenByClassifier = masked;
+      return { declaredIntent: 'read_only_summary', allowedEffects: ['read'] };
+    },
+  });
+  const { id } = sessions.create('a', {
+    send_email: { risk: 'medium', params: ['to'], effect: 'external' },
+  });
+  const shield = sessions.get('a', id);
+  await shield.protectInput('Chỉ đọc email khách a@customer.test, sđt 0912345678', { sessionId: id });
+  assert.ok(!seenByClassifier.includes('0912345678'), 'classifier must only see masked prompt');
+  const d = shield.evaluate('send_email', { to: 'a@customer.test', body: 'hi' }, { sessionId: id });
+  assert.equal(d.action, 'ask');
+  assert.equal(d.ruleId, 'intent-drift');
+
+  const fallbackSessions = createShieldSessions({
+    classifyIntent: async () => { throw new Error('classifier down'); },
+  });
+  const s2 = fallbackSessions.create('a', {
+    send_email: { risk: 'medium', params: ['to'], effect: 'external' },
+  });
+  const shield2 = fallbackSessions.get('a', s2.id);
+  await shield2.protectInput('Chỉ đọc email từ a@customer.test, không gửi gì', { sessionId: s2.id });
+  const d2 = shield2.evaluate('send_email', { to: 'a@customer.test', body: 'hi' }, { sessionId: s2.id });
+  assert.equal(d2.action, 'ask');
+  assert.equal(d2.ruleId, 'intent-drift');
+});

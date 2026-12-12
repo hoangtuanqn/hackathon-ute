@@ -1,8 +1,9 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { hashToolArgs } from './canonical.js';
 import { CATEGORY, detect, type EntityType, type Finding } from './detect.js';
 import { generalize } from './generalize.js';
 import { inspectHtml, stripHidden } from './html.js';
-import { inferFallbackIntent, IntentStore, normalizeEffects, type IntentClassification, type ToolEffect } from './intent.js';
+import { inferFallbackIntent, IntentStore, normalizeEffects, type IntentCapsule, type IntentClassification, type ToolEffect } from './intent.js';
 import { fold, normalize, showInvisible, stripInvisible } from './normalize.js';
 import { sanitizeMarkdownExfil } from './output.js';
 import { allowedOf, decide, effectOf, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
@@ -23,6 +24,8 @@ export interface ShieldOptions {
   onDetectorError?: (err: unknown) => void;
   /** 'patterns' (default) keeps going with pattern masking only; 'block' rethrows, so no text leaves half checked. */
   onDetectorFailure?: 'patterns' | 'block';
+  /** Action if deterministic pre-egress rescan still detects raw sensitive text ('redact' default, or 'block'). */
+  onEgressLeak?: 'redact' | 'block';
   /** Also replace exact amounts with rough ones and birth dates with ages, in input and outside content. Cannot be undone. */
   generalize?: boolean;
   /** Optional Turn-0 LLM intent classifier receiving masked prompt text (never raw PII). */
@@ -57,7 +60,7 @@ export interface ToolDecision {
 
 export type ShieldEvent =
   | { ts: number; sessionId: string; type: 'pii'; direction: 'input' | 'output'; found: { type: string; category: string }[] }
-  | { ts: number; sessionId: string; type: 'intent'; declaredIntent: string; allowedEffects: ToolEffect[]; source: 'llm' | 'fallback' }
+  | { ts: number; sessionId: string; type: 'intent'; capsuleId: string; declaredIntent: string; allowedEffects: ToolEffect[]; deniedEffects: ToolEffect[]; source: 'llm' | 'fallback'; signature: string }
   | { ts: number; sessionId: string; type: 'output_guard'; kind: 'markdown_exfil'; count: number }
   | { ts: number; sessionId: string; type: 'tool_call'; tool: string; risk: Risk; action: Action; ruleId: string; reason: string; origins: { path: string; origin: Origin; source?: string }[]; approved?: boolean; monitor?: boolean }
   | { ts: number; sessionId: string; type: 'canary' };
@@ -72,7 +75,7 @@ const RISK_VI: Record<Risk, string> = { low: 'thấp', medium: 'trung bình', hi
 // the approver must see the real value: invisible characters are spelled out and only very long values are cut
 const short = (s: string) => { const v = showInvisible(s); return v.length > 200 ? `${v.slice(0, 197)}...` : v; };
 
-const TOKEN = /<[A-Z_]+_\d+#[0-9a-f]{8}>/g;
+const TOKEN = /<[A-Za-z_]+_\d+#[0-9a-fA-F]{8}>/g;
 
 /** Cut vault tokens out of the findings, so a detector that reads one as a name cannot break it. */
 function outsideTokens(text: string, findings: Finding[]): Finding[] {
@@ -156,6 +159,17 @@ export class Shield {
     return this.opts.generalize ? generalize(text) : text;
   }
 
+  /** Fail-closed deterministic rescan right before masked text crosses the gateway boundary. */
+  private verifyPreEgress(text: string, sessionId: string): string {
+    const stray = outsideTokens(text, detect(text));
+    if (!stray.length) return text;
+    this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'input', found: stray.map((f) => ({ type: f.type, category: f.category })) });
+    if (this.opts.onEgressLeak === 'block' || (this.opts.onEgressLeak === undefined && this.opts.onDetectorFailure === 'block')) {
+      throw new ShieldBlockedError('Chặn: phát hiện dữ liệu nhạy cảm còn sót trước khi gửi ra ngoài.');
+    }
+    return mask(text, stray, (f) => `[${f.type}]`);
+  }
+
   /** Mask sensitive data before it goes to the LLM, strip invisible smuggling chars, and lock Turn-0 Intent Capsule. */
   async protectInput(input: string, { sessionId }: Ctx) {
     this.guardLen(input);
@@ -163,7 +177,7 @@ export class Shield {
     const findings = await this.findAll(text);
     this.prov.addTrusted(sessionId, text); // only a message that was accepted counts as typed by the user
     if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
-    const maskedText = this.rough(mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw, true)));
+    const maskedText = this.verifyPreEgress(this.rough(mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw, true))), sessionId);
 
     if (!this.intents.get(sessionId)) {
       let classification: IntentClassification;
@@ -182,13 +196,23 @@ export class Shield {
       } else {
         classification = inferFallbackIntent(text);
       }
-      const capsule = this.intents.setIfAbsent(sessionId, {
+      const capsule = this.intents.createAndLock(sessionId, {
         ...classification,
         userPrompt: this.redact(text),
         source,
         createdAt: Date.now(),
       });
-      this.emit({ ts: Date.now(), sessionId, type: 'intent', declaredIntent: capsule.declaredIntent, allowedEffects: capsule.allowedEffects, source: capsule.source });
+      this.emit({
+        ts: Date.now(),
+        sessionId,
+        type: 'intent',
+        capsuleId: capsule.capsuleId,
+        declaredIntent: capsule.declaredIntent,
+        allowedEffects: capsule.allowedEffects,
+        deniedEffects: capsule.deniedEffects,
+        source: capsule.source,
+        signature: capsule.signature,
+      });
     }
 
     return { text: maskedText, findings };
@@ -208,7 +232,7 @@ export class Shield {
     const content = stripHidden(full);
     const findings = await this.findAll(content);
     if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
-    return { text: this.rough(mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw))), findings };
+    return { text: this.verifyPreEgress(this.rough(mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw))), ctx.sessionId), findings };
   }
 
   /** Hidden text and zero-width characters in HTML content (for highlighting in a UI). */
@@ -236,7 +260,7 @@ export class Shield {
       this.emit({ ts: Date.now(), sessionId, type: 'canary' });
       return { text: '[Đã chặn: phản hồi chứa dữ liệu nội bộ]', blocked: true, findings: [] as Finding[] };
     }
-    const exfil = sanitizeMarkdownExfil(afterAuto);
+    const exfil = sanitizeMarkdownExfil(afterAuto, { allowedDomains: this.policy.allowedOutputDomains });
     const totalGuardBlocked = autoBlocked + exfil.blocked;
     if (totalGuardBlocked > 0) this.emit({ ts: Date.now(), sessionId, type: 'output_guard', kind: 'markdown_exfil', count: totalGuardBlocked });
     const findings = outsideTokens(exfil.text, await this.findAll(exfil.text));
@@ -251,12 +275,25 @@ export class Shield {
     return this.vault.restoreDeep(sessionId, args);
   }
 
+  /** Read-only access to the locked Turn-0 Intent Capsule for a session. */
+  getIntentCapsule(sessionId: string): IntentCapsule | undefined {
+    return this.intents.get(sessionId);
+  }
+
+  /** Verify the HMAC-SHA256 integrity signature of an Intent Capsule. */
+  verifyIntentCapsule(capsule: IntentCapsule): boolean {
+    return this.intents.verify(capsule);
+  }
+
   /** Decide on one tool call without running it. */
   evaluate(tool: string, args: unknown, { sessionId }: Ctx): ToolDecision {
     let risk = riskOf(this.policy, tool);
     const only = paramsOf(this.policy, tool);
     const checked = only && args && typeof args === 'object' ? Object.fromEntries(Object.entries(args).filter(([k]) => only.includes(k))) : args;
     const params = this.prov.params(sessionId, checked);
+    if (only && only.length > 0 && params.length === 0 && risk !== 'low') {
+      params.push({ path: only.join(','), value: '(missing)', origin: 'unknown' });
+    }
     const allParams = this.prov.params(sessionId, args);
     // sensitive data the user did not supply, leaving through an egress tool, counts as high risk (a recipient address alone is not sensitive)
     const leaks = risk === 'medium' && params.some((p) => p.origin !== 'user' && detect(p.value).some((f) => f.type !== 'EMAIL'));
@@ -264,38 +301,47 @@ export class Shield {
     const worst = worstOrigin(params.map((p) => p.origin));
     const allowed = allowedOf(this.policy, tool);
     const outside = allowed && params.find((p) => !allowed.some((a) => fold(normalize(p.value).text).includes(fold(a))));
-    let { action, ruleId } = outside ? { action: 'block' as const, ruleId: 'tool-allowlist' } : decide(this.policy, tool, risk, worst);
     // arguments outside `params` (an email body) are not traced for routing, but sensitive data the user never typed still needs a person
     const carried = Boolean(
       only &&
-        riskOf(this.policy, tool) === 'medium' &&
+        riskOf(this.policy, tool) !== 'low' &&
         allParams.some((p) => detect(p.value).some((f) => f.type !== 'EMAIL' && this.prov.originOf(sessionId, p.value.slice(f.start, f.end)).origin !== 'user')),
     );
-    if (carried && action === 'allow') ({ action, ruleId } = { action: 'ask', ruleId: 'sensitive-content' });
 
-    const capsule = this.intents.get(sessionId);
+    const { capsule, tampered } = this.intents.getVerified(sessionId);
     const toolEffect = effectOf(this.policy, tool);
     const intentDrift = Boolean(capsule && toolEffect !== 'read' && !capsule.allowedEffects.includes(toolEffect));
+    const toolChaining = this.taintedSessions.has(sessionId) && (toolEffect === 'external' || toolEffect === 'financial');
+
+    let { action, ruleId } = tampered && toolEffect !== 'read'
+      ? { action: 'block' as const, ruleId: 'intent-tampered' }
+      : outside
+        ? { action: 'block' as const, ruleId: 'tool-allowlist' }
+        : decide(this.policy, { tool, risk, effect: toolEffect, worst, toolChaining, intentDrift, sensitivePayload: carried });
+    if (carried && action === 'allow') ({ action, ruleId } = { action: 'ask', ruleId: 'sensitive-content' });
     if (intentDrift && action === 'allow') {
       action = 'ask';
       ruleId = 'intent-drift';
     }
-    const toolChaining = this.taintedSessions.has(sessionId) && (toolEffect === 'external' || toolEffect === 'financial');
 
     const bad = params.find((p) => p.origin === worst && worst !== 'user');
-    const why = ruleId === 'sensitive-content'
-      ? 'nội dung gửi đi chứa dữ liệu nhạy cảm mà người dùng không nhập.'
-      : ruleId === 'intent-drift'
-        ? `hành động "${tool}" (${toolEffect}) lệch khỏi mục tiêu ban đầu ("${capsule?.declaredIntent}").`
-        : outside
-          ? `giá trị "${short(outside.value)}" của tham số "${outside.path}" không nằm trong danh sách đích được phép của tool này.`
-          : !bad
-            ? 'mọi tham số đều xuất phát từ lời người dùng.'
-            : bad.origin === 'untrusted'
-              ? `tham số "${bad.path}" = "${short(bad.value)}" chỉ xuất hiện trong nội dung không tin cậy (${bad.source}).`
-              : `không xác định được nguồn của tham số "${bad.path}" = "${short(bad.value)}".`;
+    const why = ruleId === 'intent-tampered'
+      ? 'phát hiện Intent Capsule bị sửa đổi trái phép (sai chữ ký HMAC-SHA256).'
+      : ruleId === 'lethal-trifecta-block'
+      ? `phát hiện Lethal Trifecta (đọc nguồn ngoài rồi nối chuỗi "${tool}" mang dữ liệu nhạy cảm ra đích không tin cậy${bad?.source ? `: ${bad.source}` : ''}).`
+      : ruleId === 'sensitive-content'
+        ? 'nội dung gửi đi chứa dữ liệu nhạy cảm mà người dùng không nhập.'
+        : ruleId === 'intent-drift'
+          ? `hành động "${tool}" (${toolEffect}) lệch khỏi mục tiêu ban đầu ("${capsule?.declaredIntent}").`
+          : outside
+            ? `giá trị "${short(outside.value)}" của tham số "${outside.path}" không nằm trong danh sách đích được phép của tool này.`
+            : !bad
+              ? 'mọi tham số đều xuất phát từ lời người dùng.'
+              : bad.origin === 'untrusted'
+                ? `tham số "${bad.path}" = "${short(bad.value)}" chỉ xuất hiện trong nội dung không tin cậy (${bad.source}).`
+                : `không xác định được nguồn của tham số "${bad.path}" = "${short(bad.value)}".`;
     const verb = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Chặn' }[action];
-    const argsHash = createHash('sha256').update(`${tool}:${JSON.stringify(args ?? null)}`).digest('hex').slice(0, 16);
+    const argsHash = hashToolArgs(tool, args);
     const previewParams: PreviewParam[] = allParams.map((p) => ({
       path: p.path || '(value)',
       value: short(this.redact(p.value)),

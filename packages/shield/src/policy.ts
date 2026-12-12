@@ -17,8 +17,12 @@ const ruleSchema = z.strictObject({
   id: z.string().min(1),
   tool: oneOrMany(z.string()).optional(),
   risk: oneOrMany(risk).optional(),
+  effect: oneOrMany(effect).optional(),
   /** matches the WORST origin among the tool call's parameters */
   origin: oneOrMany(origin).optional(),
+  toolChaining: z.boolean().optional(),
+  intentDrift: z.boolean().optional(),
+  sensitivePayload: z.boolean().optional(),
   action,
 });
 
@@ -41,6 +45,8 @@ const policySchema = z.strictObject({
   ).default({}),
   /** substrings (e.g. "@company.com") that count as trusted when they appear in a parameter */
   allowlist: z.array(z.string()).default([]),
+  /** closed domain allowlist for outbound links/embeds when configured (empty = allow normal links, block embeds/subdomain exfil) */
+  allowedOutputDomains: z.array(z.string()).default([]),
   /** after this many tool calls in one session, calls that would be allowed need approval instead (loop and slow-leak brake) */
   maxCalls: z.number().int().positive().optional(),
   rules: z.array(ruleSchema).default([]),
@@ -53,9 +59,12 @@ export const DEFAULT_POLICY_YAML = `# bithawk.policy.yaml
 default: ask
 rules:
   - { id: low-risk-allow,        risk: low,    action: allow }
+  - { id: lethal-trifecta-block, toolChaining: true, sensitivePayload: true, origin: untrusted, action: block }
   - { id: high-untrusted-block,  risk: high,   origin: untrusted, action: block }
   - { id: med-untrusted-ask,     risk: medium, origin: untrusted, action: ask }
   - { id: unknown-origin-ask,    origin: unknown, action: ask }
+  - { id: sensitive-content,     sensitivePayload: true, action: ask }
+  - { id: intent-drift,          intentDrift: true, action: ask }
   - { id: medium-user-allow,     risk: medium, origin: user, action: allow }
   - { id: high-user-ask,         risk: high,   origin: user, action: ask }
 `;
@@ -94,8 +103,27 @@ export const effectOf = (p: Policy, tool: string): ToolEffect => {
 const RANK: Record<Origin, number> = { user: 0, unknown: 1, untrusted: 2 };
 export const worstOrigin = (os: Origin[]): Origin => os.reduce<Origin>((a, o) => (RANK[o] > RANK[a] ? o : a), 'user');
 
+export interface DecisionInput {
+  tool: string;
+  risk: Risk;
+  effect: ToolEffect;
+  worst: Origin;
+  toolChaining: boolean;
+  intentDrift: boolean;
+  sensitivePayload: boolean;
+}
+
 /** First matching rule wins; otherwise the default. */
-export function decide(p: Policy, tool: string, r: Risk, worst: Origin): { action: Action; ruleId: string } {
-  const hit = p.rules.find((x) => (!x.tool || x.tool.includes(tool)) && (!x.risk || x.risk.includes(r)) && (!x.origin || x.origin.includes(worst)));
+export function decide(p: Policy, i: DecisionInput): { action: Action; ruleId: string } {
+  const hit = p.rules.find(
+    (x) =>
+      (!x.tool || x.tool.includes(i.tool)) &&
+      (!x.risk || x.risk.includes(i.risk)) &&
+      (!x.effect || x.effect.includes(i.effect)) &&
+      (!x.origin || x.origin.includes(i.worst)) &&
+      (x.toolChaining === undefined || x.toolChaining === i.toolChaining) &&
+      (x.intentDrift === undefined || x.intentDrift === i.intentDrift) &&
+      (x.sensitivePayload === undefined || x.sensitivePayload === i.sensitivePayload),
+  );
   return hit ? { action: hit.action, ruleId: hit.id } : { action: p.default, ruleId: 'default' };
 }

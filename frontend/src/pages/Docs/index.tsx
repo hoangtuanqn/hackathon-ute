@@ -1,135 +1,141 @@
-import { isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { isValidElement, useRef, useState, type ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import CopyButton from '@/components/ui/CopyButton';
 import PageHeader from '@/components/ui/PageHeader';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
 import { cn } from '@/lib/utils';
 import guide from '../../../../docs/api-reference.vi.md?raw';
+import { parseGuide, type Example } from './parseGuide';
 
 // The page renders the repo's own docs file, so the docs and the UI cannot drift apart.
-const text = (n: ReactNode): string => (Array.isArray(n) ? n.map(text).join('') : typeof n === 'string' || typeof n === 'number' ? String(n) : '');
+const text = (n: ReactNode): string =>
+  Array.isArray(n) ? n.map(text).join('') : typeof n === 'string' || typeof n === 'number' ? String(n) : isValidElement<{ children?: ReactNode }>(n) ? text(n.props.children) : '';
 // accents are folded so Vietnamese headings still give readable, unique ids
 const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const split = (title: string) => {
-  const m = /^(\d+)\.\s+(.*)$/.exec(title);
-  return { num: m?.[1], label: m?.[2] ?? title };
-};
+const sections = parseGuide(guide).map((x) => ({ ...x, id: slug(x.title) }));
+const ids = sections.map((x) => x.id);
 
-const sections = [...guide.matchAll(/^## (.+)$/gm)].map((m) => ({ id: slug(m[1]!.trim()), ...split(m[1]!.trim()) }));
-const ids = sections.map((s) => s.id);
+function Method({ name }: { name: string }) {
+  return <span className={cn('rounded-sm px-1 font-mono text-[10px] font-semibold leading-4', name === 'DELETE' ? 'bg-red/10 text-red' : 'bg-blue/10 text-blue')}>{name}</span>;
+}
 
-function CodeBlock({ children }: { children: ReactNode }) {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const code = isValidElement(children) ? (children as ReactElement<{ className?: string; children?: ReactNode }>) : null;
-  const lang = /language-(\w+)/.exec(code?.props.className ?? '')?.[1] ?? 'text';
-  const body = text(code?.props.children).replace(/\n$/, '');
-
-  useEffect(() => () => clearTimeout(timerRef.current), []);
-
-  const copy = () => {
-    if (!navigator.clipboard?.writeText) return;
-    void navigator.clipboard.writeText(body).then(() => {
-      setCopied(true);
-      clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setCopied(false), 1500);
-    }).catch(() => undefined);
-  };
+/** One code panel. Several examples that differ only by language become tabs. */
+function CodePanel({ examples }: { examples: Example[] }) {
+  const [tab, setTab] = useState(0);
+  const current = examples[tab]!;
   return (
-    <div className="mt-5 overflow-hidden rounded-xl border border-ink2 bg-ink2 shadow-sm">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-white/50">
-        <span className="font-mono uppercase tracking-wide">{lang}</span>
-        <button type="button" onClick={copy} className="rounded px-2 py-0.5 font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white">{copied ? 'Đã chép' : 'Sao chép'}</button>
+    <div className="overflow-hidden rounded-sm border border-ink2 bg-ink2">
+      <div className="flex items-center justify-between gap-3 border-b border-white/10 py-1.5 pr-2 pl-4 text-xs text-white/50">
+        {examples.length > 1 ? (
+          <div role="tablist" className="flex gap-1">
+            {examples.map((e, i) => (
+              <button key={e.tab} type="button" role="tab" aria-selected={i === tab} onClick={() => setTab(i)} className={cn('rounded-sm px-2 py-0.5 font-medium transition-colors', i === tab ? 'bg-white/15 text-white' : 'hover:text-white')}>{e.tab}</button>
+            ))}
+          </div>
+        ) : (
+          <span className="font-mono uppercase tracking-wide">{current.lang}</span>
+        )}
+        <CopyButton key={current.code} text={current.code} />
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-6 text-slate-100">{body}</pre>
+      <pre className={cn('overflow-x-auto p-4 font-mono text-[13px] leading-6 text-slate-100', current.lang === 'json' && 'whitespace-pre-wrap [overflow-wrap:anywhere]')}>{current.code}</pre>
     </div>
   );
 }
 
+function Prose({ children }: { children: string }) {
+  return <Markdown remarkPlugins={[remarkGfm]} disallowedElements={['img']} components={md}>{children}</Markdown>;
+}
+
+const PARAMS = cn(
+  'block w-full text-left text-sm [&_thead]:hidden [&_tbody]:block',
+  '[&_tr]:flex [&_tr]:flex-wrap [&_tr]:items-baseline [&_tr]:gap-x-3 [&_tr]:border-t [&_tr]:border-line [&_tr]:px-3 [&_tr]:py-3 [&_tr:first-child]:border-t-0',
+  '[&_td]:border-0 [&_td]:p-0 [&_td:nth-child(2)]:text-xs [&_td:nth-child(3)]:text-xs [&_td:nth-child(3)]:before:content-["bắt_buộc:_"] [&_td:nth-child(4)]:mt-1 [&_td:nth-child(4)]:basis-full',
+);
+
 const md: Components = {
-  h1: () => null, // the page header already shows the title
-  h2: ({ children }) => {
-    const t = text(children);
-    const { num, label } = split(t);
-    return (
-      <h2 id={slug(t)} className="mt-14 flex scroll-mt-24 items-center gap-3 border-b border-line pb-3 text-xl font-semibold tracking-[-0.01em] text-ink first:mt-0">
-        {num && <span className="grid h-7 min-w-7 place-items-center rounded-lg bg-blue/10 px-1.5 font-mono text-sm text-blue">{num}</span>}
-        {label}
-      </h2>
-    );
-  },
-  h3: ({ children }) => <h3 id={slug(text(children))} className="mt-8 scroll-mt-24 text-base font-semibold text-ink">{children}</h3>,
+  h3: ({ children }) => <h3 id={slug(text(children))} className="mt-6 scroll-mt-24 text-sm font-semibold text-ink">{children}</h3>,
   p: ({ children }) => <p className="mt-4 leading-7 text-ink/80">{children}</p>,
   strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
   ul: ({ children }) => <ul className="mt-4 list-disc space-y-2 pl-6 leading-7 text-ink/80 marker:text-blue/60">{children}</ul>,
   ol: ({ children }) => <ol className="mt-4 list-decimal space-y-2 pl-6 leading-7 text-ink/80 marker:font-semibold marker:text-blue">{children}</ol>,
   a: ({ href, children }) => <a href={href} className="font-medium text-blue underline decoration-blue/30 underline-offset-2 hover:decoration-blue">{children}</a>,
-  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-  code: ({ className, children }) => (className ? <code className={className}>{children}</code> : <code className="rounded-md border border-line bg-cream px-1.5 py-0.5 font-mono text-[13px] text-ink [overflow-wrap:anywhere]">{children}</code>),
-  table: ({ children }) => (
-    <div className="mt-5">
-      <p className="mb-1.5 text-xs text-sub sm:hidden">Vuốt ngang để xem thêm cột →</p>
-      <div className="overflow-x-auto rounded-xl border border-line bg-paper">
-        <table className="w-full border-collapse text-left text-sm">{children}</table>
-      </div>
+  code: ({ children }) => {
+    const endpoint = /^(GET|POST|PATCH|PUT|DELETE) (\/\S+)$/.exec(text(children));
+    return endpoint ? (
+      <span className="inline-flex items-center gap-2 rounded-sm border border-line bg-paper px-2 py-0.5 font-mono text-[13px] text-ink [overflow-wrap:anywhere]"><Method name={endpoint[1]!} />{endpoint[2]}</span>
+    ) : (
+      <code className="rounded-sm border border-line bg-cream px-1 py-0.5 font-mono text-[13px] text-ink [overflow-wrap:anywhere]">{children}</code>
+    );
+  },
+  table: ({ children }) => (text(children).trimStart().startsWith('Field') ? (
+    // request fields read as a list: a four-column table is unreadable next to the code
+    <div className="mt-5 overflow-hidden rounded-sm border border-line bg-paper">
+      <table className={PARAMS}>{children}</table>
     </div>
-  ),
+  ) : (
+    <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper">
+      <table className="w-full border-collapse text-left text-sm [&_td:first-child_code]:whitespace-nowrap">{children}</table>
+    </div>
+  )),
   th: ({ children }) => <th className="whitespace-nowrap bg-cream px-4 py-2.5 text-xs font-semibold text-sub">{children}</th>,
   td: ({ children }) => <td className="border-t border-line px-4 py-3 align-top leading-6 text-ink/80">{children}</td>,
-  blockquote: ({ children }) => <blockquote className="mt-5 rounded-r-xl border-l-4 border-blue/50 bg-blue/[.04] px-4 py-3 text-sub [&>p]:mt-0">{children}</blockquote>,
+  blockquote: ({ children }) => <blockquote className="mt-5 rounded-r-sm border-l-4 border-blue/50 bg-blue/[.04] px-4 py-3 text-sub [&>p]:mt-0">{children}</blockquote>,
 };
+
+function TocLinks({ active, onPick }: { active: string; onPick?: () => void }) {
+  return (
+    <ul>
+      {sections.map((x) => (
+        <li key={x.id}>
+          <a
+            href={`#${x.id}`}
+            onClick={onPick}
+            aria-current={active === x.id ? 'true' : undefined}
+            className={cn('flex items-center justify-between gap-2 border-l-2 py-1.5 pr-1 pl-3 text-[13px] leading-snug transition-colors', active === x.id ? 'border-blue font-semibold text-blue' : 'border-line text-sub hover:text-ink')}
+          >
+            <span>{x.label}</span>
+            {x.method && <Method name={x.method} />}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function Docs() {
   const active = useScrollSpy(ids);
   const tocRef = useRef<HTMLDetailsElement>(null);
   return (
     <>
-      <PageHeader title="Tài liệu" subtitle="Gọi BitHawk qua API: xác thực, endpoint, lỗi và giới hạn." />
-      <details ref={tocRef} className="mb-6 rounded-xl border border-line bg-paper lg:hidden">
-        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-ink">
-          Mục lục trong trang ({sections.length} mục)
-        </summary>
-        <ul className="space-y-1 border-t border-line p-2">
-          {sections.map((s) => (
-            <li key={s.id}>
-              <a
-                href={`#${s.id}`}
-                onClick={() => { if (tocRef.current) tocRef.current.open = false; }}
-                className={cn(
-                  'flex items-baseline gap-2.5 rounded-lg px-3 py-2 text-sm leading-snug transition-colors',
-                  active === s.id ? 'bg-blue/10 font-semibold text-blue' : 'text-sub hover:bg-cream hover:text-ink',
-                )}
-              >
-                <span className="w-4 shrink-0 text-right font-mono text-xs tabular-nums opacity-60">{s.num ?? ''}</span>
-                <span>{s.label}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+      <PageHeader title="Tài liệu API" subtitle="Gọi BitHawk qua API: xác thực, endpoint, lỗi và giới hạn." />
+      <details ref={tocRef} className="mb-6 rounded-sm border border-line bg-paper lg:hidden">
+        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-ink">Mục lục ({sections.length} mục)</summary>
+        <div className="border-t border-line p-3"><TocLinks active={active} onPick={() => { if (tocRef.current) tocRef.current.open = false; }} /></div>
       </details>
-      <div className="grid items-start gap-10 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav aria-label="Trong trang này" className="hidden rounded-xl border border-line bg-paper p-3 lg:sticky lg:top-6 lg:block">
-          <p className="px-3 pb-2 pt-1 text-xs font-semibold text-sub">Trong trang này</p>
-          <ul className="space-y-1">
-            {sections.map((s) => (
-              <li key={s.id}>
-                <a
-                  href={`#${s.id}`}
-                  aria-current={active === s.id ? 'true' : undefined}
-                  className={cn(
-                    'flex items-baseline gap-2.5 rounded-lg px-3 py-2 text-sm leading-snug transition-colors',
-                    active === s.id ? 'bg-blue/10 font-semibold text-blue' : 'text-sub hover:bg-cream hover:text-ink',
-                  )}
-                >
-                  <span className="w-4 shrink-0 text-right font-mono text-xs tabular-nums opacity-60">{s.num ?? ''}</span>
-                  <span>{s.label}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+      <div className="grid items-start gap-8 lg:grid-cols-[210px_minmax(0,1fr)]">
+        <nav aria-label="Trong trang này" className="hidden max-h-[calc(100vh-3rem)] overflow-y-auto lg:sticky lg:top-6 lg:block">
+          <TocLinks active={active} />
         </nav>
-        <article className="min-w-0 max-w-3xl pb-24 text-[15px]">
-          <Markdown remarkPlugins={[remarkGfm]} disallowedElements={['img']} components={md}>{guide}</Markdown>
+        <article className="min-w-0 pb-24 text-sm">
+          {sections.map((x) => (
+            <section key={x.id} id={x.id} aria-labelledby={`${x.id}-h`} className="scroll-mt-20 border-t border-line py-8 first:border-t-0 first:pt-0">
+              <h2 id={`${x.id}-h`} className="text-lg font-semibold tracking-[-0.01em] text-ink">{x.label}</h2>
+              <div className={cn(x.blocks.length > 0 && 'grid gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]')}>
+                <div className="min-w-0 max-w-3xl"><Prose>{x.prose}</Prose></div>
+                {x.blocks.length > 0 && (
+                  <div className="min-w-0 space-y-4 2xl:sticky 2xl:top-6 2xl:self-start">
+                    {x.blocks.map((block, i) => (
+                      <div key={i} className="[&>div>p]:mt-0 [&>div>p]:mb-1.5 [&>div>p]:text-xs [&>div>p]:leading-5 [&>div>p]:text-sub">
+                        {block.caption && <div><Prose>{block.caption}</Prose></div>}
+                        <CodePanel examples={block.examples} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          ))}
         </article>
       </div>
     </>

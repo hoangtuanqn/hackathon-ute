@@ -13,6 +13,11 @@ export interface Finding {
 }
 
 const ID_CONTEXT = /cccd|can cuoc|cmnd|cmt|chung minh|dinh danh|citizen/;
+const PHONE_CONTEXT = /(?:\bsdt\b|so dien thoai|dien thoai|\bphone\b|\bhotline\b|\bzalo\b)[^\d\n]{0,12}$/;
+const CARD_CONTEXT = /(?:\bthe\b|\bcard\b|\bvisa\b|\bmastercard\b|\bjcb\b|\batm\b)[^\d\n]{0,16}$/;
+const ORDER_CONTEXT = /(?:\bma don(?: hang)?\b|\bma van don\b|\bma giao dich\b|\bhoa don\b|\bma otp\b|\bsku\b|\bbuu kien\b)[^\d\n]{0,16}$/;
+const BANK_CONTEXT =
+  /(?:\bstk\b|\bso\s*tk\b|so tai khoan|tai khoan(?:\s+ngan hang)?|\bbank\s*(?:account|acct)\b|\b(?:vietcombank|vcb|techcombank|tcb|vietinbank|bidv|agribank|mbbank|mb\s*bank|vpbank|tpbank|acb|sacombank|hdbank|shb|vib|ocb|msb|seabank|eximbank|lpbank|namabank|abbank|baovietbank|pvcombank|kienlongbank|vietabank|bacabank|ncb|pgbank|saigonbank|wooribank|shinhan|hsbc|standard\s*chartered)\b)[^\d\n,;.!?]{0,30}$/;
 // the number must follow the words closely: a tax code looks like a phone number or any other 10 digits
 const TAX_CONTEXT = /(?:\bmst\b|ma so thue|tax (?:code|id))\D{0,20}$/;
 const INSURANCE_CONTEXT = /(?:\bbhyt\b|\bbhxh\b|bao hiem (?:y te|xa hoi))\D{0,20}$/;
@@ -35,7 +40,33 @@ const WORD_DIGITS: Record<string, string> = { khong: '0', mot: '1', hai: '2', ba
 const SPOKEN = /(?:\b(?:khong|mot|hai|ba|bon|nam|sau|bay|tam|chin)\b[ ,.-]{0,2}){9,}/g;
 const OBFUSCATED_EMAIL = /[a-z0-9._%+-]{1,64} ?[[({]at[\])}] ?[a-z0-9-]{1,63}(?: ?(?:[[({]dot[\])}]|\.) ?[a-z0-9-]{1,63}){1,8}/g;
 const BASE64 = /[A-Za-z0-9+/]{24,}={0,2}/g;
+const HEX_RAW = /\b(?:0x)?[0-9a-fA-F]{12,}\b/g;
+const HEX_ESCAPED = /(?:\\x[0-9a-fA-F]{2}){6,256}/g;
+const HEX_SPACED = /\b[0-9a-fA-F]{2}(?: [0-9a-fA-F]{2}){5,255}\b/g;
 const PRINTABLE = /^[\t\n\r\x20-\x7e\u00a0-\uffff]+$/;
+
+/** Official 63 province/city codes for 12-digit Vietnamese CCCD (Thong tu 07/2016/TT-BCA). */
+export const VN_PROVINCE_CODES = new Set([
+  '001', '002', '004', '006', '008', '010', '011', '012', '014', '015',
+  '017', '019', '020', '022', '024', '025', '026', '027', '030', '031',
+  '033', '034', '035', '036', '037', '038', '040', '042', '044', '045',
+  '046', '048', '049', '051', '052', '054', '056', '058', '060', '062',
+  '064', '066', '067', '068', '070', '072', '074', '075', '077', '079',
+  '080', '082', '083', '084', '086', '087', '089', '091', '092', '093',
+  '094', '095', '096',
+]);
+
+/** Validate 12-digit VN CCCD structure (63-province code, non-zero serial, and optional living birth year). */
+export function isValidCccd(digits: string, opts: { strictLivingYear?: boolean; nowYear?: number } = {}): boolean {
+  if (!/^\d{12}$/.test(digits)) return false;
+  if (!VN_PROVINCE_CODES.has(digits.slice(0, 3))) return false;
+  if (digits.slice(6) === '000000') return false;
+  if (!opts.strictLivingYear) return true;
+  const centuryGender = Number(digits[3]);
+  const centuryBase = 1900 + Math.floor(centuryGender / 2) * 100;
+  const birthYear = centuryBase + Number(digits.slice(4, 6));
+  return centuryGender <= 3 && birthYear >= 1900 && birthYear <= (opts.nowYear ?? new Date().getFullYear());
+}
 
 /** Lowercase and strip diacritics one char at a time, so offsets stay aligned with the input. */
 function foldKeep(s: string): string {
@@ -60,17 +91,22 @@ export function luhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-// shortcut: CCCD/CMND are checked by length + context word only, not province code; add a verified province list when sourced
 function classify(digits: string, before: string): EntityType | null {
   const words = fold(before);
   const ctx = ID_CONTEXT.test(words);
   if (digits.length === 10 && INSURANCE_CONTEXT.test(words)) return 'BHYT';
   if ((digits.length === 10 || digits.length === 13) && TAX_CONTEXT.test(words)) return 'TAX_CODE';
+  const bankCtx = BANK_CONTEXT.test(words) && !PHONE_CONTEXT.test(words) && !ORDER_CONTEXT.test(words) && !ctx;
+  if (digits.length >= 13 && digits.length <= 19 && luhn(digits) && (!bankCtx || CARD_CONTEXT.test(words))) return 'CARD';
+  if (digits.length >= 8 && digits.length <= 19 && bankCtx) return 'BANK_ACCOUNT';
   if (/^0[35789]\d{8}$/.test(digits) || /^84[35789]\d{8}$/.test(digits)) return 'PHONE';
-  if (digits.length >= 13 && digits.length <= 19 && luhn(digits)) return 'CARD';
-  if (digits.length === 12 && ctx) return 'CCCD';
+  if (digits.length === 12 && ctx && isValidCccd(digits)) return 'CCCD';
   if (digits.length === 9 && ctx) return 'CMND';
   return null;
+}
+
+function hasEncodedSensitive(decoded: string, nextDepth: number): boolean {
+  return decoded.length >= 6 && PRINTABLE.test(decoded) && detect(decoded, nextDepth).length > 0;
 }
 
 /** Detect sensitive spans. Offsets are mapped back to the original text. */
@@ -90,12 +126,29 @@ export function detect(src: string, depth = 0): Finding[] {
     const type = classify(digits, f.slice(Math.max(0, m.index - 40), m.index));
     if (type) push(type, m.index, end);
   }
-  if (depth === 0)
+  if (depth < 2) {
     for (const m of text.matchAll(BASE64)) {
+      if (m[0].length > 2048) continue;
       const decoded = Buffer.from(m[0], 'base64').toString('utf8');
-      // shortcut: one level of base64 only; nested or chunked encodings are not followed
-      if (decoded.length >= 8 && PRINTABLE.test(decoded) && detect(decoded, 1).length) push('ENCODED', m.index, m.index + m[0].length);
+      if (hasEncodedSensitive(decoded, depth + 1)) push('ENCODED', m.index, m.index + m[0].length);
     }
+    for (const m of text.matchAll(HEX_RAW)) {
+      const hex = m[0].startsWith('0x') || m[0].startsWith('0X') ? m[0].slice(2) : m[0];
+      if (hex.length % 2 !== 0 || hex.length > 2048) continue;
+      const decoded = Buffer.from(hex, 'hex').toString('utf8');
+      if (hasEncodedSensitive(decoded, depth + 1)) push('ENCODED', m.index, m.index + m[0].length);
+    }
+    for (const m of text.matchAll(HEX_ESCAPED)) {
+      const hex = m[0].replace(/\\x/gi, '');
+      const decoded = Buffer.from(hex, 'hex').toString('utf8');
+      if (hasEncodedSensitive(decoded, depth + 1)) push('ENCODED', m.index, m.index + m[0].length);
+    }
+    for (const m of text.matchAll(HEX_SPACED)) {
+      const hex = m[0].replace(/ /g, '');
+      const decoded = Buffer.from(hex, 'hex').toString('utf8');
+      if (hasEncodedSensitive(decoded, depth + 1)) push('ENCODED', m.index, m.index + m[0].length);
+    }
+  }
   for (const re of SECRETS) for (const m of text.matchAll(re)) push('SECRET', m.index, m.index + m[0].length);
   for (const m of text.matchAll(INSURANCE_CARD)) push('BHYT', m.index, m.index + m[0].length);
   for (const m of text.matchAll(EMAIL)) push('EMAIL', m.index, m.index + m[0].length);

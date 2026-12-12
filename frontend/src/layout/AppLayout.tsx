@@ -48,7 +48,7 @@ export default function AppLayout() {
       )}
 
       <main className="relative isolate min-h-screen">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8"><Outlet /></div>
+        <div className="mx-auto max-w-[100rem] px-4 py-8 sm:px-8"><Outlet /></div>
       </main>
     </div>
   );

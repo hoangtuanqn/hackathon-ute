@@ -68,12 +68,12 @@ export function useRun() {
     setError('');
   }, [stop]);
 
-  const decide = useCallback(async (eventId: string, d: 'approve' | 'reject') => {
+  const decide = useCallback(async (eventId: string, d: 'approve' | 'reject', argsHash?: string) => {
     const g = gen.current;
     setDecidingId(eventId);
     setError('');
     try {
-      await decideRequest(eventId, d);
+      await decideRequest(eventId, d, argsHash);
       if (g !== gen.current) return;
       if (runIdRef.current) {
         clearTimeout(timer.current);
