@@ -48,6 +48,9 @@ const PREVIEW_DECISIONS: readonly PreviewDecision[] = [
   },
 ];
 
+// Google caps the button at 400px; the card content is about 380px wide on desktop.
+const GOOGLE_BUTTON_WIDTH = 340;
+
 const TRUST_POINTS = [
   'Zero-SDK base URL swap',
   'Telegram human-in-the-loop',
@@ -163,23 +166,21 @@ export default function Login() {
         </div>
 
         <div className="relative mx-auto my-auto w-full max-w-md py-6">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-paper/90 px-3.5 py-1.5 text-xs font-medium text-sub shadow-[0_1px_2px_rgba(15,23,42,.04)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-blue" aria-hidden="true" />
-            <span>Console Access · OAuth 2.0</span>
-          </div>
-
           <div className="rounded-2xl border border-line bg-paper p-6 shadow-[0_20px_50px_-28px_rgba(15,23,42,.22)] sm:p-8">
-            <Logo className="hidden h-9 lg:block" />
-            <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.75rem] lg:mt-5">
-              Sign in to BitHawk
+            <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.75rem]">
+              Welcome to BitHawk
             </h1>
             <p className="mt-2 text-[15px] leading-relaxed text-sub">
-              Manage policies, inspect blocked payloads, and review held agent actions. New here? Your account is created on first sign-in.
+              Continue with Google to open your console. We create your account the first time you sign in.
             </p>
 
-            <div className="mt-6 flex min-h-[54px] items-center justify-center overflow-hidden rounded-xl border border-line bg-cream/70 p-2.5">
+            <div className="mt-7 flex min-h-11 justify-center">
               <GoogleLogin
+                text="continue_with"
                 shape="pill"
+                theme="outline"
+                size="large"
+                width={GOOGLE_BUTTON_WIDTH}
                 onSuccess={(r) => {
                   if (!r.credential) return setError('Google did not return a credential.');
                   dispatch(loginWithGoogle(r.credential)).unwrap().then(() => navigate('/dashboard'), () => setError('Sign-in failed. Please try again.'));
@@ -199,7 +200,7 @@ export default function Login() {
                 <rect x="4" y="11" width="16" height="10" rx="2" />
                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
               </svg>
-              <span>Protected by Google OAuth 2.0 · HTTP-only session cookie</span>
+              <span>Secured by Google sign-in. We only receive your name, email and photo.</span>
             </div>
           </div>
         </div>
