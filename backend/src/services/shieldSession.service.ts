@@ -1,14 +1,18 @@
 // One Shield per conversation of a customer. Only the account that created a session can reach it.
 import { randomBytes } from 'node:crypto';
-import { Shield } from '@bithawk/shield';
+import { Shield, type ShieldOptions } from '@bithawk/shield';
 import type { ToolsPolicy } from '../rules/requests/shield.request.js';
 import { AppError } from '../utils/appError.js';
+import { aiService } from './ai.service.js';
 
 interface Session { userId: string; shield: Shield; expiresAt: number; chars: number }
 
+// the AI server is down or too slow: the text is still masked by patterns
+const onDetectorError = (err: unknown) => console.error('PII detector failed', err);
+
 // shortcut: in memory, one instance; move to Redis to scale out
 // every stored text is rescanned on each tool check, so its size bounds both memory and CPU
-export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChars = 1_000_000, accountChars = 10_000_000, now = Date.now }: { ttlMs?: number; max?: number; sessionChars?: number; accountChars?: number; now?: () => number } = {}) {
+export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChars = 1_000_000, accountChars = 10_000_000, now = Date.now, detector }: { ttlMs?: number; max?: number; sessionChars?: number; accountChars?: number; now?: () => number; detector?: ShieldOptions['detector'] } = {}) {
   const sessions = new Map<string, Session>();
 
   const own = (userId: string, id: string) => {
@@ -28,7 +32,7 @@ export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChar
       const id = `sess_${randomBytes(16).toString('hex')}`;
       const expiresAt = now() + ttlMs;
       // the session owns the lifetime: tokens must not die while it is still in use
-      sessions.set(id, { userId, shield: new Shield({ policy: { tools }, vaultTtlMs: Infinity }), expiresAt, chars: 0 });
+      sessions.set(id, { userId, shield: new Shield({ policy: { tools }, vaultTtlMs: Infinity, detector, onDetectorError }), expiresAt, chars: 0 });
       return { id, expiresAt: new Date(expiresAt) };
     },
     /** Using a session keeps it alive. `chars` is how much new text the session is about to keep. */
@@ -51,4 +55,5 @@ export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChar
   };
 }
 
-export const shieldSessions = createShieldSessions();
+// names, addresses, account numbers and order codes come from the model in our AI server
+export const shieldSessions = createShieldSessions({ detector: (text) => aiService.detectPii(text, 'local') });

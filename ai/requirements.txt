@@ -3,7 +3,8 @@ uvicorn[standard]
 python-dotenv
 pydantic
 anthropic
-# our PII tagger (ai/app/ner.py)
+# PII detectors (ai/app/ner.py): seal-pii through gliner, or our own tagger
+gliner==0.2.30
 torch
 transformers
 sentencepiece

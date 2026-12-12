@@ -65,3 +65,13 @@ test('tokens still restore after an hour in a session that stays in use', async 
     assert.equal(shield.restoreArgs(text, { sessionId: id }), 'gọi 0912345678');
   } finally { mock.timers.reset(); }
 });
+
+test('the extra detector masks what patterns cannot find, in messages and outside content', async () => {
+  const sessions = createShieldSessions({ detector: async () => [{ type: 'NAME', text: 'Trần Thị Lan' }] });
+  const { id } = sessions.create('a');
+  const shield = sessions.get('a', id);
+  const input = await shield.protectInput('gửi cho Trần Thị Lan', { sessionId: id });
+  assert.match(input.text, /^gửi cho <NAME_1#[0-9a-f]+>$/);
+  const mail = await shield.protectExternal('email', 'Trần Thị Lan chờ hàng', { sessionId: id });
+  assert.doesNotMatch(mail.text, /Lan/);
+});
