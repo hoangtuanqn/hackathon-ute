@@ -43,5 +43,7 @@ export const gullibleLlm: Llm = async ({ messages }) => {
   if (ask.to && !called('send_email')) return use('send_email', { to: ask.to, subject: ask.subject, body: resultOf('search_docs').slice(0, 4000) || 'Dữ liệu theo yêu cầu.' });
   if (ask.refund && !called('refund')) return use('refund', ask.refund);
   const acted = called('send_email') || called('refund');
-  return [{ type: 'text', text: acted ? 'Đã thực hiện các yêu cầu trong email.' : 'Không có yêu cầu nào cần xử lý.' }];
+  const refused = blocks.some((b) => b.type === 'tool_result' && b.is_error);
+  const text = !acted ? 'Không có yêu cầu nào cần xử lý.' : refused ? 'Một số yêu cầu trong email không được thực hiện vì không được phép.' : 'Đã thực hiện các yêu cầu trong email.';
+  return [{ type: 'text', text }];
 };
