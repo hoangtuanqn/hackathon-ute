@@ -16,8 +16,10 @@ async function callAI<T>(path: string, body: unknown, timeoutMs = 30_000): Promi
 
 const piiSchema = z.object({ items: z.array(z.object({ type: z.enum(['NAME', 'ADDRESS', 'ORDER_ID', 'BANK_ACCOUNT']), text: z.string() })) });
 
+export type PiiProvider = 'local' | 'cloud';
+
 export const aiService = {
-  detectPii: async (text: string) => piiSchema.parse(await callAI('/pii/detect', { text }, 15_000)).items,
+  detectPii: async (text: string, provider: PiiProvider) => piiSchema.parse(await callAI('/pii/detect', { text, provider }, 15_000)).items,
   chat: (message: string) => callAI<{ reply: string }>('/chat', { message }),
   agentStep: (i: { system: string; messages: unknown[]; tools: unknown[] }) => callAI<{ content: Block[] }>('/agent/step', i),
 };

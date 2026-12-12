@@ -9,7 +9,7 @@ from typing import Any, Literal
 from anthropic import Anthropic
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # absolute path: the default search fails when uvicorn --reload spawns the app from another working directory
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -39,14 +39,17 @@ class AgentStepIn(BaseModel):
 
 class PiiIn(BaseModel):
     text: str = Field(max_length=20_000)
+    provider: Literal["local", "cloud"] = "local"
 
 
 class PiiItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # structured outputs need additionalProperties: false
     type: Literal["NAME", "ADDRESS", "ORDER_ID", "BANK_ACCOUNT"]
     text: str
 
 
 class PiiOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     items: list[PiiItem]
 
 
@@ -90,14 +93,32 @@ def ask_ollama(url: str, text: str) -> list[PiiItem]:
         return PiiOut.model_validate_json(json.load(r)["message"]["content"]).items
 
 
+def ask_claude(text: str) -> list[PiiItem]:
+    r = Anthropic(timeout=14, max_retries=0).messages.create(
+        model=MODEL, max_tokens=2048, thinking={"type": "disabled"}, system=PII_SYSTEM,
+        output_config={"format": {"type": "json_schema", "schema": PiiOut.model_json_schema()}},
+        messages=[{"role": "user", "content": text}],
+    )
+    if r.stop_reason != "end_turn":  # refused or cut off: the list would be missing or partial
+        raise RuntimeError(f"stop_reason {r.stop_reason}")
+    return PiiOut.model_validate_json(next(b.text for b in r.content if b.type == "text")).items
+
+
 @app.post("/pii/detect", dependencies=[Depends(require_internal_key)])
 def pii_detect(body: PiiIn) -> PiiOut:
-    """Sensitive data that patterns cannot find. Off (empty result) when OLLAMA_URL is not set."""
+    """Sensitive data that patterns cannot find. "cloud" sends the raw text to Anthropic.
+    "local" is off (empty result) when OLLAMA_URL is not set."""
     url = os.getenv("OLLAMA_URL", "")
-    if not url:
+    if body.provider == "cloud":
+        if not os.getenv("ANTHROPIC_API_KEY"):
+            raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
+        ask = ask_claude
+    elif url:
+        ask = lambda part: ask_ollama(url, part)
+    else:
         return PiiOut(items=[])
     try:
-        found = [i for part in chunks(body.text) for i in ask_ollama(url, part)]
+        found = [i for part in chunks(body.text) for i in ask(part)]
     except Exception as e:  # offline, slow or bad answer -> 502 so Shield falls back to patterns and says so
         raise HTTPException(502, f"detector error: {type(e).__name__}") from e
     return PiiOut(items=[PiiItem(type=i.type, text=HONORIFIC.sub("", i.text) if i.type == "NAME" else i.text) for i in found])

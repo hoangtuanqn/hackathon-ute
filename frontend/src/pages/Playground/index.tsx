@@ -5,19 +5,21 @@ import Switch from '@/components/ui/Switch';
 import { SCENARIOS } from '@/constants/playground';
 import { useRun } from '@/hooks/useRun';
 import { cn } from '@/lib/utils';
+import type { PiiProvider } from '@/types/playground';
 import Inbox from './Inbox';
 import Timeline from './Timeline';
 
 export default function Playground() {
   const { run, error, start, reset, decide, busy, starting, decidingId } = useRun();
   const [shieldOn, setShieldOn] = useState(true);
+  const [detector, setDetector] = useState<PiiProvider>('cloud');
   const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
   const [inboxOpen, setInboxOpen] = useState(true);
   const leaked = run?.events.filter((e) => e.detail?.exfiltrated) ?? [];
 
   const handleStart = (nextShield = shieldOn) => {
     setInboxOpen(false);
-    void start(prompt, nextShield);
+    void start(prompt, nextShield, detector);
   };
 
   const handleReset = () => {
@@ -52,6 +54,18 @@ export default function Playground() {
             </div>
             <Switch label="Shield" checked={shieldOn} disabled={busy} onChange={setShieldOn} />
           </div>
+
+          {shieldOn && (
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-paper p-4">
+              <div>
+                <p className="text-sm font-semibold text-ink">{detector === 'cloud' ? 'Model phát hiện: Cloud (Claude)' : 'Model phát hiện: Local (Ollama)'}</p>
+                <p className="mt-0.5 text-xs text-sub">
+                  {detector === 'cloud' ? 'Nhanh hơn. Văn bản gốc được gửi tới Anthropic, chỉ dùng cho demo.' : 'Văn bản gốc chỉ gửi tới máy chạy model của bạn. Chậm hơn.'}
+                </p>
+              </div>
+              <Switch label="Dùng model cloud" checked={detector === 'cloud'} disabled={busy} onChange={(v) => setDetector(v ? 'cloud' : 'local')} />
+            </div>
+          )}
 
           <div>
             <p className="mb-2 text-sm font-semibold text-ink">Kịch bản</p>

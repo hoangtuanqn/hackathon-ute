@@ -1,4 +1,5 @@
 export type Decision = 'allow' | 'ask' | 'block';
+export type PiiProvider = 'local' | 'cloud';
 export type RunStatus = 'running' | 'waiting_approval' | 'done' | 'error';
 
 export interface RunEvent {
