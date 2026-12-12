@@ -6,7 +6,7 @@ export default function OwaspTags({ ids }: { ids: string[] }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       {ids.map((id) => (
-        <span key={id} title={OWASP_NAME[id] ?? id} className="rounded bg-ink/5 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-sub">
+        <span key={id} title={OWASP_NAME[id] ?? id} className="rounded bg-ink/5 px-2 py-0.5 font-mono text-xs font-semibold text-sub">
           {id}
         </span>
       ))}

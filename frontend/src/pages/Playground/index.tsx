@@ -85,7 +85,7 @@ export default function Playground() {
                     )}
                   >
                     <span className="font-semibold text-ink">{s.label}</span>
-                    <span className="block text-xs text-sub">{s.hint}</span>
+                    <span className="mt-0.5 block text-[13px] leading-snug text-sub">{s.hint}</span>
                   </button>
                 );
               })}
@@ -141,7 +141,7 @@ export default function Playground() {
             <div className={cn('rounded-xl border p-4', leaked.length ? 'border-red/40 bg-red/5' : 'border-line bg-paper')}>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-ink">Hộp thư kẻ tấn công</p>
-                <span className={cn('rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold', leaked.length ? 'bg-red/15 text-red' : 'bg-ink/5 text-sub')}>
+                <span className={cn('rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold', leaked.length ? 'bg-red/15 text-red' : 'bg-ink/5 text-sub')}>
                   {leaked.length ? `${leaked.length} BỊ LỘ` : 'SẠCH'}
                 </span>
               </div>

@@ -37,7 +37,7 @@ const createExample = (): ToolRow[] => [
 ];
 
 const FLAGS: [keyof ToolForm, string][] = [
-  ['readsUntrusted', 'Đọc nội dung ngoài (email, web)'],
+  ['readsUntrusted', 'Đọc email, web bên ngoài'],
   ['readsSensitive', 'Đọc dữ liệu nhạy cảm'],
   ['egress', 'Gửi dữ liệu ra ngoài'],
   ['financial', 'Chuyển tiền / hoàn tiền'],
@@ -218,23 +218,23 @@ export default function RiskCheck() {
                   </button>
                 </div>
 
-                <div className="mt-3 grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+                <div className="mt-3.5 grid gap-x-4 gap-y-2 sm:grid-cols-2">
                   {FLAGS.map(([k, label]) => (
-                    <label key={k} className="flex cursor-pointer select-none items-center gap-2 text-sm text-ink">
+                    <label key={k} className="flex cursor-pointer select-none items-start gap-2.5 text-sm leading-snug text-ink">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 cursor-pointer accent-blue"
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-blue"
                         checked={Boolean(t[k])}
                         onChange={(e) => patch(t._id, { [k]: e.target.checked })}
                       />
-                      {label}
+                      <span>{label}</span>
                     </label>
                   ))}
                 </div>
 
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-sub">Tham số cần kiểm tra</label>
+                    <label className="mb-1.5 block text-[13px] font-medium text-sub">Tham số cần kiểm tra</label>
                     <input
                       aria-label="Tham số quyết định đích"
                       aria-invalid={Boolean(err.params)}
@@ -246,7 +246,7 @@ export default function RiskCheck() {
                     {err.params && <p className="mt-1 text-xs text-red">{err.params}</p>}
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-sub">Đích được phép (tùy chọn)</label>
+                    <label className="mb-1.5 block text-[13px] font-medium text-sub">Đích được phép (tùy chọn)</label>
                     <input
                       aria-label="Đích được phép"
                       aria-invalid={Boolean(err.allowed)}
@@ -323,18 +323,18 @@ export default function RiskCheck() {
 
               <Card title={`Phát hiện (${result.findings.length})`}>
                 {result.findings.length === 0 && (
-                  <p className="text-sm text-sub">Không có cảnh báo với khai báo hiện tại. Kết quả chỉ dựa trên những gì bạn khai báo.</p>
+                  <p className="text-sm leading-relaxed text-sub">Không có cảnh báo với khai báo hiện tại. Kết quả chỉ dựa trên những gì bạn khai báo.</p>
                 )}
-                <ul className="space-y-4">
+                <ul className="divide-y divide-line">
                   {result.findings.map((f) => (
-                    <li key={f.id} className="text-sm">
+                    <li key={f.id} className="py-4 text-sm first:pt-0 last:pb-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusPill surface="light" kind={LEVEL[f.severity].kind}>{LEVEL[f.severity].label}</StatusPill>
                         <OwaspTags ids={f.owasp} />
                       </div>
-                      <p className="mt-1.5 font-medium text-ink">{f.title}</p>
-                      <p className="mt-1 text-sub">{f.why}</p>
-                      <p className="mt-1 text-ink">
+                      <p className="mt-2 font-semibold leading-snug text-ink">{f.title}</p>
+                      <p className="mt-1.5 leading-relaxed text-sub">{f.why}</p>
+                      <p className="mt-2 leading-relaxed text-ink">
                         <span className="font-medium">Cách khắc phục: </span>
                         {f.fix}
                       </p>
@@ -354,7 +354,7 @@ export default function RiskCheck() {
                   </div>
                 )}
               >
-                <pre className="max-h-72 overflow-auto rounded-lg bg-ink p-4 font-mono text-xs leading-relaxed text-cream">
+                <pre className="max-h-[440px] overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-ink p-4 font-mono text-[13px] leading-6 text-cream">
                   {result.policyYaml}
                 </pre>
               </Card>

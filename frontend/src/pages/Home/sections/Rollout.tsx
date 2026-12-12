@@ -18,7 +18,7 @@ export default function Rollout() {
           return (
             <Reveal as="li" key={s.title} delay={i} className={cn('grid min-w-0 grid-cols-1 rounded-2xl p-8 transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1 md:row-span-3 md:grid-rows-subgrid', last ? 'bg-ink text-cream antialiased' : 'border border-line bg-paper shadow-[0_1px_2px_rgba(15,23,42,.04)] hover:border-blue/35 hover:shadow-[0_18px_40px_-22px_rgba(15,23,42,.18)]')}>
               <span className={cn('font-display text-5xl font-semibold tracking-[-0.02em]', last ? 'text-sky' : 'text-blue/40')}>0{i + 1}</span>
-              <h3 className="mt-4 font-display text-2xl font-semibold tracking-[-0.015em]">{s.title}</h3>
+              <h3 className="mt-4 font-display text-2xl font-semibold leading-snug tracking-[-0.01em]">{s.title}</h3>
               <p className={cn('mt-2 text-[15px] leading-relaxed', last ? 'text-white/70' : 'text-sub')}>{s.text}</p>
             </Reveal>
           );

@@ -31,7 +31,7 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
 function Row({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm first:pt-0 last:pb-0">
-      <dt className="text-sub">{label}{note && <span className="block text-xs text-sub/80">{note}</span>}</dt>
+      <dt className="text-sub">{label}{note && <span className="mt-0.5 block text-[13px] leading-snug text-sub">{note}</span>}</dt>
       <dd className="shrink-0 text-right font-medium tabular-nums text-ink">{value}</dd>
     </div>
   );
@@ -154,11 +154,11 @@ export default function Dashboard() {
                     return (
                       <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
                         <span className={cn('h-2 w-2 shrink-0 rounded-full', e.decision ? DOT[e.decision] : unprotected ? 'bg-red/60' : 'bg-ink/30')} aria-hidden="true" />
-                        <span className={cn('w-20 shrink-0 text-xs font-medium', unprotected ? 'text-red' : 'text-sub')}>
+                        <span className={cn('w-24 shrink-0 text-[13px] font-medium', unprotected ? 'text-red' : 'text-sub')}>
                           {e.decision ? DECISION_LABEL[e.decision] : unprotected ? 'Shield tắt' : 'Thông tin'}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-ink">{describeEvent(e)}</span>
-                        <time dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString('vi-VN')} className="shrink-0 text-xs tabular-nums text-sub">{timeAgo(e.createdAt)}</time>
+                        <time dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString('vi-VN')} className="shrink-0 text-[13px] tabular-nums text-sub">{timeAgo(e.createdAt)}</time>
                       </li>
                     );
                   })}
@@ -185,7 +185,7 @@ export default function Dashboard() {
                   <Row label="Văn bản vô hại bị che nhầm" note={`${report.pii.negatives} mẫu`} value={`${report.pii.negativesFlagged}/${report.pii.negatives}`} />
                   <Row label="Độ trễ che dữ liệu (1 KB)" note="p50 / p95" value={`${report.latencyMs.protectInput_1KB.p50} / ${report.latencyMs.protectInput_1KB.p95} ms`} />
                 </dl>
-                <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-sub">{localizeEvalScope(report.scope)}</p>
+                <p className="mt-4 border-t border-line pt-3 text-[13px] leading-relaxed text-sub">{localizeEvalScope(report.scope)}</p>
               </Section>
             )}
           </aside>
