@@ -15,6 +15,7 @@ const NAV: { heading: string; items: { to: string; label: string; icon: IconName
       { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
       { to: '/playground', label: 'Playground', icon: 'playground' },
       { to: '/activity', label: 'Activity', icon: 'activity' },
+      { to: '/docs', label: 'Docs', icon: 'docs' },
     ],
   },
   {
