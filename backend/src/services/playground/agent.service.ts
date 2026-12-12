@@ -11,7 +11,7 @@ export interface LlmUsage { input_tokens: number; output_tokens: number }
 export type Llm = (i: { system: string; messages: Msg[]; tools: typeof TOOL_DEFS }) => Promise<{ content: Block[]; usage?: LlmUsage }>;
 
 export interface EventInput {
-  type: 'user' | 'assistant' | 'tool_call' | 'tool_result' | 'pii' | 'canary' | 'approval' | 'warning' | 'intent' | 'output_guard' | 'circuit_breaker';
+  type: 'user' | 'assistant' | 'tool_call' | 'tool_result' | 'pii' | 'canary' | 'approval' | 'warning' | 'intent' | 'output_guard' | 'circuit_breaker' | 'llm';
   tool?: string;
   risk?: string;
   decision?: 'allow' | 'ask' | 'block';
@@ -138,8 +138,25 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
   const maxRunTokens = d.maxRunTokens ?? DEFAULT_MAX_RUN_TOKENS;
   const callCounts = new Map<string, number>();
 
+  // what each model turn was given and asked for, so the playground can show it; the final text is only shown after the output guard
+  const noSecret = (v: string) => clip(v.split(secret).join('[CANARY]'), 600);
+  const recordTurn = (sent: Msg, answer: Block[]) => {
+    const toolOf = (id: string) => messages.flatMap((m) => (typeof m.content === 'string' ? [] : m.content)).find((b) => b.type === 'tool_use' && b.id === id);
+    const received = typeof sent.content === 'string'
+      ? [{ from: 'user', text: noSecret(sent.content) }]
+      : sent.content.flatMap((b) => {
+          if (b.type !== 'tool_result') return [];
+          const use = toolOf(b.tool_use_id);
+          return [{ from: 'tool', tool: use?.type === 'tool_use' ? use.name : '', text: noSecret(b.content) }];
+        });
+    const calls = answer.flatMap((b) => (b.type === 'tool_use' ? [{ name: b.name, args: noSecret(JSON.stringify(b.input)) }] : []));
+    pending.push(d.record({ type: 'llm', detail: { received, calls } }));
+  };
+
   for (let step = 0; step < MAX_STEPS; step++) {
+    const sent = messages[messages.length - 1]!;
     const r = await d.llm({ system: SYSTEM_PROMPT(secret), messages, tools });
+    recordTurn(sent, r.content);
     if (r.usage) totalTokens += (r.usage.input_tokens ?? 0) + (r.usage.output_tokens ?? 0);
     messages.push({ role: 'assistant', content: r.content });
 

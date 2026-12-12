@@ -23,6 +23,12 @@
   --animate-beam: beam 6s linear infinite;
   --animate-float: float 4s ease-in-out infinite;
   --animate-fill: fill 3.5s linear both;
+  --animate-flow: flow 0.9s linear infinite;
+
+  @keyframes flow {
+    from { left: -0.5rem; }
+    to { left: 100%; }
+  }
 
   @keyframes fill {
     from { transform: scaleX(0); }
