@@ -2,7 +2,9 @@ import hmac
 import json
 import os
 import re
+import threading
 import urllib.request
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
@@ -24,7 +26,17 @@ def require_internal_key(x_internal_key: str = Header(default="")):
         raise HTTPException(401, "unauthorized")
 
 
-app = FastAPI()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Fetch and load the model now: the first request would otherwise run past the backend's timeout."""
+    if not os.getenv("NER_MODEL_DIR"):
+        threading.Thread(target=ner.load_seal, daemon=True).start()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 MODEL = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
 VALID_EFFECTS = {"read", "write", "external", "financial"}
@@ -126,11 +138,9 @@ def chunks(text: str):
 
 @app.post("/pii/detect", dependencies=[Depends(require_internal_key)])
 def pii_detect(body: PiiIn) -> PiiOut:
-    """Sensitive data that patterns cannot find, from our fine-tuned tagger (ai/train). The text never leaves this machine."""
-    model_dir = Path(os.getenv("NER_MODEL_DIR") or Path(__file__).resolve().parents[1] / "models" / "pii-ner")
-    if not model_dir.is_dir():
-        return PiiOut(items=[])
-    ask = lambda part: [PiiItem(type=kind, text=part[s:e]) for s, e, kind in ner.tag(str(model_dir), part)]
+    """Sensitive data that patterns cannot find: seal-pii, or our own tagger when NER_MODEL_DIR is set. The text never leaves this machine."""
+    own = os.getenv("NER_MODEL_DIR")
+    ask = lambda part: [PiiItem(type=kind, text=part[s:e]) for s, e, kind in (ner.tag(own, part) if own else ner.tag_seal(part))]
     try:
         found = [i for part in chunks(body.text) for i in ask(part)]
     except Exception as e:  # offline, slow or bad answer -> 502 so Shield falls back to patterns and says so

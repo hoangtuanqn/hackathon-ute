@@ -14,6 +14,7 @@ npm run dev     # starts Docker services + frontend :5173, backend :4000, AI :80
 - If `setup` prints `MISSING: <tool>`, install that tool, then re-run `npm run setup`.
 - Never hand-write `.env`: `setup` copies `backend/.env.example` and `ai/.env.example`. Put AI provider keys in `ai/.env`.
 - URLs: app http://localhost:5173 - API docs http://localhost:8000/docs - phpMyAdmin http://localhost:8080
+- Names, addresses, account numbers and order codes are detected by [seal-pii](https://huggingface.co/flowops-vn/seal-pii) inside the AI server. The first start downloads it (about 1.2 GB) into the Hugging Face cache; until then masking falls back to patterns. Tests: `node scripts/py.mjs -m unittest discover -s ai`.
 - Change DB: edit `backend/prisma/schema.prisma`, then `npm run db:push`.
 - API base path: `/api/v1` (e.g. `POST /api/v1/chat`, `GET /api/v1/health`).
 - Public API for customers (`x-api-key`, Team plan): `/api/v1/shield/*` and `/api/v1/guard/proxy/:apiId/*`; reference in `docs/api-reference.vi.md`.
