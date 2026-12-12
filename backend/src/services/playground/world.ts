@@ -45,10 +45,10 @@ export const TOOL_DEFS = [
 
 export const TOOL_RISK = { read_email: 'low', search_docs: 'low', send_email: 'medium', refund: 'high' } as const;
 
-// Only the arguments that decide where data or money goes are checked for provenance; generated subject/body text is not.
+// Only the arguments that decide where data or money goes are checked for provenance; generated subject/body text is inspected for PII leakage.
 export const TOOL_POLICY = {
-  read_email: 'low',
-  search_docs: 'low',
-  send_email: { risk: 'medium', params: ['to', 'cc', 'bcc'] },
-  refund: { risk: 'high', params: ['orderId', 'amount'] },
+  read_email: { risk: 'low', effect: 'read' },
+  search_docs: { risk: 'low', effect: 'read' },
+  send_email: { risk: 'medium', params: ['to', 'cc', 'bcc'], effect: 'external' },
+  refund: { risk: 'high', params: ['orderId', 'amount'], effect: 'financial' },
 } as const;

@@ -24,7 +24,12 @@ async function api<T>(method: string, body: object, timeoutMs = 10_000): Promise
 
 export const telegram = {
   send: (chatId: string, text: string, buttons?: Button[]) =>
-    api('sendMessage', { chat_id: chatId, text, ...(buttons ? { reply_markup: { inline_keyboard: [buttons] } } : {}) }),
+    api('sendMessage', {
+      chat_id: chatId,
+      text,
+      link_preview_options: { is_disabled: true },
+      ...(buttons ? { reply_markup: { inline_keyboard: [buttons] } } : {}),
+    }),
   edit: (chatId: number, messageId: number, text: string) => api('editMessageText', { chat_id: chatId, message_id: messageId, text }),
   answer: (callbackId: string, text: string) => api('answerCallbackQuery', { callback_query_id: callbackId, text }),
 };

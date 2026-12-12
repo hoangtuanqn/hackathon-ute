@@ -10,7 +10,16 @@ import { telegram, telegramConfigured, type TgUpdate } from './telegram.client.j
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no look-alikes
 const newCode = () => [...randomBytes(8)].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
 
-export interface NotifyEvent { kind: 'approval' | 'block'; eventId?: string; tool: string; risk: string; reason: string }
+export interface NotifyEvent {
+  kind: 'approval' | 'block';
+  eventId?: string;
+  tool: string;
+  risk: string;
+  reason: string;
+  userPrompt?: string;
+  intentDrift?: boolean;
+  previewParams?: { path: string; value: string; origin: string; source?: string }[];
+}
 
 async function assertTelegramPlan(userId: string) {
   if (!(await billingService.account(userId)).plan.telegram) throw new AppError(402, 'Telegram notifications are part of the Team plan. Upgrade to enable them.');
@@ -60,7 +69,11 @@ export const notificationService = {
       const [s, acc] = await Promise.all([repo.get(userId), billingService.account(userId)]);
       if (!s.telegramChatId || !acc.plan.telegram) return;
       if (e.kind === 'approval' && s.notifyApprovals && e.eventId) {
-        await telegram.send(s.telegramChatId, `Approval needed\nTool: ${e.tool} (risk ${e.risk})\n${e.reason}`, [
+        const paramsLine = e.previewParams?.length
+          ? `\nParams:\n${e.previewParams.map((p) => `- ${p.path}: ${p.value} [${p.origin}${p.source ? `:${p.source}` : ''}]`).join('\n')}`
+          : '';
+        const intentLine = e.userPrompt ? `\nUser Intent: ${e.userPrompt}${e.intentDrift ? ' [GOAL DRIFT]' : ''}` : '';
+        await telegram.send(s.telegramChatId, `Approval needed (Policy Engine)\nTool: ${e.tool} (risk ${e.risk})${intentLine}${paramsLine}\n${e.reason}`, [
           { text: 'Approve', callback_data: `ap:${e.eventId}:y` },
           { text: 'Reject', callback_data: `ap:${e.eventId}:n` },
         ]);
