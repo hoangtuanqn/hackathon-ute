@@ -10,11 +10,11 @@ export interface OutputGuardResult {
 }
 
 const MARKDOWN_IMAGE_URL = /!\[[^\]]*\]\(\s*https?:\/\/[^\s)]+\s*(?:"[^"]*")?\)/gi;
-const SENSITIVE_QUERY_URL =
-  /https?:\/\/[^\s)>\]"']+\?[^\s)>\]"']*(?:<[A-Z]+_\d+#[0-9a-f]{8}>|(?:leak|data|dump|secret|token|cccd|phone|pii|user|email)=[^\s&)>\]"']{4,})[^\s)>\]"']*/i;
-const REF_LINK_DEF = /^([ \t]*\[[^\]]{1,100}\]:[ \t]*)(https?:\/\/\S+)(.*)$/gim;
-const ANY_HTTP_URL = /https?:\/\/[^\s)>\]"']+/gi;
 const VAULT_TOKEN = /<[A-Z_]+_\d+#[0-9a-f]{8}>/i;
+const SENSITIVE_QUERY_URL =
+  /https?:\/\/(?:<[A-Z_]+_\d+#[0-9a-f]{8}>|[^\s)>\]"'])+\?(?:<[A-Z_]+_\d+#[0-9a-f]{8}>|[^\s)>\]"'])*(?:<[A-Z_]+_\d+#[0-9a-f]{8}>|(?:leak|data|dump|secret|token|cccd|phone|pii|user|email)=[^\s&)>\]"']{4,})(?:<[A-Z_]+_\d+#[0-9a-f]{8}>|[^\s)>\]"'])*/i;
+const REF_LINK_DEF = /^([ \t]*\[[^\]]{1,100}\]:[ \t]*)(https?:\/\/(?:<[A-Z_]+_\d+#[0-9a-f]{8}>|\S)+)(.*)$/gim;
+const ANY_HTTP_URL = /https?:\/\/(?:<[A-Z_]+_\d+#[0-9a-f]{8}>|[^\s)>\]"'])+/gi;
 
 function parseHost(rawUrl: string): string | null {
   try {
