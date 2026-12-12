@@ -1,6 +1,6 @@
+import { countInvisible } from './normalize.js';
 const HIDDEN = /display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d%a-z])|opacity\s*:\s*0(?![.\d])|color\s*:\s*(?:#fff(?:fff)?|white)\b/i;
 const OPEN_TAG = /<([a-z][a-z0-9]*)\b[^>]*\bstyle\s*=\s*"([^"]*)"[^>]*>|<([a-z][a-z0-9]*)\b[^>]*\bstyle\s*=\s*'([^']*)'[^>]*>/gi;
-const INVISIBLE = /[​-‏⁠﻿]/g;
 
 export interface HtmlInspection {
   /** text inside elements styled to be invisible to a human reader */
@@ -21,5 +21,5 @@ export function inspectHtml(html: string): HtmlInspection {
     const text = html.slice(from, to < 0 ? undefined : to).replace(/<[^>]{0,500}>/g, ' ').trim();
     if (text) hidden.push(text);
   }
-  return { hidden, invisibleChars: (html.match(INVISIBLE) ?? []).length };
+  return { hidden, invisibleChars: countInvisible(html) };
 }
