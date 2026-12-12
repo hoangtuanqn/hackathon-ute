@@ -46,8 +46,8 @@ Bad: `update stuff`, `fix bug`, `Feat: Thêm tab mới`, `feat: add tab and fix 
 
 - One PR per branch, opened only when the task is done. Title follows the commit style (English). Body: 2-5 short English bullets (what, why, how it was verified, anything not verified).
 - Push with `git push -u origin HEAD`. Do not force-push shared branches.
-- Finish the task, commit, and report. Do not merge or push on your own.
-- When the user replies "OK" (or similar approval) after a finished task, treat it as approval to ship: merge the task branch into `main` (fast-forward when possible), run `git push origin main`, and delete the merged branch. No further confirmation needed. This applies only to that task's branch, never force-push.
+- Finish the task, commit, and report. Do not push, open a PR or merge on your own.
+- When the user replies "OK" (or similar approval) after a finished task, treat it as approval to ship, with no further confirmation: `git push -u origin HEAD`, open a PR on GitHub (`gh pr create`, title and body as above), merge that PR on GitHub (`gh pr merge --merge --delete-branch`), then `git checkout main && git pull`. Never merge locally into `main`, never push directly to `main`, never force-push. This applies only to that task's branch.
 - When asked to merge several PRs, merge in dependency order and resolve conflicts by keeping both sides.
 - Never commit: `.env*`, `.codegraph/`, `node_modules`, `ai/.venv`, build output, generated Prisma client, personal paths, IPs or keys.
 
