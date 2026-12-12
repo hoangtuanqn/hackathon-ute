@@ -10,11 +10,14 @@ export default function Modal({
   title,
   onClose,
   dismissible = true,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
   dismissible?: boolean;
+  /** For content with code or long values. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -52,7 +55,7 @@ export default function Modal({
       aria-labelledby={titleId}
       onCancel={(e) => { if (!dismissible) e.preventDefault(); }}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-paper p-0 text-ink shadow-2xl backdrop:bg-ink/45"
+      className={`m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-md'} rounded-2xl border border-line bg-paper p-0 text-ink shadow-2xl backdrop:bg-ink/45`}
     >
       <div className="p-6">
         <h1 id={titleId} className="text-lg font-semibold text-ink">{title}</h1>

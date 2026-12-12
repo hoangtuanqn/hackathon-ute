@@ -112,7 +112,7 @@ export default function ApiKeys() {
       </div>
 
       {creating && (
-        <Modal title="Tạo API key" onClose={() => setCreating(false)}>
+        <Modal wide title="Tạo API key" onClose={() => setCreating(false)}>
           <div className="space-y-3">
             {alert}
             <label className="block font-semibold text-ink">Tên<input className={INPUT} value={name} maxLength={100} placeholder="Server production" onChange={(e) => setName(e.target.value)} /></label>
@@ -126,7 +126,7 @@ export default function ApiKeys() {
       )}
 
       {secret && (
-        <Modal title="Lưu key ngay" dismissible={false} onClose={() => setSecret('')}>
+        <Modal wide title="Lưu key ngay" dismissible={false} onClose={() => setSecret('')}>
           <p>Key chỉ hiện một lần. Hãy cất vào nơi an toàn, đừng đưa vào mã nguồn.</p>
           <code className="mt-3 block border border-line bg-cream p-2.5 font-mono text-[13px] text-ink [overflow-wrap:anywhere]">{secret}</code>
           <div className="mt-2"><CopyButton text={secret} /></div>
