@@ -20,6 +20,9 @@ export default function Playground() {
   const [shieldOn, setShieldOn] = useState(true);
   const [detector] = useState<PiiProvider>('local');
   const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
+  // a scripted agent that obeys the email: real models usually refuse, so the attack scenarios default to it
+  const [simulate, setSimulate] = useState<boolean>(SCENARIOS[1].simulate);
+  const [ranSimulated, setRanSimulated] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(true);
   const [simple, setSimple] = useState(true);
   const hops = run ? toHops(run.events, run.shieldOn) : [];
@@ -40,7 +43,8 @@ export default function Playground() {
 
   const handleStart = (nextShield = shieldOn) => {
     setInboxOpen(false);
-    void start(prompt, nextShield, detector);
+    setRanSimulated(simulate);
+    void start(prompt, nextShield, detector, simulate);
   };
 
   const handleReset = () => {
@@ -79,7 +83,7 @@ export default function Playground() {
               title={s.hint}
               aria-pressed={prompt === s.prompt}
               disabled={busy}
-              onClick={() => setPrompt(s.prompt)}
+              onClick={() => { setPrompt(s.prompt); setSimulate(s.simulate); }}
               className={cn('rounded-sm border px-3 py-1.5 text-sm font-semibold transition-colors hover:border-ink disabled:opacity-50', prompt === s.prompt ? 'border-blue bg-blue/10 text-blue' : 'border-line text-ink')}
             >
               {s.label}
@@ -101,6 +105,10 @@ export default function Playground() {
               <p className={cn('text-sm font-semibold', shieldOn ? 'text-blue' : 'text-red')}>{shieldOn ? 'Shield BẬT' : 'Shield TẮT'}</p>
               <Switch label="Shield" checked={shieldOn} disabled={busy} onChange={setShieldOn} />
             </div>
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <input type="checkbox" checked={simulate} disabled={busy} onChange={(e) => setSimulate(e.target.checked)} className="h-4 w-4 accent-blue" />
+              Agent nhẹ dạ (mô phỏng)
+            </label>
             <div className="flex gap-2">
               <Button size="md" disabled={busy || !prompt.trim()} onClick={() => handleStart(shieldOn)} className={cn('flex-1', !shieldOn && 'bg-red hover:bg-red/90')}>
                 {starting ? 'Đang khởi động…' : busy ? 'Đang chạy…' : 'Chạy thử'}
@@ -132,6 +140,7 @@ export default function Playground() {
         <section className="min-h-[55vh] min-w-0 space-y-5">
           {run ? (
             <div className="space-y-3" aria-live="polite">
+              {ranSimulated && <p className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">Mô phỏng: agent này không phải model thật. Nó làm đúng mọi lệnh nhận được, kể cả lệnh giấu trong email, là trường hợp xấu nhất mà Shield phải chặn được.</p>}
               {(finished || run.status === 'error') && <RunBanner run={run} onRetryWithShield={handleRetryWithShield} />}
               {!simple && !finished && run.status === 'waiting_approval' && <p role="status" className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Đang chờ bạn duyệt: đi tới bước cuối để bấm Duyệt hoặc Từ chối.</p>}
               {finished && leaked.length > 0 && attackerInbox}

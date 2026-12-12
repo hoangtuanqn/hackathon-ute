@@ -201,7 +201,7 @@ Mở `/playground` sau khi đăng nhập.
 3. Nhấn **Đặt lại**, **bật** Shield và chạy lại. Lời gọi bị chặn hoặc một yêu cầu phê duyệt xuất hiện (kèm tin nhắn Telegram nếu đã liên kết). Hộp thư kẻ tấn công vẫn trống.
 4. Các kịch bản khác: **Tác vụ bình thường** (vẫn chạy khi Shield bật), **Dữ liệu nhạy cảm** (dữ liệu nhạy cảm được che trước khi tới model) và **Lộ prompt** (canary chặn câu trả lời).
 
-Mọi dữ liệu và email đều là giả, và không có gì thực sự được gửi đi. Kết quả phụ thuộc vào việc model có thật sự làm theo chỉ thị ẩn hay không, nên hãy chạy thử vài lần trước buổi demo trực tiếp.
+Mọi dữ liệu và email đều là giả, và không có gì thực sự được gửi đi. Model thật thường tự từ chối chỉ thị ẩn, nên ô **Agent nhẹ dạ (mô phỏng)** (bật sẵn ở bốn kịch bản tấn công) thay model bằng một agent viết sẵn, làm đúng mọi lệnh nhận được. Nhờ vậy bước 2 và 3 lặp lại được; trang ghi rõ đó là mô phỏng. Bỏ chọn để dùng model thật.
 
 ## 11. Public API
 
