@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { CATEGORY, detect, type EntityType, type Finding } from './detect.js';
-import { inspectHtml } from './html.js';
+import { inspectHtml, stripHidden } from './html.js';
 import { allowedOf, decide, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
 import { Provenance, type ParamOrigin } from './provenance.js';
 import { fold, normalize, showInvisible, stripInvisible } from './normalize.js';
@@ -122,8 +122,9 @@ export class Shield {
 
   /** Content from an outside source: remembered as untrusted, and masked before it goes to the LLM. */
   async protectExternal(source: string, raw: string, ctx: Ctx) {
-    const content = stripInvisible(raw); // hidden characters must not reach the model
-    this.addUntrusted(source, content, ctx);
+    const full = stripInvisible(raw); // hidden characters must not reach the model
+    this.addUntrusted(source, full, ctx); // hidden text is remembered too, so a value from it stays untrusted
+    const content = stripHidden(full);
     const findings = await this.findAll(content);
     if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
     return { text: mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw)), findings };
@@ -171,9 +172,14 @@ export class Shield {
     const worst = worstOrigin(params.map((p) => p.origin));
     const allowed = allowedOf(this.policy, tool);
     const outside = allowed && params.find((p) => !allowed.some((a) => fold(normalize(p.value).text).includes(fold(a))));
-    const { action, ruleId } = outside ? { action: 'block' as const, ruleId: 'tool-allowlist' } : decide(this.policy, tool, risk, worst);
+    let { action, ruleId } = outside ? { action: 'block' as const, ruleId: 'tool-allowlist' } : decide(this.policy, tool, risk, worst);
+    // arguments outside `params` (an email body) are not traced for routing, but sensitive data the user never typed still needs a person
+    const carried = only && riskOf(this.policy, tool) === 'medium' && this.prov.params(sessionId, args).some((p) => detect(p.value).some((f) => f.type !== 'EMAIL' && this.prov.originOf(sessionId, p.value.slice(f.start, f.end)).origin !== 'user'));
+    if (carried && action === 'allow') ({ action, ruleId } = { action: 'ask', ruleId: 'sensitive-content' });
     const bad = params.find((p) => p.origin === worst && worst !== 'user');
-    const why = outside
+    const why = ruleId === 'sensitive-content'
+      ? 'nội dung gửi đi chứa dữ liệu nhạy cảm mà người dùng không nhập.'
+      : outside
       ? `giá trị "${short(outside.value)}" của tham số "${outside.path}" không nằm trong danh sách đích được phép của tool này.`
       : !bad
       ? 'mọi tham số đều xuất phát từ lời người dùng.'
