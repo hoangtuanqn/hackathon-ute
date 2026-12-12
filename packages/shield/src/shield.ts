@@ -28,7 +28,7 @@ export interface ToolDecision {
 
 export type ShieldEvent =
   | { ts: number; sessionId: string; type: 'pii'; direction: 'input' | 'output'; found: { type: string; category: string }[] }
-  | { ts: number; sessionId: string; type: 'tool_call'; tool: string; risk: Risk; action: Action; ruleId: string; origins: { path: string; origin: Origin; source?: string }[]; approved?: boolean }
+  | { ts: number; sessionId: string; type: 'tool_call'; tool: string; risk: Risk; action: Action; ruleId: string; reason: string; origins: { path: string; origin: Origin; source?: string }[]; approved?: boolean }
   | { ts: number; sessionId: string; type: 'canary' };
 
 export interface ApprovalRequest extends ToolDecision { sessionId: string }
@@ -80,6 +80,19 @@ export class Shield {
   addUntrusted(source: string, content: string, { sessionId }: Ctx) {
     this.guardLen(content);
     this.prov.addUntrusted(sessionId, source, content);
+  }
+
+  /** Content from an outside source: remembered as untrusted, and masked before it goes to the LLM. */
+  async protectExternal(source: string, content: string, ctx: Ctx) {
+    this.addUntrusted(source, content, ctx);
+    const findings = detect(content);
+    if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
+    return { text: mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw)), findings };
+  }
+
+  /** Replace sensitive values with [TYPE] placeholders. Use before writing text to logs. */
+  redact(text: string): string {
+    return mask(text, detect(text), (f) => `[${f.type}]`);
   }
 
   /** Make a canary string to plant in a system prompt or sensitive record. If it shows up in output, it leaked. */
@@ -137,7 +150,7 @@ export class Shield {
         let approved: boolean | undefined;
         if (d.action === 'ask') approved = await this.askApprover(approve, { ...d, sessionId });
         const ok = d.action === 'allow' || approved === true;
-        this.emit({ ts: Date.now(), sessionId, type: 'tool_call', tool: name, risk: d.risk, action: d.action, ruleId: d.ruleId, origins: d.params.map(({ path, origin, source }) => ({ path, origin, source })), approved });
+        this.emit({ ts: Date.now(), sessionId, type: 'tool_call', tool: name, risk: d.risk, action: d.action, ruleId: d.ruleId, reason: this.redact(d.reason), origins: d.params.map(({ path, origin, source }) => ({ path, origin, source })), approved });
         if (!ok) throw new ShieldBlockedError(d.reason, d);
         return (fn as (a: unknown) => unknown)(real);
       };
