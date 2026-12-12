@@ -35,7 +35,7 @@ export default function Platform() {
               <Arrow />
               <div className="rounded-xl border border-sky/50 bg-blue/25 p-3.5 text-[13px]"><p className="font-mono text-xs text-sky">decision</p><p className="mt-1 font-semibold">Ask a human</p><p className="mt-1 text-white/70">recipient only in unknown email</p></div>
             </div>
-            <div className="mt-6 grid grid-cols-3 gap-3 text-[13px]">
+            <div className="mt-6 grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-3">
               {tiers.map(([tier, tool, rule, tone]) => (
                 <div key={tool} className="rounded-xl border border-white/10 p-3.5 transition-colors hover:border-white/30"><p className="font-mono text-xs text-white/45">{tier}</p><p className="mt-1 font-semibold">{tool}</p><p className={tone}>{rule}</p></div>
               ))}
