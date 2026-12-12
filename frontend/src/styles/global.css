@@ -22,6 +22,11 @@
   --animate-drift: drift 14s ease-in-out infinite alternate;
   --animate-beam: beam 6s linear infinite;
   --animate-float: float 4s ease-in-out infinite;
+  --animate-fill: fill 3.5s linear both;
+
+  @keyframes fill {
+    from { transform: scaleX(0); }
+  }
 
   @keyframes drift {
     to { transform: translate3d(12vw, 8vh, 0) scale(1.25); }
