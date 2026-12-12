@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import Icon from '@/components/ui/Icon';
 import Logo from '@/components/Logo';
 import { fetchAccount } from '@/features/account/accountSlice';
 import { useAppDispatch } from '@/hooks/useRedux';
-import { cn } from '@/lib/utils';
 import Sidebar from './Sidebar';
 
 export default function AppLayout() {
   const dispatch = useAppDispatch();
   const [open, setOpen] = useState(false);
-  // the API reference puts code beside the text, so it needs the full width
-  const wide = useLocation().pathname === '/docs';
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => void dispatch(fetchAccount()), [dispatch]);
@@ -51,7 +48,7 @@ export default function AppLayout() {
       )}
 
       <main className="relative isolate min-h-screen">
-        <div className={cn('mx-auto px-4 py-8 sm:px-8', wide ? 'max-w-[100rem]' : 'max-w-6xl')}><Outlet /></div>
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8"><Outlet /></div>
       </main>
     </div>
   );

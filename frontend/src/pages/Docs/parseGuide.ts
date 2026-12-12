@@ -1,4 +1,4 @@
-// Splits the docs file into sections, each with its explanation and its code examples, so they can sit side by side.
+// Splits the docs file into sections, each with its explanation and its code examples.
 export interface Example { lang: string; code: string; tab: string }
 export interface Block { caption: string; examples: Example[] }
 export interface Section { title: string; label: string; method?: string; prose: string; blocks: Block[] }

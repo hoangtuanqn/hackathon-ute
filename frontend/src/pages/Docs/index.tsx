@@ -121,10 +121,10 @@ export default function Docs() {
           {sections.map((x) => (
             <section key={x.id} id={x.id} aria-labelledby={`${x.id}-h`} className="scroll-mt-20 border-t border-line py-8 first:border-t-0 first:pt-0">
               <h2 id={`${x.id}-h`} className="text-lg font-semibold tracking-[-0.01em] text-ink">{x.label}</h2>
-              <div className={cn(x.blocks.length > 0 && 'grid gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]')}>
-                <div className="min-w-0 max-w-3xl"><Prose>{x.prose}</Prose></div>
+              <div>
+                <div className="min-w-0"><Prose>{x.prose}</Prose></div>
                 {x.blocks.length > 0 && (
-                  <div className="min-w-0 space-y-4 2xl:sticky 2xl:top-6 2xl:self-start">
+                  <div className="mt-5 min-w-0 space-y-4">
                     {x.blocks.map((block, i) => (
                       <div key={i} className="[&>div>p]:mt-0 [&>div>p]:mb-1.5 [&>div>p]:text-xs [&>div>p]:leading-5 [&>div>p]:text-sub">
                         {block.caption && <div><Prose>{block.caption}</Prose></div>}
