@@ -18,9 +18,9 @@ export interface GateStore {
 
 const ERROR_TYPES: Record<number, string> = { 401: 'authentication_error', 402: 'billing_error', 403: 'permission_error', 404: 'not_found_error', 413: 'request_too_large', 429: 'rate_limit_error' };
 
-export const publicError = (status: number, message: string, requestId: string, details?: unknown) => ({
+export const publicError = (status: number, message: string, requestId: string) => ({
   type: 'error',
-  error: { type: ERROR_TYPES[status] ?? (status >= 500 ? 'api_error' : 'invalid_request_error'), message, ...(details === undefined ? {} : { details }) },
+  error: { type: ERROR_TYPES[status] ?? (status >= 500 ? 'api_error' : 'invalid_request_error'), message },
   request_id: requestId,
 });
 
