@@ -10,5 +10,6 @@ Documentation of the finished code. Add a file per topic and link it here.
 | AI service flow | `ai.md` | todo |
 | Run and demo guide | `demo.md` | todo |
 | Shield developer guide | `shield-guide.md` | done |
+| Shield developer guide (Vietnamese, shown on the Docs page) | `shield-guide.vi.md` | done |
 
 Personal or internal notes do NOT go here; use `_workspace/` (git-ignored).
