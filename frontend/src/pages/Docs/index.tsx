@@ -52,7 +52,7 @@ const md: Components = {
     const t = text(children);
     const { num, label } = split(t);
     return (
-      <h2 id={slug(t)} className="mt-14 flex scroll-mt-24 items-center gap-3 border-b border-line pb-3 text-xl font-semibold tracking-tight text-ink first:mt-0">
+      <h2 id={slug(t)} className="mt-14 flex scroll-mt-24 items-center gap-3 border-b border-line pb-3 text-xl font-semibold tracking-[-0.01em] text-ink first:mt-0">
         {num && <span className="grid h-7 min-w-7 place-items-center rounded-lg bg-blue/10 px-1.5 font-mono text-sm text-blue">{num}</span>}
         {label}
       </h2>

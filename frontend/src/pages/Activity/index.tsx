@@ -120,7 +120,7 @@ export default function Activity() {
                           </svg>
                         </button>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-sub">{new Date(e.createdAt).toLocaleString('vi-VN')}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-[13px] tabular-nums text-sub">{new Date(e.createdAt).toLocaleString('vi-VN')}</td>
                       <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">{EVENT_LABEL[e.type]}</td>
                       <td className="px-4 py-3 text-ink [overflow-wrap:anywhere]">{describeEvent(e)}</td>
                       <td className="whitespace-nowrap px-4 py-3">
@@ -162,7 +162,7 @@ export default function Activity() {
                             </div>
                             {reason && <p className="text-sm text-ink">{reason}</p>}
                             {e.detail && Object.keys(e.detail).length > 0 && (
-                              <pre className="overflow-x-auto rounded-lg border border-line bg-paper p-3 font-mono text-xs leading-5 text-sub">
+                              <pre className="overflow-x-auto rounded-lg border border-line bg-paper p-3 font-mono text-[13px] leading-6 text-sub">
                                 {JSON.stringify(e.detail, null, 2)}
                               </pre>
                             )}

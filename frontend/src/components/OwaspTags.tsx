@@ -11,7 +11,7 @@ export default function OwaspTags({ ids }: { ids: string[] }) {
           key={id}
           to={`/coverage#${id}`}
           title={OWASP_BY_ID[id]?.name ?? id}
-          className="rounded bg-ink/5 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-sub transition-colors hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-blue"
+          className="rounded bg-ink/5 px-2 py-0.5 font-mono text-xs font-semibold text-sub transition-colors hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-blue"
         >
           {id}
         </Link>

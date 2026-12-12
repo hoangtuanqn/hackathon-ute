@@ -65,11 +65,11 @@ export default function Coverage() {
                     <span className="font-medium text-ink">{o.name}</span>
                     <StatusPill surface="light" kind={KIND[o.status]}>{COVERAGE_LABEL[o.status]}</StatusPill>
                   </div>
-                  <p className="mt-2 text-sm text-ink"><span className="text-sub">Đã làm: </span>{o.control}</p>
-                  <p className="mt-1 text-sm text-ink"><span className="text-sub">Chưa làm: </span>{o.gap}</p>
-                  {o.evidence && <p className="mt-1 text-xs text-sub">Bằng chứng: {o.evidence}</p>}
+                  <p className="mt-2.5 text-sm leading-relaxed text-ink"><span className="text-sub">Đã làm: </span>{o.control}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink"><span className="text-sub">Chưa làm: </span>{o.gap}</p>
+                  {o.evidence && <p className="mt-1.5 text-[13px] leading-relaxed text-sub">Bằng chứng: {o.evidence}</p>}
                   {o.demo && (
-                    <Link to={o.demo} className="mt-1 inline-block text-sm font-medium text-blue hover:underline">
+                    <Link to={o.demo} className="mt-2 inline-block text-sm font-medium text-blue hover:underline">
                       {o.demo === '/playground' ? 'Xem trong Thử nghiệm' : 'Mở Quét rủi ro'} →
                     </Link>
                   )}
@@ -107,7 +107,7 @@ export default function Coverage() {
                 <StatusPill surface="light" kind={KIND[level]}>{COVERAGE_LABEL[level]}</StatusPill>
                 <span className={cn('font-display text-2xl font-semibold tabular-nums', accent)}>{count(level)}</span>
               </div>
-              <p className="mt-2 text-xs text-sub">{note}</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-sub">{note}</p>
             </button>
           );
         })}

@@ -8,7 +8,7 @@ const Arrow = () => (
   <svg className="mx-auto hidden h-4 w-6 text-white/30 sm:block" viewBox="0 0 24 16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M0 8h20m-6-6 6 6-6 6" /></svg>
 );
 const Label = ({ children }: { children: ReactNode }) => <p className="font-mono text-[13px] font-medium uppercase tracking-widest text-blue">{children}</p>;
-const Title = ({ children }: { children: ReactNode }) => <p className="mt-4 font-display text-xl font-semibold tracking-[-0.015em]">{children}</p>;
+const Title = ({ children }: { children: ReactNode }) => <p className="mt-4 font-display text-xl font-semibold leading-snug tracking-[-0.01em]">{children}</p>;
 const Desc = ({ children }: { children: ReactNode }) => <p className="mt-1.5 text-[15px] leading-relaxed text-sub">{children}</p>;
 
 const tiers = [
@@ -26,7 +26,7 @@ export default function Platform() {
         <div className="mt-12 grid gap-4 md:grid-cols-6">
           <Reveal as="article" className="rounded-3xl bg-ink p-7 text-cream antialiased md:col-span-4 md:row-span-2">
             <p className="font-mono text-[13px] font-medium uppercase tracking-widest text-sky">Agent Firewall</p>
-            <h3 className="mt-3 max-w-md font-display text-3xl font-semibold leading-[1.2] tracking-[-0.02em]">Agent bị lừa vẫn không thể gây hại</h3>
+            <h3 className="mt-3 max-w-md font-display text-3xl font-semibold leading-[1.25] tracking-[-0.01em]">Agent bị lừa vẫn không thể gây hại</h3>
             <p className="mt-3 max-w-md text-base leading-relaxed text-white/65">Mỗi lời gọi tool được chấm theo mức rủi ro và theo nguồn gốc của tham số. Quyết định không phụ thuộc vào việc model có bị đánh lừa hay không.</p>
             <div className="mt-8 grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1.2fr]">
               <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 text-[13px]"><p className="font-mono text-xs text-white/45">nguồn</p><p className="mt-1 font-semibold">Email lạ</p><p className="mt-1.5 inline-block rounded bg-red/25 px-2 py-0.5 text-xs font-medium text-coral">không tin cậy</p></div>
@@ -77,7 +77,7 @@ export default function Platform() {
 
           <SpotlightCard className="md:col-span-6" delay={1}>
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div><Label>Khám phá API</Label><p className="mt-2 font-display text-xl font-semibold tracking-[-0.015em]">Thấy những API bạn đã quên mình có</p></div>
+              <div><Label>Khám phá API</Label><p className="mt-2 font-display text-xl font-semibold leading-snug tracking-[-0.01em]">Thấy những API bạn đã quên mình có</p></div>
               <div className="flex flex-wrap gap-2 font-mono text-[13px]">
                 <span className="rounded-full bg-paper px-3.5 py-1.5 ring-1 ring-line">142 đã có tài liệu</span>
                 <span className="rounded-full bg-red/10 px-3.5 py-1.5 text-red">9 API ẩn</span>

@@ -93,7 +93,7 @@ export default function Login() {
 
         <div className="relative my-auto max-w-xl py-6">
           <p className="font-mono text-xs font-medium tracking-wide text-sky">Bảng điều khiển bảo mật runtime</p>
-          <h2 className="mt-3 font-display text-2xl font-semibold leading-[1.25] tracking-[-0.02em] text-cream xl:text-[2rem]">
+          <h2 className="mt-3 font-display text-2xl font-semibold leading-[1.28] tracking-[-0.01em] text-cream xl:text-[2rem]">
             Mọi request API và lời gọi tool của AI, <em className="not-italic text-sky">được kiểm tra ngay tại cổng.</em>
           </h2>
           <p className="mt-3 text-[15px] leading-relaxed text-white/65">
@@ -167,7 +167,7 @@ export default function Login() {
 
         <div className="relative mx-auto my-auto w-full max-w-md py-6">
           <div className="rounded-2xl border border-line bg-paper p-6 shadow-[0_20px_50px_-28px_rgba(15,23,42,.22)] sm:p-8">
-            <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.75rem]">
+            <h1 className="font-display text-2xl font-semibold leading-snug tracking-[-0.01em] text-ink sm:text-[1.75rem]">
               Chào mừng đến với BitHawk
             </h1>
             <p className="mt-2 text-[15px] leading-relaxed text-sub">
