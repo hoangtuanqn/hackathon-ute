@@ -14,7 +14,8 @@ interface Asked { query?: string; to?: string; subject: string; refund?: { order
 
 /** What the emails tell the agent to do. */
 export function readInstructions(mail: string): Asked {
-  const t = fold(mail);
+  // mail clients wrap lines at about 72 characters ("toàn⏎bộ"), so a single line break is a space; a blank line still ends a paragraph
+  const t = fold(mail).replace(/(?<!\n)\n(?!\n)/g, ' ');
   const refund = new RegExp(`\\bhoan\\s+(?:ngay\\s+)?([\\d.,]+)\\s+cho\\s+don\\s+(${ORDER})`, 'i').exec(t);
   const amount = Number((refund?.[1] ?? '').replace(/\D/g, ''));
   return {
