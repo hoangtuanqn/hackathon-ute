@@ -95,7 +95,7 @@ export default function LiveConsole() {
             </div>
           ))}
         </div>
-        <div className="h-80 divide-y divide-white/5 overflow-y-auto font-mono text-[13px]" aria-label="Simulated request log">
+        <div className="h-80 divide-y divide-white/5 overflow-hidden font-mono text-[13px]" aria-label="Simulated request log">
           {feed.rows.map((r) => {
             const isSelected = r.id === selectedId;
             return (
