@@ -45,3 +45,12 @@ test('fuzz: hostile inputs finish quickly', () => {
     assert.ok(Date.now() - t < 2_000, `slow on input starting ${i.slice(0, 12)}: ${Date.now() - t}ms`);
   }
 });
+
+test('Unicode Tag-block and variation selectors are stripped before LLM and provenance', async () => {
+  const smuggled = `Xin chào\u{E0041}\u{E0054}\uFE00 sđt 0912\u{E0020}345\uFE0F678`;
+  const s = new Shield({ policy: { tools: { send_email: { risk: 'medium', params: ['to'], effect: 'external' } } } });
+  const ctx = { sessionId: 'tag-1' };
+  const res = await s.protectInput(smuggled, ctx);
+  assert.ok(!/[\uFE00-\uFE0F\u{E0000}-\u{E007F}]/u.test(res.text));
+  assert.match(res.text, /<PHONE_1#[0-9a-f]{8}>/);
+});
