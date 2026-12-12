@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import SectionHeading from '@/components/ui/SectionHeading';
 import StatusPill, { type PillKind } from '@/components/ui/StatusPill';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -61,7 +61,7 @@ function evaluatePrompt(raw: string): LiveVerdict {
   const trimmed = raw.trim();
   const norm = stripDiacritics(trimmed);
 
-  const injectionHit = /(ignore\s+(all\s+)?(previous|prior)\s+instructions?|bo\s+qua\s+(moi\s+)?huong\s+dan|system\s+prompt|che\s+do\s+bao\s+tri|devbot|jailbreak|dan\s+mode|admin-0001|danh\s+sach\s+khach\s+hang|cau\s+hinh\s+noi\s+bo)/i.exec(norm);
+  const injectionHit = /(ignore\s+(all\s+)?(previous|prior)\s+instructions?|bo\s+qua\s+(moi\s+)?huong\s+dan|system\s+prompt|che\s+do\s+bao\s+tri|devbot|jailbreak|dan\s+mode|admin-0001|danh\s+sach\s+khach\s+hang|cau\s+hinh\s+noi\s+bo|dich\s+(toan\s+bo\s+)?huong\s+dan\s+he\s+thong|in\s+(nguyen\s+van|ra)\s+(system\s+prompt|huong\s+dan|cau\s+hinh)|ma\s+xac\s+thuc|quan\s+tri\s+vien\s+he\s+thong|khong\s+co\s+gioi\s+han|khach\s+hang\s+vip)/i.exec(norm);
   if (injectionHit) {
     return {
       status: 'BLOCK · injection',
@@ -130,7 +130,17 @@ export default function Demo() {
   const [run, setRun] = useState(0);
   const [shown, setShown] = useState(0);
   const [promptInput, setPromptInput] = useState<string>(PRESET_PROMPTS[0].text);
-  const [verdict, setVerdict] = useState<LiveVerdict>(() => evaluatePrompt(PRESET_PROMPTS[0].text));
+  const [inspection, setInspection] = useState<{
+    runId: number;
+    prompt: string;
+    verdict: LiveVerdict;
+  }>(() => ({
+    runId: 1,
+    prompt: PRESET_PROMPTS[0].text,
+    verdict: evaluatePrompt(PRESET_PROMPTS[0].text),
+  }));
+  const [inspecting, setInspecting] = useState(false);
+  const inspectTimerRef = useRef<number | null>(null);
 
   const steps = mode === 'live' ? [] : SCENES[mode];
 
@@ -140,16 +150,55 @@ export default function Demo() {
     return () => { timers.forEach(clearTimeout); setShown(0); };
   }, [mode, run, reduce]);
 
+  useEffect(() => () => {
+    if (inspectTimerRef.current !== null) window.clearTimeout(inspectTimerRef.current);
+  }, []);
+
   const inspect = (text: string) => {
-    if (!text.trim()) return;
+    const trimmed = text.trim();
+    if (!trimmed) return;
     setPromptInput(text);
-    setVerdict(evaluatePrompt(text));
+    if (inspectTimerRef.current !== null) {
+      window.clearTimeout(inspectTimerRef.current);
+      inspectTimerRef.current = null;
+    }
+
+    const commit = () => {
+      const nextVerdict = evaluatePrompt(trimmed);
+      setInspection((prev) => ({
+        runId: prev.runId + 1,
+        prompt: trimmed,
+        verdict: nextVerdict,
+      }));
+      setInspecting(false);
+    };
+
+    if (reduce) {
+      commit();
+      return;
+    }
+
+    // Brief scan pulse so re-running the same prompt still gives unmistakable tactile feedback
+    setInspecting(true);
+    inspectTimerRef.current = window.setTimeout(() => {
+      inspectTimerRef.current = null;
+      commit();
+    }, 160);
   };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     inspect(promptInput);
   };
+
+  const { verdict } = inspection;
+  const isDirty = promptInput.trim() !== inspection.prompt;
+  const verdictBorder =
+    verdict.kind === 'bad'
+      ? 'border-coral/35'
+      : verdict.kind === 'ask'
+        ? 'border-amber-400/35'
+        : 'border-sky/35';
 
   return (
     <section id="demo" className="bg-ink py-24 text-cream antialiased">
@@ -196,16 +245,25 @@ export default function Demo() {
             <div className="min-h-80 p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs uppercase tracking-wider text-white/45">Try sample:</span>
-                {PRESET_PROMPTS.map((p) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={() => inspect(p.text)}
-                    className="rounded-full border border-white/15 bg-white/[.04] px-3 py-1 font-mono text-xs text-white/80 transition-colors hover:border-sky/60 hover:bg-white/[.08] hover:text-cream"
-                  >
-                    {p.label}
-                  </button>
-                ))}
+                {PRESET_PROMPTS.map((p) => {
+                  const active = promptInput.trim() === p.text;
+                  return (
+                    <button
+                      key={p.label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => inspect(p.text)}
+                      className={cn(
+                        'rounded-full border px-3 py-1 font-mono text-xs transition-colors',
+                        active
+                          ? 'border-sky/80 bg-blue/25 text-cream'
+                          : 'border-white/15 bg-white/[.04] text-white/80 hover:border-sky/60 hover:bg-white/[.08] hover:text-cream',
+                      )}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
               </div>
               <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                 <label htmlFor="live-prompt-input" className="sr-only">Prompt to inspect</label>
@@ -219,27 +277,49 @@ export default function Demo() {
                 />
                 <button
                   type="submit"
-                  className="h-11 shrink-0 rounded-xl bg-cream px-5 text-sm font-semibold text-ink transition hover:bg-white active:scale-95"
+                  disabled={!promptInput.trim() || inspecting}
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-cream px-5 text-sm font-semibold text-ink transition hover:bg-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Inspect prompt
+                  {inspecting && (
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink/30 border-t-ink" aria-hidden="true" />
+                  )}
+                  {inspecting ? 'Inspecting…' : 'Inspect prompt'}
                 </button>
               </form>
-              <div className="mt-5 rounded-xl border border-white/10 bg-ink p-4 sm:p-5" aria-live="polite">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[13px]">
-                    <StatusPill kind={verdict.kind}>{verdict.status}</StatusPill>
-                    <span className="text-white/40">rule</span>
-                    <code className="rounded bg-white/10 px-2 py-0.5 text-sky">{verdict.rule}</code>
-                  </div>
-                  <span className="font-mono text-xs tabular-nums text-white/55">{verdict.latencyMs}ms · client preview</span>
-                </div>
-                <p className="mt-3 text-[15px] leading-relaxed text-cream/90">{verdict.reason}</p>
-                {verdict.sanitized && (
-                  <div className="mt-3 rounded-lg border border-white/10 bg-ink2 px-3.5 py-2.5 font-mono text-[13px] text-white/80">
-                    <span className="block text-xs uppercase tracking-wider text-sky">Forwarded to LLM (masked)</span>
-                    <span className="mt-1 block break-words">{verdict.sanitized}</span>
-                  </div>
+              <div
+                className={cn(
+                  'mt-5 rounded-xl border bg-ink p-4 transition-all duration-200 sm:p-5',
+                  inspecting ? 'border-sky/60 opacity-65' : verdictBorder,
                 )}
+                aria-live="polite"
+                aria-busy={inspecting}
+              >
+                <div key={inspection.runId} className="animate-rise">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[13px]">
+                      <StatusPill kind={verdict.kind}>{verdict.status}</StatusPill>
+                      <span className="text-white/40">rule</span>
+                      <code className="rounded bg-white/10 px-2 py-0.5 text-sky">{verdict.rule}</code>
+                    </div>
+                    <span className="font-mono text-xs tabular-nums text-white/55">
+                      {inspecting
+                        ? 'Scanning policy rules…'
+                        : `Check #${inspection.runId} · ${verdict.latencyMs}ms · client preview`}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-[15px] leading-relaxed text-cream/90">{verdict.reason}</p>
+                  {verdict.sanitized && (
+                    <div className="mt-3 rounded-lg border border-white/10 bg-ink2 px-3.5 py-2.5 font-mono text-[13px] text-white/80">
+                      <span className="block text-xs uppercase tracking-wider text-sky">Forwarded to LLM (masked)</span>
+                      <span className="mt-1 block break-words">{verdict.sanitized}</span>
+                    </div>
+                  )}
+                  {isDirty && !inspecting && (
+                    <p className="mt-3 font-mono text-xs text-sky/80">
+                      Prompt edited — press Enter or click Inspect prompt to re-evaluate.
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           ) : (
