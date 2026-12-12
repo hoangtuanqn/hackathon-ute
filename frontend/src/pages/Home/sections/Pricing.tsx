@@ -10,13 +10,13 @@ export default function Pricing() {
   return (
     <section id="pricing" className="border-t border-line bg-paper py-24">
       <div className="mx-auto max-w-6xl px-6">
-        <SectionHeading center label="§ 10 — Pricing" title="Start free, scale when you need to" />
+        <SectionHeading center label="§ 10 — Bảng giá" title="Bắt đầu miễn phí, mở rộng khi cần" />
         <div className="mt-8 flex justify-center">
           <div className="relative inline-grid grid-cols-2 rounded-full border border-line bg-cream p-1 text-[15px] font-semibold" role="tablist">
             <span className={cn('absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-ink transition-transform duration-300 ease-out', annual && 'translate-x-full')} />
-            <button role="tab" aria-selected={!annual} onClick={() => setAnnual(false)} className={cn('relative z-10 h-10 rounded-full px-6 transition-colors duration-300', annual ? 'text-sub' : 'text-cream')}>Monthly</button>
+            <button role="tab" aria-selected={!annual} onClick={() => setAnnual(false)} className={cn('relative z-10 h-10 rounded-full px-6 transition-colors duration-300', annual ? 'text-sub' : 'text-cream')}>Theo tháng</button>
             <button role="tab" aria-selected={annual} onClick={() => setAnnual(true)} className={cn('relative z-10 h-10 rounded-full px-6 transition-colors duration-300', annual ? 'text-cream' : 'text-sub')}>
-              Annual <span className={cn('ml-1 rounded-full px-2 py-0.5 text-xs transition-colors duration-300', annual ? 'bg-sky/20 text-sky' : 'bg-blue/10 text-blue')}>-20%</span>
+              Theo năm <span className={cn('ml-1 rounded-full px-2 py-0.5 text-xs transition-colors duration-300', annual ? 'bg-sky/20 text-sky' : 'bg-blue/10 text-blue')}>-20%</span>
             </button>
           </div>
         </div>
@@ -27,10 +27,10 @@ export default function Pricing() {
               <Reveal key={p.name} delay={i} className={cn('flex flex-col rounded-2xl p-8 transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1', p.highlight ? 'bg-ink text-cream antialiased hover:shadow-[0_24px_50px_-24px_rgba(9,9,11,.45)]' : 'border border-line bg-cream shadow-[0_1px_2px_rgba(15,23,42,.04)] hover:border-blue/35')}>
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-lg font-semibold">{p.name}</h3>
-                  {p.highlight && <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink">Most popular</span>}
+                  {p.highlight && <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink">Phổ biến nhất</span>}
                 </div>
                 <p className="mt-4 font-display text-5xl font-semibold tracking-[-0.02em]">
-                  {price === null ? 'Custom' : <><span key={String(annual)} className="inline-block animate-rise tabular-nums">${price}</span><span className={cn('font-sans text-base font-medium', p.highlight ? 'text-white/55' : 'text-sub')}> /mo</span></>}
+                  {price === null ? 'Liên hệ' : <><span key={String(annual)} className="inline-block animate-rise tabular-nums">${price}</span><span className={cn('font-sans text-base font-medium', p.highlight ? 'text-white/55' : 'text-sub')}> /tháng</span></>}
                 </p>
                 <ul className={cn('mt-7 flex-1 space-y-3 text-[15px]', p.highlight ? 'text-white/80' : 'text-sub')}>
                   {p.features.map((f) => (
@@ -55,7 +55,7 @@ export default function Pricing() {
             );
           })}
         </div>
-        <p className="mt-8 text-center text-[13px] text-sub">Illustrative pricing for this preview.</p>
+        <p className="mt-8 text-center text-[13px] text-sub">Giá minh họa cho bản xem trước này.</p>
       </div>
     </section>
   );

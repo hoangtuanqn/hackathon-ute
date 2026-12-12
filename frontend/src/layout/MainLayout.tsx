@@ -54,8 +54,8 @@ function Header() {
   return (
     <header className={cn('sticky top-0 z-50 border-b border-line/80 bg-cream/85 backdrop-blur-md transition-shadow duration-300', scrolled && 'shadow-[0_10px_30px_-18px_rgba(15,23,42,.22)]')}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <a href="#top" aria-label="BitHawk home" className="transition-transform duration-300 hover:scale-[1.03]"><Logo /></a>
-        <nav className="hidden items-center gap-9 text-[15px] font-medium text-sub md:flex" aria-label="Primary">
+        <a href="#top" aria-label="Trang chủ BitHawk" className="transition-transform duration-300 hover:scale-[1.03]"><Logo /></a>
+        <nav className="hidden items-center gap-9 text-[15px] font-medium text-sub md:flex" aria-label="Điều hướng chính">
           {NAV_LINKS.map((l) => (
             <a
               key={l.id}
@@ -69,12 +69,12 @@ function Header() {
         </nav>
         <div className="flex items-center gap-2.5">
           <Link to="/login" className="hidden rounded-full px-3.5 py-2 text-[15px] font-medium text-sub transition-colors hover:text-ink sm:inline-flex">
-            Sign in
+            Đăng nhập
           </Link>
-          <Button size="md" href="#demo" className="hidden sm:inline-flex">Try live demo</Button>
+          <Button size="md" href="#demo" className="hidden sm:inline-flex">Thử demo trực tiếp</Button>
           <button
             type="button"
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             onClick={() => dispatch(toggleMobileNav())}
@@ -87,7 +87,7 @@ function Header() {
         </div>
       </div>
       {menuOpen && (
-        <nav id="mobile-nav" aria-label="Mobile navigation" className="border-t border-line bg-paper px-6 py-4 md:hidden">
+        <nav id="mobile-nav" aria-label="Điều hướng trên di động" className="border-t border-line bg-paper px-6 py-4 md:hidden">
           <ul className="space-y-1">
             {NAV_LINKS.map((l) => (
               <li key={l.id}>
@@ -106,8 +106,8 @@ function Header() {
             ))}
           </ul>
           <div className="mt-4 flex flex-col gap-2 border-t border-line pt-3">
-            <Button size="block" variant="outline" to="/login" onClick={() => dispatch(setMobileNavOpen(false))}>Sign in</Button>
-            <Button size="block" href="#demo" onClick={() => dispatch(setMobileNavOpen(false))}>Try live demo</Button>
+            <Button size="block" variant="outline" to="/login" onClick={() => dispatch(setMobileNavOpen(false))}>Đăng nhập</Button>
+            <Button size="block" href="#demo" onClick={() => dispatch(setMobileNavOpen(false))}>Thử demo trực tiếp</Button>
           </div>
         </nav>
       )}
