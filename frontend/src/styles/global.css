@@ -50,6 +50,18 @@
   }
 }
 
+/* Signed-in app: square, journal-like. Serif headings, small radius everywhere, no pills. */
+.app-shell {
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+}
+.app-shell :is(h1, h2), .app-shell .font-serif { font-family: "Source Serif 4", Georgia, serif; }
+.app-shell :is(a, button, span):not(:empty, [role="switch"]).rounded-full,
+.app-shell div.rounded-full { border-radius: 3px; }
+
 .bg-arch-grid {
   background-image:
     linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),

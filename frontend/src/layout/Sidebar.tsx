@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router';
 import Logo from '@/components/Logo';
-import Icon, { type IconName } from '@/components/ui/Icon';
+import ColorIcon, { type ColorIconName } from '@/components/ui/ColorIcon';
+import Icon from '@/components/ui/Icon';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { fetchAccount } from '@/features/account/accountSlice';
 import { logout } from '@/features/auth/authSlice';
@@ -8,7 +9,7 @@ import { useAppDispatch, useAppSelector } from '@/hooks/useRedux';
 import { cn } from '@/lib/utils';
 import { usd } from '@/lib/format';
 
-const NAV: { heading: string; items: { to: string; label: string; icon: IconName }[] }[] = [
+const NAV: { heading: string; items: { to: string; label: string; icon: ColorIconName }[] }[] = [
   {
     heading: 'Chức năng',
     items: [
@@ -87,7 +88,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       )
                     }
                   >
-                    <Icon name={i.icon} />
+                    <ColorIcon name={i.icon} />
                     {i.label}
                   </NavLink>
                 </li>

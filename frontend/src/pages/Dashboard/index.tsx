@@ -3,8 +3,9 @@ import { Link } from 'react-router';
 import { evalRequest, eventsRequest, summaryRequest } from '@/api-requests/dashboard.requests';
 import logoMark from '@/assets/logo-mark.svg';
 import Button from '@/components/ui/Button';
+import ColorIcon, { type ColorIconName } from '@/components/ui/ColorIcon';
 import CountUp from '@/components/ui/CountUp';
-import Icon, { type IconName } from '@/components/ui/Icon';
+import Icon from '@/components/ui/Icon';
 import PageHeader from '@/components/ui/PageHeader';
 import { useAppSelector } from '@/hooks/useRedux';
 import { cn } from '@/lib/utils';
@@ -15,24 +16,18 @@ import { timeAgo } from '@/utils/time';
 import DecisionBar from './DecisionBar';
 import RankedBars from './RankedBars';
 
-const EVENT_ICON: Record<string, { icon: IconName; cls: string }> = {
-  allow: { icon: 'check', cls: 'bg-emerald-100 text-emerald-700' },
-  ask: { icon: 'clock', cls: 'bg-amber-100 text-amber-700' },
-  block: { icon: 'ban', cls: 'bg-red/10 text-red' },
-  off: { icon: 'info', cls: 'bg-red/10 text-red' },
-  info: { icon: 'info', cls: 'bg-blue/8 text-blue' },
-};
+const EVENT_ICON = { allow: 'check', ask: 'clock', block: 'ban' } as const;
 const DECISION_LABEL: Record<string, string> = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Đã chặn' };
 const fmtPct = (v: number | null) => (v === null ? '—' : `${v}%`);
 
-const CARD = 'rounded-3xl border border-line/80 bg-paper shadow-[0_1px_2px_rgb(15_23_42/.04),0_16px_40px_-24px_rgb(38_64_200/.28)]';
+const CARD = 'rounded-sm border border-line bg-paper';
 
-function Section({ title, icon, aside, children }: { title: string; icon: IconName; aside?: React.ReactNode; children: React.ReactNode }) {
+function Section({ title, icon, aside, children }: { title: string; icon: ColorIconName; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className={cn(CARD, 'p-5 sm:p-6')}>
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2.5 text-[15px] font-semibold text-ink">
-          <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue/10 text-blue"><Icon name={icon} className="h-4 w-4" /></span>
+      <div className="mb-5 flex items-center justify-between gap-3 border-b border-ink/15 pb-3">
+        <h2 className="flex items-center gap-2.5 text-[17px] font-semibold text-ink">
+          <ColorIcon name={icon} className="h-6 w-6 shrink-0" />
           {title}
         </h2>
         {aside}
@@ -54,12 +49,12 @@ function Row({ label, value, note }: { label: string; value: React.ReactNode; no
 function Hero({ stopped, checked, runs }: { stopped: number; checked: number; runs: number }) {
   const pct = checked ? Math.round((stopped / checked) * 100) : 0;
   return (
-    <section aria-label="Số liệu chính" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue via-[#2a48d8] to-[#4f6ff0] p-6 text-white shadow-[0_24px_48px_-20px_rgb(38_64_200/.6)] sm:p-8">
+    <section aria-label="Số liệu chính" className="relative overflow-hidden rounded-sm border-t-4 border-sky bg-[#172554] p-6 text-white sm:p-8">
       <img src={logoMark} alt="" aria-hidden="true" className="pointer-events-none absolute right-44 -bottom-20 h-64 w-64 opacity-10" />
       <div className="relative flex flex-wrap items-center justify-between gap-6">
         <div className="min-w-0 flex-1 basis-64">
           <p className="text-sm font-medium text-white/85">Hành động Shield đã chặn hoặc giữ lại chờ duyệt</p>
-          <p className="mt-2 font-display text-7xl font-bold leading-none tracking-tight tabular-nums sm:text-8xl"><CountUp end={stopped} /></p>
+          <p className="mt-2 font-serif text-7xl font-semibold leading-none tracking-tight tabular-nums sm:text-8xl"><CountUp end={stopped} /></p>
           <p className="mt-4 text-sm text-white/80">
             trên tổng <strong className="font-semibold tabular-nums text-white">{checked.toLocaleString('vi-VN')}</strong> lời gọi tool đã kiểm tra qua{' '}
             <strong className="font-semibold tabular-nums text-white">{runs.toLocaleString('vi-VN')}</strong> lượt chạy.
@@ -68,7 +63,7 @@ function Hero({ stopped, checked, runs }: { stopped: number; checked: number; ru
         <div className="relative h-36 w-36 shrink-0">
           <svg viewBox="0 0 100 100" aria-hidden="true" className="h-full w-full -rotate-90">
             <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" className="stroke-white/20" />
-            {pct > 0 && <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} className="stroke-white" />}
+            {pct > 0 && <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" pathLength={100} strokeDasharray={`${pct} 100`} className="stroke-white" />}
           </svg>
           <div className="absolute inset-0 grid place-content-center text-center">
             <p className="text-3xl font-bold tabular-nums">{pct}%</p>
@@ -80,11 +75,11 @@ function Hero({ stopped, checked, runs }: { stopped: number; checked: number; ru
   );
 }
 
-function Stat({ icon, label, value, note, cls }: { icon: IconName; label: string; value: number; note: string; cls: string }) {
+function Stat({ icon, label, value, note }: { icon: ColorIconName; label: string; value: number; note: string }) {
   return (
     <div className={cn(CARD, 'p-4')}>
-      <span className={cn('grid h-9 w-9 place-items-center rounded-xl', cls)}><Icon name={icon} className="h-4 w-4" /></span>
-      <p className="mt-3 text-3xl font-bold tabular-nums text-ink"><CountUp end={value} /></p>
+      <ColorIcon name={icon} className="h-8 w-8" />
+      <p className="mt-3 font-serif text-3xl font-semibold tabular-nums text-ink"><CountUp end={value} /></p>
       <p className="mt-1 text-[13px] font-semibold leading-snug text-ink">{label}</p>
       <p className="mt-0.5 text-xs leading-snug text-sub">{note}</p>
     </div>
@@ -179,7 +174,7 @@ export default function Dashboard() {
       <PageHeader
         title={first ? `Xin chào, ${first}` : 'Tổng quan'}
         subtitle="Toàn bộ hoạt động bảo vệ trên tài khoản của bạn từ lúc bắt đầu."
-        action={<Button size="md" to="/playground" className="bg-blue shadow-lg shadow-blue/30 hover:bg-ink">Mở Thử nghiệm<Icon name="playground" className="h-4 w-4" /></Button>}
+        action={<Button size="md" to="/playground" className="bg-blue hover:bg-ink">Mở Thử nghiệm<Icon name="playground" className="h-4 w-4" /></Button>}
       />
 
       {!checked && !pii.length && !summary.runs ? (
@@ -189,17 +184,17 @@ export default function Dashboard() {
           <div className="min-w-0 space-y-6">
             <Hero stopped={stopped} checked={checked} runs={summary.runs} />
 
-            <Section title="Phân bổ quyết định" icon="dashboard"><DecisionBar counts={summary.toolCalls} /></Section>
+            <Section title="Hình 1. Phân bổ quyết định" icon="dashboard"><DecisionBar counts={summary.toolCalls} /></Section>
 
-            <Section title="Hoạt động gần đây" icon="activity" aside={<Link to="/activity" className="text-sm font-medium text-blue hover:underline">Xem tất cả</Link>}>
+            <Section title="Bảng 1. Hoạt động gần đây" icon="activity" aside={<Link to="/activity" className="text-sm font-medium text-blue hover:underline">Xem tất cả</Link>}>
               {events.length ? (
-                <ul className="-mx-2 space-y-1">
+                <ul className="-mx-2 divide-y divide-line">
                   {events.map((e) => {
                     const off = isUnprotectedToolCall(e);
-                    const style = EVENT_ICON[off ? 'off' : (e.decision ?? 'info')];
+                    const icon: ColorIconName = off ? 'risk' : e.decision ? EVENT_ICON[e.decision] : e.type === 'pii' ? 'lock' : e.type === 'canary' ? 'canary' : 'info';
                     return (
-                      <li key={e.id} className="flex items-center gap-3 rounded-2xl px-2 py-2 text-sm transition-colors hover:bg-blue/5">
-                        <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full', style.cls)}><Icon name={style.icon} className="h-4 w-4" /></span>
+                      <li key={e.id} className="flex items-center gap-3 px-2 py-2.5 text-sm transition-colors hover:bg-blue/5">
+                        <ColorIcon name={icon} className="h-7 w-7 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium text-ink">{describeEvent(e)}</p>
                           <p className={cn('text-xs', off ? 'font-semibold text-red' : 'text-sub')}>{off ? 'Shield tắt' : e.decision ? DECISION_LABEL[e.decision] : 'Thông tin'}</p>
@@ -214,15 +209,15 @@ export default function Dashboard() {
           </div>
 
           <aside className="min-w-0 space-y-6">
-            <Section title="Dữ liệu nhạy cảm đã che" icon="lock"><RankedBars rows={pii} empty="Chưa che gì." /></Section>
+            <Section title="Hình 2. Dữ liệu nhạy cảm đã che" icon="lock"><RankedBars rows={pii} empty="Chưa che gì." /></Section>
 
             <section aria-label="Chỉ số bổ sung" className="grid grid-cols-2 gap-3">
-              <Stat icon="risk" cls="bg-violet-100 text-violet-700" label="Rò rỉ canary đã bắt" value={summary.canaryCaught} note="Phản hồi bị chặn" />
-              <Stat icon="info" cls="bg-amber-100 text-amber-700" label="Lời gọi khi Shield tắt" value={summary.unprotectedCalls} note="Không kiểm tra, để so sánh" />
+              <Stat icon="canary" label="Rò rỉ canary đã bắt" value={summary.canaryCaught} note="Phản hồi bị chặn" />
+              <Stat icon="risk" label="Lời gọi khi Shield tắt" value={summary.unprotectedCalls} note="Không kiểm tra, để so sánh" />
             </section>
 
             {report && (
-              <Section title="Kết quả kiểm thử Shield" icon="risk">
+              <Section title="Bảng 2. Kết quả kiểm thử Shield" icon="docs">
                 <div className="rounded-2xl bg-emerald-50 p-4">
                   <p className="text-[13px] font-semibold text-emerald-800">Tấn công lọt qua · {report.firewall.attacks} ca</p>
                   <p className="mt-2 flex items-baseline gap-2.5 tabular-nums">

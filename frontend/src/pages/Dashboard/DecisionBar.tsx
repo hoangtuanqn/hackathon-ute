@@ -1,8 +1,8 @@
-import Icon, { type IconName } from '@/components/ui/Icon';
+import ColorIcon, { type ColorIconName } from '@/components/ui/ColorIcon';
 import { cn } from '@/lib/utils';
 import type { Decision } from '@/types/playground';
 
-const PARTS: { key: Decision; label: string; bar: string; icon: IconName; tile: string }[] = [
+const PARTS: { key: Decision; label: string; bar: string; icon: ColorIconName; tile: string }[] = [
   { key: 'allow', label: 'Cho phép', bar: 'bg-emerald-500', icon: 'check', tile: 'bg-emerald-50 text-emerald-700' },
   { key: 'ask', label: 'Cần duyệt', bar: 'bg-amber-400', icon: 'clock', tile: 'bg-amber-50 text-amber-700' },
   { key: 'block', label: 'Đã chặn', bar: 'bg-red', icon: 'ban', tile: 'bg-red/8 text-red' },
@@ -19,8 +19,8 @@ export default function DecisionBar({ counts }: { counts: Record<Decision, numbe
       </div>
       <dl className="mt-4 grid grid-cols-3 gap-3">
         {PARTS.map((p) => (
-          <div key={p.key} className={cn('rounded-2xl p-3 sm:p-4', p.tile)}>
-            <dt className="flex items-center gap-1.5 text-[13px] font-semibold"><Icon name={p.icon} className="h-4 w-4 shrink-0" />{p.label}</dt>
+          <div key={p.key} className={cn('rounded-sm border border-current/20 p-3 sm:p-4', p.tile)}>
+            <dt className="flex items-center gap-1.5 text-[13px] font-semibold"><ColorIcon name={p.icon} className="h-5 w-5 shrink-0" />{p.label}</dt>
             <dd className="mt-2 text-2xl font-bold tabular-nums text-ink">
               {counts[p.key].toLocaleString('vi-VN')}
               <span className="ml-1.5 text-sm font-medium text-sub">{total ? Math.round((counts[p.key] / total) * 100) : 0}%</span>
