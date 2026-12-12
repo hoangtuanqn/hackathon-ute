@@ -90,7 +90,7 @@ A working example is `backend/src/services/playground/agent.service.ts`.
 
 1. The arguments are the values listed in `params` (or all arguments if you did not set `params`). Set `params` to the arguments that decide **where data or money goes** (recipient, amount, order id). Generated text such as an email body or subject should not be listed, or every reply would need approval.
 2. Each value gets an origin, compared after normalizing case, accents and markup:
-   - `user`: it appears in something the user typed (or in the policy `allowlist`).
+   - `user`: it appears in something the user typed (or is listed in the policy `allowlist`).
    - `untrusted`: it appears only in content you passed to `protectExternal` or `addUntrusted`.
    - `unknown`: it appears nowhere. The model may have paraphrased or invented it.
 3. The worst origin among the arguments is used. The order is `user` < `unknown` < `untrusted`.
@@ -122,7 +122,7 @@ Pass an object or YAML text as `policy`. Rules you do not list fall back to the 
 ```yaml
 mode: enforce              # or monitor, see below
 default: ask
-allowlist: ["@company.test"]   # substrings that count as trusted wherever they appear in an argument
+allowlist: ["@company.test"]   # domains or exact values that are trusted as arguments
 maxCalls: 30               # after 30 tool calls in a session, calls that would be allowed ask a human instead
 tools:
   send_email: { risk: medium, params: [to, cc, bcc], allowed: ["@company.test", "@customer.test"] }
@@ -131,7 +131,7 @@ rules:
   - { id: med-untrusted-block, risk: medium, origin: untrusted, action: block }
 ```
 
-`allowed` limits where a tool may send: every checked argument must contain one of the listed values (case and accents ignored), otherwise the call is **blocked** with rule `tool-allowlist`, even if the user typed it. `maxCalls` is a brake against loops and slow leaks; call `shield.endSession(sessionId)` to reset the count.
+`allowed` limits where a tool may send: every checked argument must be one of the listed values, or a single address at a listed domain (`@company.test`), ignoring case, otherwise the call is **blocked** with rule `tool-allowlist`, even if the user typed it. `maxCalls` is a brake against loops and slow leaks; call `shield.endSession(sessionId)` to reset the count.
 
 A rule can set `tool`, `risk` and `origin` (each one value or a list) plus a required `action`. Bad policies throw at construction with a readable message.
 
@@ -163,6 +163,7 @@ The backend sends approvals to Telegram. Setup:
 - `protectOutput(text, ctx)` returns `{ text, blocked, findings }`. A leaked canary blocks the whole reply. Other new PII becomes `[TYPE]`. The user's own tokens are restored to real values. Tokens for data that came only from outside content (email, documents) are **not** restored: they become `[TYPE]`, so a public chatbot cannot show one customer's data to another. For an internal agent whose users may see that data, pass `{ restoreExternal: true }`. Pass `{ restore: false }` to keep everything masked.
 - Invisible characters (zero-width, bidi, variation selectors, Unicode tag characters) are removed from input, outside content and output, so they cannot carry hidden instructions. Markdown images and `<img>`/`<iframe>` embeds in the output are replaced, because a chat UI would load them on its own and could leak data in the URL. Plain links stay.
 - `canary(ctx)` returns a string to place in the system prompt or a sensitive record. If it ever appears in output, the reply is blocked and a `canary` event is emitted.
+- `confidential(text, ctx)` registers text the model must not repeat, such as the system prompt. A reply that copies 10 or more words in a row from it is blocked, with the same `canary` event. It does not catch paraphrases or translations. It is part of the library only, not the public Shield API.
 - `redact(text)` swaps sensitive values for `[TYPE]`. Use it before writing text to your own logs.
 - `inspectHtml(html)` lists hidden text (such as `display:none`) in an HTML email so a UI can highlight it.
 

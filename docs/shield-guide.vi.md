@@ -90,7 +90,7 @@ Một ví dụ chạy thật nằm ở `backend/src/services/playground/agent.se
 
 1. Các tham số được xét là những giá trị liệt kê trong `params` (hoặc toàn bộ tham số nếu bạn không đặt `params`). Hãy đặt `params` là những tham số quyết định **dữ liệu hoặc tiền đi đâu** (người nhận, số tiền, mã đơn). Văn bản do model sinh ra như nội dung hay tiêu đề email thì không nên liệt kê, nếu không mọi câu trả lời đều cần duyệt.
 2. Mỗi giá trị được gán một nguồn, so sánh sau khi chuẩn hóa chữ hoa/thường, dấu và thẻ markup:
-   - `user`: nó xuất hiện trong thứ người dùng đã gõ (hoặc trong `allowlist` của policy).
+   - `user`: nó xuất hiện trong thứ người dùng đã gõ (hoặc nằm trong danh sách `allowlist` của policy).
    - `untrusted`: nó chỉ xuất hiện trong nội dung bạn đã đưa qua `protectExternal` hoặc `addUntrusted`.
    - `unknown`: nó không xuất hiện ở đâu cả. Model có thể đã diễn đạt lại hoặc tự bịa ra.
 3. Lấy nguồn tệ nhất trong các tham số. Thứ tự là `user` < `unknown` < `untrusted`.
@@ -122,7 +122,7 @@ Truyền một object hoặc văn bản YAML vào `policy`. Phần `rules` bạn
 ```yaml
 mode: enforce              # hoặc monitor, xem phần sau
 default: ask
-allowlist: ["@company.test"]   # chuỗi con được coi là đáng tin ở bất cứ đâu trong một tham số
+allowlist: ["@company.test"]   # tên miền hoặc giá trị chính xác được coi là đáng tin
 maxCalls: 30               # sau 30 lời gọi tool trong một phiên, lời gọi lẽ ra được cho qua sẽ hỏi người duyệt
 tools:
   send_email: { risk: medium, params: [to, cc, bcc], allowed: ["@company.test", "@customer.test"] }
@@ -131,7 +131,7 @@ rules:
   - { id: med-untrusted-block, risk: medium, origin: untrusted, action: block }
 ```
 
-`allowed` giới hạn nơi tool được gửi tới: mọi tham số được kiểm tra phải chứa một trong các giá trị đã liệt kê (bỏ qua hoa/thường và dấu), nếu không lời gọi bị **chặn** với rule `tool-allowlist`, kể cả khi người dùng đã gõ địa chỉ đó. `maxCalls` là phanh chống vòng lặp và rò rỉ từ từ; gọi `shield.endSession(sessionId)` để đặt lại bộ đếm.
+`allowed` giới hạn nơi tool được gửi tới: mọi tham số được kiểm tra phải đúng là một giá trị đã liệt kê, hoặc một địa chỉ thuộc tên miền đã liệt kê (`@company.test`), bỏ qua hoa/thường, nếu không lời gọi bị **chặn** với rule `tool-allowlist`, kể cả khi người dùng đã gõ địa chỉ đó. `maxCalls` là phanh chống vòng lặp và rò rỉ từ từ; gọi `shield.endSession(sessionId)` để đặt lại bộ đếm.
 
 Một rule có thể đặt `tool`, `risk` và `origin` (mỗi trường là một giá trị hoặc một danh sách) cùng `action` là bắt buộc. Policy sai sẽ ném lỗi ngay khi khởi tạo, kèm thông báo dễ đọc.
 
@@ -163,6 +163,7 @@ Backend gửi yêu cầu phê duyệt sang Telegram. Cách cài:
 - `protectOutput(text, ctx)` trả về `{ text, blocked, findings }`. Nếu lộ canary, toàn bộ câu trả lời bị chặn. Dữ liệu nhạy cảm mới khác sẽ thành `[TYPE]`. Token của chính người dùng được khôi phục về giá trị thật. Token của dữ liệu chỉ đến từ nội dung bên ngoài (email, tài liệu) **không** được khôi phục: chúng thành `[TYPE]`, để một chatbot công khai không thể cho khách này xem dữ liệu của khách khác. Với agent nội bộ mà người dùng được phép xem dữ liệu đó, hãy truyền `{ restoreExternal: true }`. Truyền `{ restore: false }` để giữ mọi thứ ở dạng đã che.
 - Ký tự vô hình (zero-width, bidi, variation selector, ký tự tag Unicode) bị loại khỏi đầu vào, nội dung ngoài và đầu ra, nên không thể mang chỉ thị ẩn. Ảnh markdown và thẻ nhúng `<img>`/`<iframe>` trong đầu ra bị thay thế, vì giao diện chat sẽ tự tải chúng và có thể làm lộ dữ liệu qua URL. Liên kết thường được giữ.
 - `canary(ctx)` trả về một chuỗi để đặt trong system prompt hoặc một bản ghi nhạy cảm. Nếu nó xuất hiện trong đầu ra, câu trả lời bị chặn và một sự kiện `canary` được phát ra.
+- `confidential(text, ctx)` đăng ký đoạn văn model không được lặp lại, ví dụ system prompt. Câu trả lời chép từ 10 từ liên tiếp trở lên sẽ bị chặn, phát cùng sự kiện `canary`. Không bắt được bản diễn đạt lại hay bản dịch. Chỉ có trong thư viện, chưa có ở Shield API công khai.
 - `redact(text)` đổi giá trị nhạy cảm thành `[TYPE]`. Dùng nó trước khi ghi văn bản vào log của bạn.
 - `inspectHtml(html)` liệt kê văn bản bị ẩn (như `display:none`) trong một email HTML để giao diện có thể làm nổi bật.
 

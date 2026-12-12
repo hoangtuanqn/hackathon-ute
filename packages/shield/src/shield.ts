@@ -7,7 +7,7 @@ import { inferFallbackIntent, IntentStore, normalizeEffects, type IntentCapsule,
 import { fold, normalize, showInvisible, stripInvisible } from './normalize.js';
 import { sanitizeMarkdownExfil } from './output.js';
 import { allowedOf, decide, effectOf, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
-import { Provenance, type ParamOrigin } from './provenance.js';
+import { isListed, Provenance, type ParamOrigin } from './provenance.js';
 import { Vault } from './vault.js';
 
 export interface ShieldOptions {
@@ -77,6 +77,10 @@ const short = (s: string) => { const v = showInvisible(s); return v.length > 200
 
 const TOKEN = /<[A-Za-z_]+_\d+#[0-9a-fA-F]{8}>/g;
 
+// this many words in a row copied from a confidential text count as a leak
+const COPIED_WORDS = 10;
+const words = (s: string) => fold(normalize(s).text).match(/[\p{L}\p{N}]+/gu) ?? [];
+
 /** Cut vault tokens out of the findings, so a detector that reads one as a name cannot break it. */
 function outsideTokens(text: string, findings: Finding[]): Finding[] {
   const tokens = [...text.matchAll(TOKEN)].map((m) => [m.index, m.index + m[0].length] as const);
@@ -111,6 +115,7 @@ export class Shield {
   private prov: Provenance;
   private intents = new IntentStore();
   private taintedSessions = new Set<string>();
+  private secretRuns = new Map<string, string[]>();
   private maxLen: number;
   // shortcut: counts live until endSession, so a long-running server should call it when a conversation ends
   private calls = new Map<string, number>();
@@ -250,13 +255,28 @@ export class Shield {
     return c;
   }
 
+  /** Text the model must not repeat back, such as the system prompt. Catches copies, not paraphrases or translations. */
+  confidential(text: string, { sessionId }: Ctx) {
+    const all = words(text);
+    const runs = Array.from({ length: Math.max(1, all.length - COPIED_WORDS + 1) }, (_, i) => ` ${all.slice(i, i + COPIED_WORDS).join(' ')} `);
+    this.secretRuns.set(sessionId, [...(this.secretRuns.get(sessionId) ?? []), ...(all.length ? runs : [])]);
+  }
+
+  /** Would this reply give away a canary or a confidential text? */
+  leaks(text: string, { sessionId }: Ctx): boolean {
+    const visible = stripInvisible(text);
+    if ([...this.prov.ctx(sessionId).canaries].some((c) => visible.includes(c))) return true;
+    const said = ` ${words(visible).join(' ')} `;
+    return (this.secretRuns.get(sessionId) ?? []).some((run) => said.includes(run));
+  }
+
   /** Check what the LLM is about to show. Canary leak blocks everything; auto-fetch embeds & exfil URLs are stripped; other PII is masked; user tokens are restored. */
   async protectOutput(raw: string, { sessionId }: Ctx, o: { restore?: boolean; restoreExternal?: boolean } = {}) {
     this.guardLen(raw);
     const stripped = stripInvisible(raw);
     const afterAuto = stripAutoFetch(stripped);
     const autoBlocked = afterAuto !== stripped ? 1 : 0;
-    if ([...this.prov.ctx(sessionId).canaries].some((c) => afterAuto.includes(c))) {
+    if (this.leaks(afterAuto, { sessionId })) {
       this.emit({ ts: Date.now(), sessionId, type: 'canary' });
       return { text: '[Đã chặn: phản hồi chứa dữ liệu nội bộ]', blocked: true, findings: [] as Finding[] };
     }
@@ -300,7 +320,7 @@ export class Shield {
     if (leaks) risk = 'high';
     const worst = worstOrigin(params.map((p) => p.origin));
     const allowed = allowedOf(this.policy, tool);
-    const outside = allowed && params.find((p) => !allowed.some((a) => fold(normalize(p.value).text).includes(fold(a))));
+    const outside = allowed && params.find((p) => !isListed(allowed, p.value));
     // arguments outside `params` (an email body) are not traced for routing, but sensitive data the user never typed still needs a person
     const carried = Boolean(
       only &&
@@ -413,6 +433,7 @@ export class Shield {
     this.calls.delete(sessionId);
     this.intents.clear(sessionId);
     this.taintedSessions.delete(sessionId);
+    this.secretRuns.delete(sessionId);
   }
 }
 

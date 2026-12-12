@@ -157,6 +157,7 @@ def classify_intent(body: IntentIn):
         r = Anthropic(timeout=15).messages.create(
             model=MODEL,
             max_tokens=150,
+            thinking={"type": "disabled"},
             system=INTENT_SYSTEM_PROMPT,
             messages=[{"role": "user", "content": body.prompt}],
         )
@@ -198,14 +199,17 @@ def agent_step(body: AgentStepIn):
         raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
     try:
         r = Anthropic(timeout=25).messages.create(
-            model=MODEL, max_tokens=1024,
+            model=MODEL, max_tokens=1024, thinking={"type": "disabled"},
             system=body.system, messages=body.messages, tools=body.tools,
         )
     except Exception as e:  # model/network failure -> 502 so the backend can mark the run failed
         raise HTTPException(502, f"model error: {type(e).__name__}") from e
+    content = [b.model_dump(exclude_none=True) for b in r.content]
+    if r.stop_reason == "refusal" and not content:  # a refusal can come back empty: say so instead of a blank reply
+        content = [{"type": "text", "text": "Tôi không thể thực hiện yêu cầu này."}]
     usage = getattr(r, "usage", None)
     return {
-        "content": [b.model_dump(exclude_none=True) for b in r.content],
+        "content": content,
         "stop_reason": r.stop_reason,
         "usage": {
             "input_tokens": getattr(usage, "input_tokens", 0) if usage else 0,

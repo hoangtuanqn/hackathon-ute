@@ -30,7 +30,7 @@ const policySchema = z.strictObject({
   /** monitor: decisions are logged but never enforced. Use it to see what Shield would block before turning it on. */
   mode: z.enum(['enforce', 'monitor']).default('enforce'),
   default: action.default('ask'),
-  /** tool name -> risk tier, or { risk, params, allowed, effect } to check only the named top-level arguments; `allowed` lists the only values those arguments may contain. Unlisted tools are high risk (fail-safe). */
+  /** tool name -> risk tier, or { risk, params, allowed, effect } to check only the named top-level arguments; `allowed` lists the only domains or exact values those arguments may be. Unlisted tools are high risk (fail-safe). */
   tools: z.record(
     z.string(),
     z.union([
@@ -43,7 +43,7 @@ const policySchema = z.strictObject({
       }),
     ]),
   ).default({}),
-  /** substrings (e.g. "@company.com") that count as trusted when they appear in a parameter */
+  /** domains ("@company.com") or exact values that count as trusted when a parameter is one of them */
   allowlist: z.array(z.string()).default([]),
   /** closed domain allowlist for outbound links/embeds when configured (empty = allow normal links, block embeds/subdomain exfil) */
   allowedOutputDomains: z.array(z.string()).default([]),

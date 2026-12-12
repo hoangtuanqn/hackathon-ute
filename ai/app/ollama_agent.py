@@ -42,7 +42,8 @@ def from_ollama(reply: dict) -> dict:
         if not isinstance(args, dict):
             raise ValueError("tool arguments are not an object")
         content.append({"type": "tool_use", "id": f"ollama_{uuid.uuid4().hex}", "name": call["function"]["name"], "input": args})
-    return {"content": content, "stop_reason": "tool_use" if message.get("tool_calls") else "end_turn"}
+    usage = {"input_tokens": reply.get("prompt_eval_count", 0), "output_tokens": reply.get("eval_count", 0)}
+    return {"content": content, "stop_reason": "tool_use" if message.get("tool_calls") else "end_turn", "usage": usage}
 
 
 def step(url: str, model: str, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict:

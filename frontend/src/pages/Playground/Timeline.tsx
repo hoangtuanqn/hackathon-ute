@@ -99,7 +99,7 @@ function ModelStep({ received, calls, shieldOn }: { received: Received[]; calls:
 }
 const FRICTION_SECONDS = 3;
 
-function ApprovalActions({
+export function ApprovalActions({
   eventId,
   argsHash,
   needsFriction,
@@ -499,7 +499,7 @@ export function EventItem({
       return <Card title="Cảnh báo" tone="danger">{str(d.text)}</Card>;
     case 'canary':
       return (
-        <Card title="Canary token bị lộ: đã chặn phản hồi" tone="danger">
+        <Card title="Lộ hướng dẫn hệ thống hoặc mã bí mật: đã chặn phản hồi" tone="danger">
           <OwaspTags ids={EVENT_OWASP.canary} />
         </Card>
       );

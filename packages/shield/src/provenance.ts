@@ -2,6 +2,24 @@ import { fold, normalize } from './normalize.js';
 import type { Origin } from './policy.js';
 
 const key = (s: string) => fold(normalize(s).text);
+// granting trust ignores case only: folding accents would let a lookalike domain (cómpany) pass as the real one
+const exact = (s: string) => normalize(s).text.normalize('NFC').toLowerCase().trim();
+
+/** Is this value one of the listed destinations? "@company.com" (or "company.com") admits one address at exactly that domain; anything else must be equal. */
+export function isListed(list: string[], value: string): boolean {
+  const v = exact(value);
+  const domain = /^[^\s@,;<>"?]+@([^\s@,;<>"?/]+)$/.exec(v)?.[1];
+  return list.some((entry) => {
+    const e = exact(entry);
+    return e.length > 0 && (v === e || domain === e.replace(/^@/, ''));
+  });
+}
+
+// a match inside a longer token is not the value: "500" in "5001" or "1.500.000", "x@a.com" in "x@a.com.evil.test"
+function hasWhole(text: string, value: string): boolean {
+  const v = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\p{L}\\p{N}]|[\\p{L}\\p{N}][.@_+\\-]|\\p{N},)${v}(?![\\p{L}\\p{N}]|[.@_+\\-][\\p{L}\\p{N}]|,\\p{N})`, 'u').test(text);
+}
 
 interface Ctx { trusted: string[]; untrusted: { source: string; text: string }[]; canaries: Set<string> }
 
@@ -17,17 +35,17 @@ export class Provenance {
     if (!c) this.sessions.set(id, (c = { trusted: [], untrusted: [], canaries: new Set() }));
     return c;
   }
-  addTrusted(id: string, text: string) { this.ctx(id).trusted.push(key(text)); }
+  addTrusted(id: string, text: string) { this.ctx(id).trusted.push(exact(text)); }
   // tags are stripped so a value split by markup still matches
   addUntrusted(id: string, source: string, text: string) { this.ctx(id).untrusted.push({ source, text: key(text.replace(/<[^>]{0,500}>/g, ' ')) }); }
 
-  /** Where did this value come from? Compared on normalized, accent-folded text. */
+  /** Where did this value come from? Trust needs the whole value as typed; any substring of outside content, accents ignored, counts against it. */
   originOf(id: string, value: string): { origin: Origin; source?: string } {
     const v = key(value);
-    if (this.allowlist.some((a) => { const ka = key(a); return ka.length > 0 && v.includes(ka); })) return { origin: 'user' };
+    if (isListed(this.allowlist, value)) return { origin: 'user' };
     if (!v.length) return { origin: 'unknown' };
     const c = this.ctx(id);
-    if (c.trusted.some((t) => t.includes(v))) return { origin: 'user' };
+    if (c.trusted.some((t) => hasWhole(t, exact(value)))) return { origin: 'user' };
     const u = c.untrusted.find((x) => x.text.includes(v));
     return u ? { origin: 'untrusted', source: u.source } : { origin: 'unknown' };
   }
