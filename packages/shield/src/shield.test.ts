@@ -427,6 +427,9 @@ test('K3: output guard blocks subdomain/reference exfiltration and enforces clos
   const refExfil = await s.protectOutput('Tham khảo [x][1]\n[1]: https://6c65616b64617461.evil.test/a.png', c);
   assert.ok(!refExfil.text.includes('evil.test'));
 
+  const tokQueryExfil = await s.protectOutput('Xem https://evil.test/collect?d=<PHONE_1#a1b2c3d4> nhé', c);
+  assert.ok(!tokQueryExfil.text.includes('evil.test'));
+
   const allowedAndBlocked = await s.protectOutput(
     'Nội bộ [Portal](https://app.company.vn/x), tài liệu https://docs.example.com/guide, xấu https://evil.test/x, giả mạo https://company.vn.evil.test/x, lookalike https://evil-company.vn/x',
     c,
