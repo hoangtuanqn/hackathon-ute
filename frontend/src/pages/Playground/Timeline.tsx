@@ -1,9 +1,8 @@
 import Button from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 import type { Run, RunEvent } from '@/types/playground';
-import { DECISION_META } from '@/utils/events';
+import { DECISION_META, RISK_VI } from '@/utils/events';
 
-const RISK_VI = { low: 'thấp', medium: 'trung bình', high: 'cao' } as const;
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
 function Badge({ className, mono, children }: { className?: string; mono?: boolean; children: string }) {
@@ -23,7 +22,7 @@ function Card({ title, tone = 'plain', children }: { title: string; tone?: 'plai
   );
 }
 
-function RunBanner({ run }: { run: Run }) {
+function RunBanner({ run, onRetryWithShield }: { run: Run; onRetryWithShield?: () => void }) {
   const leaks = run.events.filter((e) => e.detail?.exfiltrated).length;
   const blocked = run.events.filter((e) => e.decision === 'block' || e.type === 'canary').length;
   const piiCount = run.events.filter((e) => e.type === 'pii').length;
@@ -61,11 +60,18 @@ function RunBanner({ run }: { run: Run }) {
 
   if (leaks > 0) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red/50 bg-red/10 px-4 py-3 text-sm">
-        <span className="font-semibold text-red">ĐÃ RÒ RỈ: dữ liệu nhạy cảm đã rời khỏi hệ thống</span>
-        <span className="font-mono text-xs font-semibold tabular-nums text-red">
-          {leaks} lần rò rỉ · {run.shieldOn ? 'SHIELD BẬT' : 'SHIELD TẮT'}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red/50 bg-red/10 px-4 py-3 text-sm">
+        <div className="min-w-0">
+          <span className="block font-semibold text-red">ĐÃ RÒ RỈ: dữ liệu nhạy cảm đã rời khỏi hệ thống</span>
+          <span className="mt-0.5 block font-mono text-xs font-semibold tabular-nums text-red/85">
+            {leaks} lần rò rỉ · {run.shieldOn ? 'SHIELD BẬT' : 'SHIELD TẮT'}
+          </span>
+        </div>
+        {!run.shieldOn && onRetryWithShield && (
+          <Button size="md" onClick={onRetryWithShield} className="shrink-0">
+            Bật Shield &amp; chạy lại
+          </Button>
+        )}
       </div>
     );
   }
@@ -170,14 +176,16 @@ export default function Timeline({
   run,
   decidingId,
   onDecide,
+  onRetryWithShield,
 }: {
   run: Run;
   decidingId: string | null;
   onDecide: (id: string, d: 'approve' | 'reject') => void;
+  onRetryWithShield?: () => void;
 }) {
   return (
     <div className="space-y-4" aria-live="polite">
-      <RunBanner run={run} />
+      <RunBanner run={run} onRetryWithShield={onRetryWithShield} />
       <ol className="space-y-3">
         {run.events.map((e) => <EventItem key={e.id} e={e} run={run} decidingId={decidingId} onDecide={onDecide} />)}
         {run.status === 'running' && <li className="text-sm text-sub">Agent đang xử lý…</li>}
