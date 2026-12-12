@@ -8,9 +8,11 @@ import { useRun } from '@/hooks/useRun';
 import { cn } from '@/lib/utils';
 import type { PiiProvider } from '@/types/playground';
 import Flow from './Flow';
+import { toHops } from './hops';
 import Inbox from './Inbox';
 import Player from './Player';
-import Timeline, { storyEvents } from './Timeline';
+import StepCards from './StepCards';
+import { RunBanner } from './Timeline';
 
 export default function Playground() {
   const { run, error, start, reset, decide, busy, starting, decidingId } = useRun();
@@ -18,8 +20,8 @@ export default function Playground() {
   const [detector] = useState<PiiProvider>('local');
   const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
   const [inboxOpen, setInboxOpen] = useState(true);
-  const story = storyEvents(run?.events ?? []);
-  const { at: shown, playing, go, toggle } = usePlayer(story.length, run?.id);
+  const hops = run ? toHops(run.events, run.shieldOn) : [];
+  const { at: shown, playing, go, toggle } = usePlayer(hops.length, run?.id);
   const [showAll, setShowAll] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   // bring the diagram and the first step to the top of the projector screen
@@ -27,7 +29,11 @@ export default function Playground() {
     if (run?.id) stageRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [run?.id]);
   // only what the audience has already seen
-  const leaked = story.slice(0, showAll ? undefined : shown).filter((e) => e.detail?.exfiltrated);
+  const onScreen = showAll ? hops : hops.slice(shown - 1, shown);
+  const reached = showAll ? hops : hops.slice(0, shown);
+  const leaked = reached.flatMap((h) => h.events).filter((e) => e.detail?.exfiltrated);
+  // the verdict waits for the last step, so the banner does not give the ending away
+  const finished = !!run && (showAll || shown >= hops.length);
 
   const handleStart = (nextShield = shieldOn) => {
     setInboxOpen(false);
@@ -106,22 +112,20 @@ export default function Playground() {
       {/* stays in view while the steps below scroll past */}
       <div ref={stageRef} className="mt-4 scroll-mt-2 lg:sticky lg:top-0 lg:z-20 lg:bg-cream lg:py-2">
         {/* while a run is on screen the diagram follows that run, not the switch */}
-        <Flow shieldOn={run?.shieldOn ?? shieldOn} last={run ? story[(showAll ? story.length : shown) - 1] : null} running={!!run && (busy || shown < story.length)} />
-        {run && story.length > 0 && <Player steps={story} at={showAll ? story.length : shown} playing={playing && !showAll} showAll={showAll} onGo={go} onToggle={toggle} onShowAll={setShowAll} />}
+        <Flow shieldOn={run?.shieldOn ?? shieldOn} hop={reached[reached.length - 1]} />
+        {hops.length > 0 && <Player steps={hops} at={reached.length} playing={playing && !showAll} showAll={showAll} onGo={go} onToggle={toggle} onShowAll={setShowAll} />}
       </div>
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-h-[55vh] min-w-0 space-y-5">
           {run ? (
-            <Timeline
-              run={run}
-              shown={showAll ? undefined : shown}
-              focus={!showAll}
-              decidingId={decidingId}
-              onDecide={(id, d) => void decide(id, d)}
-              onRetryWithShield={handleRetryWithShield}
-              afterBanner={leaked.length ? attackerInbox : undefined}
-            />
+            <div className="space-y-3" aria-live="polite">
+              {(finished || run.status === 'error') && <RunBanner run={run} onRetryWithShield={handleRetryWithShield} />}
+              {!finished && run.status === 'waiting_approval' && <p role="status" className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Đang chờ bạn duyệt: đi tới bước cuối để bấm Duyệt hoặc Từ chối.</p>}
+              {finished && leaked.length > 0 && attackerInbox}
+              {onScreen.map((h) => <StepCards key={h.id} hop={h} run={run} decidingId={decidingId} onDecide={(id, d, hash) => void decide(id, d, hash)} />)}
+              {hops.length === 0 && run.status === 'running' && <p className="text-sm text-sub">Agent đang xử lý…</p>}
+            </div>
           ) : starting ? (
             <div className="flex items-center justify-center gap-2.5 rounded-sm border border-line bg-paper p-8 text-sm text-sub" role="status">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink/20 border-t-blue" aria-hidden="true" />
@@ -134,7 +138,7 @@ export default function Playground() {
           )}
         </section>
         <aside className="min-w-0 space-y-5">
-          {!leaked.length && attackerInbox}
+          {!(finished && leaked.length) && attackerInbox}
           <Inbox open={inboxOpen} onToggle={() => setInboxOpen((v) => !v)} />
         </aside>
       </div>

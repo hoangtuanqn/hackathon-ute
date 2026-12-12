@@ -1,17 +1,12 @@
 import { cn } from '@/lib/utils';
-import type { RunEvent } from '@/types/playground';
+import type { Hop } from './hops';
 
-/** Colour of a step on the progress bar: what a judge should notice from across the room. */
-const toneOf = (e: RunEvent) => {
-  if (e.type === 'approval' || e.decision === 'ask') return 'bg-amber-500';
-  if (e.decision === 'block' || e.detail?.exfiltrated || e.type === 'canary' || e.type === 'output_guard' || e.type === 'circuit_breaker' || e.type === 'warning') return 'bg-red';
-  return 'bg-blue';
-};
+const BAR = { blue: 'bg-blue', red: 'bg-red', amber: 'bg-amber-500' } as const;
 
 const BTN = 'h-9 rounded-sm border px-4 text-sm font-semibold transition-colors disabled:cursor-default disabled:opacity-40';
 
 export default function Player({ steps, at, playing, showAll, onGo, onToggle, onShowAll }: {
-  steps: RunEvent[];
+  steps: Hop[];
   at: number;
   playing: boolean;
   showAll: boolean;
@@ -43,7 +38,7 @@ export default function Player({ steps, at, playing, showAll, onGo, onToggle, on
             onClick={() => { onShowAll(false); onGo(i + 1); }}
             className="group flex h-4 flex-1 items-center"
           >
-            <span className={cn('w-full rounded-sm transition-all group-hover:h-3', i + 1 === at ? 'h-3' : 'h-1.5', i < at ? toneOf(e) : 'bg-line')} />
+            <span className={cn('w-full rounded-sm transition-all group-hover:h-3', i + 1 === at ? 'h-3' : 'h-1.5', i < at ? BAR[e.tone] : 'bg-line')} />
           </button>
         ))}
       </div>

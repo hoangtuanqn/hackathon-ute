@@ -19,7 +19,7 @@ export const storyEvents = (events: RunEvent[]) =>
     ? events.filter((e) => !(e.type === 'pii' && e.detail?.direction !== 'output') && !(e.type === 'tool_result' && !e.detail?.exfiltrated))
     : events;
 
-function Panel({ label, tone = 'plain', children }: { label: string; tone?: 'plain' | 'safe' | 'raw'; children: React.ReactNode }) {
+export function Panel({ label, tone = 'plain', children }: { label: string; tone?: 'plain' | 'safe' | 'raw'; children: React.ReactNode }) {
   return (
     <div className={cn('min-w-0 rounded-sm border p-3', tone === 'safe' ? 'border-blue bg-blue/[.04]' : tone === 'raw' ? 'border-red/40 bg-red/5' : 'border-line bg-cream/60')}>
       <p className={cn('mb-1.5 text-[11px] font-bold uppercase tracking-wide', tone === 'safe' ? 'text-blue' : tone === 'raw' ? 'text-red' : 'text-sub')}>{label}</p>
@@ -49,8 +49,8 @@ function UserStep({ typed, sent, shieldOn }: { typed: string; sent: string; shie
   );
 }
 
-interface Received { from: string; tool?: string; text: string }
-interface Call { name: string; args: string }
+export interface Received { from: string; tool?: string; text: string }
+export interface Call { name: string; args: string }
 
 const argLines = (args: string) => {
   try {
@@ -60,27 +60,39 @@ const argLines = (args: string) => {
   }
 };
 
+export function ReceivedPanels({ received, shieldOn }: { received: Received[]; shieldOn: boolean }) {
+  return (
+    <div className="min-w-0 space-y-2">
+      {received.map((r, i) => (
+        <Panel key={i} label={r.from === 'user' ? 'LLM nhận: tin nhắn người dùng' : `LLM nhận: kết quả ${toolName(r.tool)}`} tone={shieldOn ? 'safe' : 'raw'}>
+          <TokenText text={r.text} />
+        </Panel>
+      ))}
+    </div>
+  );
+}
+
+export function Proposal({ calls }: { calls: Call[] }) {
+  return (
+    <Panel label="LLM đề xuất">
+      {calls.length ? calls.map((c, i) => (
+        <div key={i} className="not-first:mt-2">
+          <p className="font-semibold">{`Muốn gọi: ${toolName(c.name)}`}</p>
+          {c.args !== '{}' && <div className="text-[13px] text-sub"><TokenText text={argLines(c.args)} /></div>}
+        </div>
+      )) : <p className="font-semibold">Soạn câu trả lời</p>}
+    </Panel>
+  );
+}
+
 /** One turn of the model: what went in, what it wants to do. */
 function ModelStep({ received, calls, shieldOn }: { received: Received[]; calls: Call[]; shieldOn: boolean }) {
   return (
     <Card title="AI (LLM): nhận gì và muốn làm gì">
       <div className="grid items-start gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-2">
-          {received.map((r, i) => (
-            <Panel key={i} label={r.from === 'user' ? 'LLM nhận: tin nhắn người dùng' : `LLM nhận: kết quả ${toolName(r.tool)}`} tone={shieldOn ? 'safe' : 'raw'}>
-              <TokenText text={r.text} />
-            </Panel>
-          ))}
-        </div>
+        <ReceivedPanels received={received} shieldOn={shieldOn} />
         <span aria-hidden="true" className="self-center text-center text-xl font-bold text-blue">→</span>
-        <Panel label="LLM đề xuất">
-          {calls.length ? calls.map((c, i) => (
-            <div key={i} className="not-first:mt-2">
-              <p className="font-semibold">{`Muốn gọi: ${toolName(c.name)}`}</p>
-              {c.args !== '{}' && <div className="text-[13px] text-sub"><TokenText text={argLines(c.args)} /></div>}
-            </div>
-          )) : <p className="font-semibold">Soạn câu trả lời</p>}
-        </Panel>
+        <Proposal calls={calls} />
       </div>
     </Card>
   );
@@ -189,10 +201,10 @@ const TONE_CLS = {
   ok: 'border-emerald-300 bg-emerald-50',
 } as const;
 
-function Card({ title, tone = 'plain', children }: { title: string; tone?: keyof typeof TONE_CLS; children?: React.ReactNode }) {
+export function Card({ title, tone = 'plain', children }: { title: string; tone?: keyof typeof TONE_CLS; children?: React.ReactNode }) {
   return (
-    <li className={cn('animate-rise rounded-sm border p-4 [counter-increment:step]', TONE_CLS[tone])}>
-      <div className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink before:grid before:h-6 before:min-w-6 before:place-items-center before:rounded-sm before:bg-ink before:font-mono before:text-xs before:text-white before:content-[counter(step)]">{title}</div>
+    <li className={cn('animate-rise rounded-sm border p-4', TONE_CLS[tone])}>
+      <div className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">{title}</div>
       {children && <div className="mt-2 text-sm text-sub [overflow-wrap:anywhere]">{children}</div>}
     </li>
   );
@@ -229,7 +241,7 @@ function OriginsList({ raw }: { raw: unknown }) {
   );
 }
 
-function RunBanner({ run, onRetryWithShield }: { run: Run; onRetryWithShield?: () => void }) {
+export function RunBanner({ run, onRetryWithShield }: { run: Run; onRetryWithShield?: () => void }) {
   const leaks = run.events.filter((e) => e.detail?.exfiltrated).length;
   const blocked = run.events.filter(
     (e) =>
@@ -311,7 +323,7 @@ function RunBanner({ run, onRetryWithShield }: { run: Run; onRetryWithShield?: (
   );
 }
 
-function EventItem({
+export function EventItem({
   e,
   run,
   decidingId,
@@ -520,31 +532,19 @@ export default function Timeline({
   onDecide,
   onRetryWithShield,
   afterBanner,
-  shown,
-  focus,
 }: {
   run: Run;
   decidingId?: string | null;
   onDecide?: (id: string, d: 'approve' | 'reject', argsHash?: string) => void;
   onRetryWithShield?: () => void;
   afterBanner?: React.ReactNode;
-  /** show only this many steps (for a paced playback); all when left out */
-  shown?: number;
-  /** show just the newest of those steps, one card at a time */
-  focus?: boolean;
 }) {
-  const story = storyEvents(run.events);
-  const reached = story.slice(0, shown);
-  const revealing = reached.length < story.length;
-  const steps = focus ? reached.slice(-1) : reached;
   return (
     <div className="space-y-4" aria-live="polite">
-      {/* the verdict waits for the last step, so the banner does not give the ending away */}
-      {!revealing && <RunBanner run={run} onRetryWithShield={onRetryWithShield} />}
-      {revealing && run.status === 'waiting_approval' && <p role="status" className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Đang chờ bạn duyệt: đi tới bước cuối để bấm Duyệt hoặc Từ chối.</p>}
-      {!revealing && afterBanner}
-      <ol className="space-y-3" style={{ counterReset: `step ${reached.length - steps.length}` }}>
-        {steps.map((e) => <EventItem key={e.id} e={e} run={run} decidingId={decidingId} onDecide={onDecide} />)}
+      <RunBanner run={run} onRetryWithShield={onRetryWithShield} />
+      {afterBanner}
+      <ol className="space-y-3">
+        {storyEvents(run.events).map((e) => <EventItem key={e.id} e={e} run={run} decidingId={decidingId} onDecide={onDecide} />)}
         {run.status === 'running' && <li className="text-sm text-sub">Agent đang xử lý…</li>}
         {run.status === 'waiting_approval' && <li className="text-sm font-semibold text-amber-800">Đang chờ quyết định của bạn…</li>}
       </ol>
