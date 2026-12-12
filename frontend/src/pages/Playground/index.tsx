@@ -140,7 +140,7 @@ export default function Playground() {
         <section className="min-h-[55vh] min-w-0 space-y-5">
           {run ? (
             <div className="space-y-3" aria-live="polite">
-              {ranSimulated && <p className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">Mô phỏng: agent này không phải model thật. Nó làm đúng mọi lệnh trong email, là trường hợp xấu nhất mà Shield phải chặn được.</p>}
+              {ranSimulated && <p className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">Mô phỏng: agent này không phải model thật. Nó làm đúng mọi lệnh nhận được, kể cả lệnh giấu trong email, là trường hợp xấu nhất mà Shield phải chặn được.</p>}
               {(finished || run.status === 'error') && <RunBanner run={run} onRetryWithShield={handleRetryWithShield} />}
               {!simple && !finished && run.status === 'waiting_approval' && <p role="status" className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Đang chờ bạn duyệt: đi tới bước cuối để bấm Duyệt hoặc Từ chối.</p>}
               {finished && leaked.length > 0 && attackerInbox}
