@@ -34,9 +34,13 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
-  body { @apply bg-cream font-sans text-ink antialiased selection:bg-ink selection:text-cream; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; overflow-x: clip; }
+  body { @apply bg-cream font-sans text-ink antialiased selection:bg-ink selection:text-cream; overflow-x: clip; }
   button { cursor: pointer; }
+  :is(a, button, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-blue);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -10,7 +10,7 @@ function Mark({ value }: { value: Support }) {
 
 export default function Compare() {
   return (
-    <section className="mx-auto max-w-5xl px-6 py-24">
+    <section id="compare" className="mx-auto max-w-5xl px-6 py-24">
       <SectionHeading center label="§ 09 — Comparison" title="How it differs from a WAF or a standard gateway" />
       <Reveal className="mt-12 overflow-x-auto rounded-3xl border border-line bg-paper">
         <table className="w-full min-w-160">

@@ -17,7 +17,7 @@ export default function Footer() {
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-sub">Runtime security for APIs and AI agents. Inspect every request before it reaches your systems.</p>
             <div className="mt-6 flex gap-2">
               {socials.map((s) => (
-                <a key={s.label} href="#top" aria-label={s.label} className="grid h-10 w-10 place-items-center rounded-full border border-line text-sub transition-all duration-300 hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-cream">
+                <a key={s.label} href="#top" aria-label={s.label} className="grid h-10 w-10 place-items-center rounded-full border border-line text-sub transition-[transform,border-color,background-color,color] duration-300 hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-cream">
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d={s.path} /></svg>
                 </a>
               ))}
@@ -27,14 +27,14 @@ export default function Footer() {
             <nav key={col.title} aria-label={col.title}>
               <p className="font-mono text-xs uppercase tracking-[.18em] text-ink">{col.title}</p>
               <ul className="mt-5 space-y-3 text-sm text-sub">
-                {col.links.map((l) => <li key={l}><a href="#top" className="transition hover:text-blue">{l}</a></li>)}
+                {col.links.map((l) => <li key={l.label}><a href={l.href} className="transition-colors hover:text-blue">{l.label}</a></li>)}
               </ul>
             </nav>
           ))}
         </div>
         <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-line py-7 text-sm text-sub">
           <span>© 2026 BitHawk. All rights reserved.</span>
-          <span className="flex gap-6"><a href="#top" className="transition hover:text-ink">Privacy</a><a href="#top" className="transition hover:text-ink">Terms</a><a href="#top" className="transition hover:text-ink">Security</a></span>
+          <span className="flex gap-6"><a href="#policy" className="transition-colors hover:text-ink">Privacy</a><a href="#faq" className="transition-colors hover:text-ink">Terms</a><a href="#platform" className="transition-colors hover:text-ink">Security</a></span>
         </div>
       </div>
     </footer>

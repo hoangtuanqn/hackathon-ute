@@ -6,8 +6,8 @@ const marquee = [...MARQUEE_TERMS, ...MARQUEE_TERMS];
 export default function Stats() {
   return (
     <>
-      <div className="mt-16 overflow-hidden border-y border-line bg-paper py-4" aria-label="Threats covered">
-        <div className="flex w-max animate-marquee gap-12 font-mono text-xs uppercase tracking-[.18em] text-sub">
+      <div className="mt-16 overflow-hidden border-y border-line bg-paper py-4 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]" aria-label="Threats covered">
+        <div className="flex w-max animate-marquee gap-12 font-mono text-xs uppercase tracking-[.18em] text-sub hover:[animation-play-state:paused]">
           {marquee.map((t, i) => (
             <span key={i} className="flex items-center gap-12">{t}<i className="h-1 w-1 rounded-full bg-blue/60" /></span>
           ))}

@@ -4,12 +4,12 @@ import SectionHeading from '@/components/ui/SectionHeading';
 const Arrow = () => (
   <svg className="mx-auto h-6 w-10 rotate-90 text-blue lg:rotate-0" viewBox="0 0 40 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M0 12h34m-8-8 8 8-8 8" /></svg>
 );
-const lift = 'rounded-xl border border-line bg-paper px-5 py-4 font-medium transition-all duration-300 hover:-translate-y-1 hover:border-blue/40 hover:shadow-[0_18px_40px_-22px_rgba(21,23,30,.3)]';
+const lift = 'rounded-xl border border-line bg-paper px-5 py-4 font-medium transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1 hover:border-blue/40 hover:shadow-[0_18px_40px_-22px_rgba(21,23,30,.3)]';
 const stages = ['Authentication · BOLA', 'Schema · rate limits', 'LLM guard · PII masking', 'Agent Firewall · policy'];
 
 export default function Architecture() {
   return (
-    <section className="mx-auto max-w-6xl px-6 py-24">
+    <section id="architecture" className="mx-auto max-w-6xl px-6 py-24">
       <SectionHeading label="§ 03 — Architecture" title="Between your clients and your systems. Nothing behind it changes." />
       <div className="mt-12 grid items-center gap-6 lg:grid-cols-[1fr_auto_1.5fr_auto_1fr]">
         <div className="space-y-3">{['Web and mobile apps', 'Partner integrations', 'AI agents'].map((t, i) => <Reveal key={t} delay={i} className={lift}>{t}</Reveal>)}</div>

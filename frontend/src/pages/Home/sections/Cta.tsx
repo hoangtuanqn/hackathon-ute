@@ -9,8 +9,8 @@ export default function Cta() {
           Change one base URL. <em className="text-sky">Observe first, block later.</em>
         </h2>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <Button variant="light" href="#top">Start for free</Button>
-          <Button variant="ghostDark" href="#pricing">See pricing</Button>
+          <Button variant="light" href="#demo">Try live demo</Button>
+          <Button variant="ghostDark" href="#policy">View policy config</Button>
         </div>
       </Reveal>
     </section>

@@ -22,7 +22,7 @@ export default function Reveal({ as: Tag = 'div', delay = 0, className, style, c
     <Tag
       ref={ref}
       style={{ ...style, transitionDelay: settled ? undefined : `${Math.min(delay, 5) * 70}ms` }}
-      className={cn('transition-all duration-700 ease-out', !shown && 'translate-y-6 opacity-0', className)}
+      className={cn('transition-[opacity,transform] duration-700 ease-out', !shown && 'translate-y-6 opacity-0', className)}
       {...rest}
     >
       {children}

@@ -26,13 +26,26 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 export default function LiveConsole() {
   const reduce = useReducedMotion();
   const [feed, setFeed] = useState(initial);
+  const [paused, setPaused] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const winRef = useRef<HTMLDivElement>(null);
 
+  const selectedRow = feed.rows.find((r) => r.id === selectedId) ?? null;
+
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || paused) return;
     const id = setInterval(() => setFeed(advance), 1700);
     return () => clearInterval(id);
-  }, [reduce]);
+  }, [reduce, paused]);
+
+  const selectRow = (id: number) => {
+    if (selectedId === id) {
+      setSelectedId(null);
+      return;
+    }
+    setSelectedId(id);
+    setPaused(true);
+  };
 
   const tilt = (e: React.PointerEvent<HTMLElement>) => {
     const win = winRef.current;
@@ -45,18 +58,30 @@ export default function LiveConsole() {
 
   return (
     <figure
-      style={{ animationDelay: '.6s' }}
-      className="animate-rise mx-auto mt-16 max-w-5xl text-left"
+      style={{ animationDelay: '.24s' }}
+      className="animate-rise mx-auto mt-14 max-w-5xl text-left"
       onPointerMove={tilt}
       onPointerLeave={() => winRef.current && (winRef.current.style.transform = '')}
     >
       <div ref={winRef} className="overflow-hidden rounded-2xl border border-ink/80 bg-ink2 text-cream transition-transform duration-200 ease-out will-change-transform">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
           <div className="flex items-center gap-2">
             {[0, 1, 2].map((i) => <i key={i} className="h-3 w-3 rounded-full bg-white/15" />)}
             <span className="ml-3 font-mono text-xs text-white/45">gateway · production</span>
           </div>
-          <span className="flex items-center gap-2 font-mono text-xs text-white/60"><span className="h-1.5 w-1.5 rounded-full bg-sky" />enforce mode</span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              className="rounded-full border border-white/15 px-2.5 py-1 font-mono text-[11px] text-white/70 transition-colors hover:border-white/40 hover:text-cream"
+            >
+              {paused ? 'Resume feed' : 'Pause'}
+            </button>
+            <span className="flex items-center gap-2 font-mono text-xs text-white/60">
+              <span className={cn('h-1.5 w-1.5 rounded-full', paused ? 'bg-white/40' : 'bg-sky')} />
+              {paused ? 'paused' : 'enforce mode'}
+            </span>
+          </div>
         </div>
         <div className="grid gap-px bg-white/10 sm:grid-cols-3">
           {[
@@ -71,17 +96,53 @@ export default function LiveConsole() {
           ))}
         </div>
         <div className="h-80 divide-y divide-white/5 overflow-hidden font-mono text-[13px]" aria-label="Simulated request log">
-          {feed.rows.map((r) => (
-            <div key={r.id} className={cn('grid grid-cols-[72px_1.4fr_1fr_auto] items-center gap-4 px-5 py-3 transition-colors hover:bg-white/[.04]', r.kind === 'bad' ? 'animate-rise-flash' : 'animate-rise')}>
-              <span className="text-white/35">{r.time}</span>
-              <span className="truncate">{r.request}</span>
-              <span className="hidden truncate text-white/40 sm:block">{r.source}</span>
-              <span className="flex justify-end"><StatusPill kind={r.kind}>{r.label}</StatusPill></span>
-            </div>
-          ))}
+          {feed.rows.map((r) => {
+            const isSelected = r.id === selectedId;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                aria-expanded={isSelected}
+                onClick={() => selectRow(r.id)}
+                className={cn(
+                  'grid w-full grid-cols-[72px_1fr_auto] items-center gap-4 px-5 py-3 text-left transition-colors sm:grid-cols-[72px_1.4fr_1fr_auto]',
+                  isSelected ? 'bg-white/[.08]' : 'hover:bg-white/[.04]',
+                  r.kind === 'bad' ? 'animate-rise-flash' : 'animate-rise',
+                )}
+              >
+                <span className="text-white/35 tabular-nums">{r.time}</span>
+                <span className="truncate">{r.request}</span>
+                <span className="hidden truncate text-white/40 sm:block">{r.source}</span>
+                <span className="flex justify-end"><StatusPill kind={r.kind}>{r.label}</StatusPill></span>
+              </button>
+            );
+          })}
         </div>
+        {selectedRow && (
+          <div className="animate-rise border-t border-white/15 bg-ink px-5 py-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 font-mono">
+                <span className="text-white/40">rule</span>
+                <code className="rounded bg-white/10 px-2 py-0.5 text-sky">{selectedRow.rule}</code>
+                <span className="text-white/30">·</span>
+                <span className="tabular-nums text-white/60">{selectedRow.latencyMs}ms</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setSelectedId(null); setPaused(false); }}
+                className="font-mono text-[11px] text-white/50 transition-colors hover:text-cream"
+              >
+                Close &amp; resume
+              </button>
+            </div>
+            <p className="mt-2 font-sans text-sm text-cream/85">{selectedRow.reason}</p>
+          </div>
+        )}
       </div>
-      <figcaption className="mt-3 font-mono text-xs text-sub">Fig. 1 — Live request log. Simulated data.</figcaption>
+      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-sub">
+        <span>Fig. 1 — Live request log. Simulated data.</span>
+        <span>Click any row to inspect decision reason.</span>
+      </figcaption>
     </figure>
   );
 }

@@ -15,7 +15,7 @@ export default function SpotlightCard({ className, delay, children }: { classNam
       delay={delay}
       onPointerMove={onMove}
       className={cn(
-        'rounded-3xl border border-line bg-cream p-6 transition-all duration-300 hover:border-blue/40 hover:bg-[radial-gradient(280px_circle_at_var(--mx,50%)_var(--my,50%),rgba(38,64,200,.10),transparent_70%)]',
+        'rounded-3xl border border-line bg-cream p-6 transition-[border-color,opacity,transform] duration-300 hover:border-blue/40 hover:bg-[radial-gradient(280px_circle_at_var(--mx,50%)_var(--my,50%),rgba(38,64,200,.10),transparent_70%)]',
         className,
       )}
     >
