@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router';
-import logoMark from '@/assets/logo-mark.svg';
+import Logo from '@/components/Logo';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { fetchAccount } from '@/features/account/accountSlice';
@@ -10,7 +10,7 @@ import { usd } from '@/lib/format';
 
 const NAV: { heading: string; items: { to: string; label: string; icon: IconName }[] }[] = [
   {
-    heading: '',
+    heading: 'Chức năng',
     items: [
       { to: '/dashboard', label: 'Tổng quan', icon: 'dashboard' },
       { to: '/playground', label: 'Thử nghiệm', icon: 'playground' },
@@ -34,30 +34,30 @@ function PlanCard({ onNavigate }: { onNavigate?: () => void }) {
   const { data: acc, status } = useAppSelector((s) => s.account);
   if (status === 'error' && !acc) {
     return (
-      <div className="px-2 text-xs text-white/55">
+      <div className="rounded-xl border border-line bg-cream p-3.5 text-xs text-sub">
         <p>Không tải được thông tin gói.</p>
         <button
           type="button"
           onClick={() => void dispatch(fetchAccount())}
-          className="mt-2 font-semibold text-sky hover:underline"
+          className="mt-2 font-semibold text-blue hover:underline"
         >
           Thử lại
         </button>
       </div>
     );
   }
-  if (!acc) return <div className="h-16 animate-pulse rounded-xl bg-white/5" aria-hidden="true" />;
+  if (!acc) return <div className="h-28 animate-pulse rounded-xl bg-ink/5" aria-hidden="true" />;
   const { plan, runsThisMonth, balanceCents } = acc;
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-white/55">
+    <div className="rounded-2xl border border-blue/15 bg-gradient-to-br from-blue/10 to-sky/10 p-3.5 text-sm">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-white">Gói {plan.name}</span>
-        <span className="font-mono tabular-nums">{usd(balanceCents)}</span>
+        <span className="font-semibold text-ink">Gói {plan.name}</span>
+        <span className="font-mono text-xs tabular-nums text-sub">{usd(balanceCents)}</span>
       </div>
-      <div className="mt-2 rounded-full bg-white/10"><ProgressBar value={runsThisMonth} max={plan.runsPerMonth} label="Lượt chạy đã dùng trong tháng" /></div>
-      <p className="mt-1.5 tabular-nums">{runsThisMonth.toLocaleString('vi-VN')} / {plan.runsPerMonth.toLocaleString('vi-VN')} lượt tháng này</p>
+      <p className="mt-2 text-[13px] tabular-nums text-sub">{runsThisMonth.toLocaleString('vi-VN')} / {plan.runsPerMonth.toLocaleString('vi-VN')} lượt chạy trong tháng</p>
+      <div className="mt-1.5"><ProgressBar value={runsThisMonth} max={plan.runsPerMonth} label="Lượt chạy đã dùng trong tháng" /></div>
       {plan.id === 'starter' && (
-        <Link to="/billing" onClick={onNavigate} className="mt-3 block rounded-lg bg-white py-1.5 text-center font-semibold text-ink2 hover:bg-sky">Nâng cấp lên Team</Link>
+        <Link to="/billing" onClick={onNavigate} className="mt-3 block rounded-full bg-blue px-3 py-2 text-center text-xs font-semibold text-white shadow-md shadow-blue/30 transition-colors hover:bg-ink">Nâng cấp lên Team</Link>
       )}
     </div>
   );
@@ -67,15 +67,13 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
   return (
-    <div className="flex h-full flex-col gap-4 p-3">
-      <Link to="/dashboard" onClick={onNavigate} className="flex h-11 items-center gap-2.5 px-2 text-lg font-bold text-white" aria-label="Tổng quan BitHawk">
-        <img src={logoMark} alt="" className="h-8 w-8" /><span>Bit<span className="text-sky">Hawk</span></span>
-      </Link>
+    <div className="flex h-full flex-col gap-6 p-4">
+      <Link to="/dashboard" onClick={onNavigate} className="px-2 pt-1" aria-label="Tổng quan BitHawk"><Logo /></Link>
 
-      <nav className="flex-1 space-y-5 overflow-y-auto" aria-label="Menu chính">
+      <nav className="flex-1 space-y-6 overflow-y-auto" aria-label="Menu chính">
         {NAV.map((g) => (
           <div key={g.heading}>
-            {g.heading && <p className="mb-1.5 px-2.5 text-xs text-white/40">{g.heading}</p>}
+            <p className="mb-2 px-3 text-xs font-medium text-sub">{g.heading}</p>
             <ul className="space-y-1">
               {g.items.map((i) => (
                 <li key={i.to}>
@@ -84,12 +82,12 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cn(
-                        'flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px]',
-                        isActive ? 'bg-white/10 font-semibold text-white [&>svg]:text-sky' : 'text-white/60 hover:bg-white/5 hover:text-white',
+                        'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-blue',
+                        isActive ? 'bg-blue text-white shadow-lg shadow-blue/25' : 'text-sub hover:bg-blue/8 hover:text-blue',
                       )
                     }
                   >
-                    <Icon name={i.icon} className="h-4 w-4" />
+                    <Icon name={i.icon} />
                     {i.label}
                   </NavLink>
                 </li>
@@ -101,18 +99,18 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <PlanCard onNavigate={onNavigate} />
 
-      <div className="flex items-center gap-2.5 border-t border-white/10 px-2 pt-3">
+      <div className="flex items-center gap-3 border-t border-line pt-4">
         {user?.avatarUrl ? (
-          <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />
+          <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full" />
         ) : (
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-blue text-xs font-semibold text-white">{(user?.name || '?').slice(0, 1).toUpperCase()}</span>
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-blue to-sky text-sm font-semibold text-white">{(user?.name || '?').slice(0, 1).toUpperCase()}</span>
         )}
-        <div className="min-w-0 flex-1 leading-tight">
-          <p title={user?.name} className="truncate text-[13px] font-semibold text-white">{user?.name}</p>
-          <p title={user?.email} className="truncate text-xs text-white/50">{user?.email}</p>
+        <div className="min-w-0 flex-1">
+          <p title={user?.name} className="truncate text-sm font-semibold text-ink">{user?.name}</p>
+          <p title={user?.email} className="truncate text-xs text-sub">{user?.email}</p>
         </div>
-        <button type="button" aria-label="Đăng xuất" title="Đăng xuất" onClick={() => void dispatch(logout())} className="rounded-md p-1.5 text-white/50 hover:bg-white/10 hover:text-white">
-          <Icon name="logout" className="h-4 w-4" />
+        <button type="button" aria-label="Đăng xuất" title="Đăng xuất" onClick={() => void dispatch(logout())} className="rounded-lg p-2 text-sub transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-blue">
+          <Icon name="logout" />
         </button>
       </div>
     </div>
