@@ -29,6 +29,14 @@ class SealTagTest(unittest.TestCase):
         self.assertEqual(ner.tag_seal(text, FakeModel()), [(len(text) - 3, len(text), "NAME")])
 
 
+    def test_a_tax_code_from_the_model_is_kept(self):
+        class Model:
+            def predict_entities(self, text, labels, threshold):
+                return [{"start": 4, "end": 14, "label": "tax code"}]
+
+        self.assertEqual(ner.tag_seal("số: 0109876543", Model()), [(4, 14, "TAX_CODE")])
+
+
 class RulesTest(unittest.TestCase):
     def test_order_codes_are_found_and_medical_or_product_terms_are_not(self):
         text = "đơn SPX0493827161, DH-99812, #240118XYZ; HbA1c LDL-C iPhone15 500mg 2.700.000"

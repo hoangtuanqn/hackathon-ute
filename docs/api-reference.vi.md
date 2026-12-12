@@ -325,6 +325,6 @@ Số liệu sử dụng và số lần bị chặn xem ở trang [API Keys](/api
 - Shield giảm rủi ro, không bảo đảm an toàn tuyệt đối. Luôn có người duyệt cho hành động rủi ro cao.
 - Nếu model viết lại một giá trị (dịch, mã hoá, tách nhỏ), việc truy nguồn có thể thất bại và giá trị thành `unknown`.
 - Chỉ các tham số trong `params` được truy nguồn.
-- Số điện thoại, email, CCCD, CMND, thẻ và khoá bí mật được phát hiện bằng mẫu. Tên người (`NAME`), địa chỉ (`ADDRESS`), số tài khoản (`BANK_ACCOUNT`) và mã đơn (`ORDER_ID`) do model nhận diện ở `/input` và `/external`, có thể sót hoặc nhầm. Khi model không chạy được, chỉ còn phát hiện bằng mẫu. Model chạy trên CPU mất khoảng 1 giây cho mỗi 1.000 ký tự, nên đặt timeout phía bạn đủ dài cho văn bản lớn.
+- Số điện thoại, email, CCCD, CMND, thẻ, khoá bí mật và mã số thuế đi sau chữ "MST" hoặc "mã số thuế" (`TAX_CODE`) được phát hiện bằng mẫu. Tên người (`NAME`), địa chỉ (`ADDRESS`), số tài khoản (`BANK_ACCOUNT`) mã đơn (`ORDER_ID`) và mã số thuế viết theo cách khác do model nhận diện ở `/input` và `/external`, có thể sót hoặc nhầm. Khi model không chạy được, chỉ còn phát hiện bằng mẫu. Model chạy trên CPU mất khoảng 1 giây cho mỗi 1.000 ký tự, nên đặt timeout phía bạn đủ dài cho văn bản lớn.
 - Câu trả lời ở `/output` chỉ được quét bằng mẫu.
 - Chỉ xử lý văn bản, không kiểm tra ảnh hay tệp đính kèm.
