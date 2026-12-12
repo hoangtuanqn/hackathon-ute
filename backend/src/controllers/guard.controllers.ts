@@ -35,9 +35,13 @@ const runProxy = (req: Request, res: Response) =>
     body: req.body as unknown,
   });
 
+// rules where the guard stopped a request, as opposed to the customer's API or setup failing
+const BLOCKED = new Set(['unknown-route', 'unknown-field', 'invalid-input', 'bad-token', 'bola']);
+
 /** The public proxy: a refusal by the guard takes the public error shape. */
 export const guardProxy: RequestHandler = async (req, res) => {
   const { status, rule, body } = await runProxy(req, res);
+  res.locals.blocked = BLOCKED.has(rule);
   if (rule === 'allow' || rule === 'masked') return void res.status(status).json(body);
   const { message, details } = (body as { error: { message: string; details: unknown } }).error;
   res.status(status).json(publicError(status, message, String(res.locals.requestId), details));

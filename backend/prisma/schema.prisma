@@ -173,6 +173,7 @@ model ApiRequest {
   apiKeyId  String?  @map("api_key_id") @db.VarChar(36)
   endpoint  String   @db.VarChar(200)
   status    Int
+  blocked   Boolean  @default(false) // Shield or Guard refused something
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   apiKey    ApiKey?  @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)

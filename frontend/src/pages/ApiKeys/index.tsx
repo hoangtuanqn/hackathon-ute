@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { apiKeysRequest, createApiKeyRequest, removeApiKeyRequest, setApiKeyStatusRequest } from '@/api-requests/apiKey.requests';
+import { apiKeysRequest, apiStatsRequest, createApiKeyRequest, removeApiKeyRequest, setApiKeyStatusRequest } from '@/api-requests/apiKey.requests';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import CopyButton from '@/components/ui/CopyButton';
@@ -8,8 +8,9 @@ import Modal from '@/components/ui/Modal';
 import PageHeader from '@/components/ui/PageHeader';
 import StatusPill from '@/components/ui/StatusPill';
 import Switch from '@/components/ui/Switch';
-import type { ApiKey, ApiKeyOverview } from '@/types/apiKey';
+import type { ApiKey, ApiKeyOverview, ApiStats } from '@/types/apiKey';
 import { errorMessage } from '@/utils/apiError';
+import Stats from './Stats';
 
 const INPUT = 'mt-1 w-full border border-line bg-paper p-2.5 text-sm font-normal text-ink focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/25 focus-visible:outline-none';
 const date = (v: string | null, empty: string) => (v ? new Date(v).toLocaleDateString('vi-VN') : empty);
@@ -20,6 +21,7 @@ const curl = (key: string) => `curl -X POST ${window.location.origin}/api/v1/shi
 
 export default function ApiKeys() {
   const [data, setData] = useState<ApiKeyOverview>();
+  const [stats, setStats] = useState<ApiStats>();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [expires, setExpires] = useState('');
@@ -29,8 +31,8 @@ export default function ApiKeys() {
   const [error, setError] = useState('');
 
   const fail = (e: unknown) => setError(errorMessage(e));
-  const refresh = () => apiKeysRequest().then(setData).catch(fail);
-  useEffect(() => { void apiKeysRequest().then(setData).catch(fail); }, []);
+  const refresh = () => Promise.all([apiKeysRequest().then(setData), apiStatsRequest().then(setStats)]).catch(fail);
+  useEffect(() => { void refresh(); }, []);
 
   const run = async (action: () => Promise<unknown>) => {
     setError('');
@@ -71,8 +73,9 @@ export default function ApiKeys() {
             <p className="text-sm text-sub">Gói hiện tại không gồm quyền gọi API. <Link to="/billing" className="font-semibold text-blue hover:underline">Nâng cấp lên Team</Link> để tạo key.</p>
           </Card>
         )}
+        {data && stats && (allowed || stats.total > 0) && <Stats usage={data.usage} stats={stats} />}
         {data && (
-          <Card title="Key của bạn" action={allowed ? <span className="text-sm tabular-nums text-sub">Đã dùng {data.usage.used.toLocaleString('vi-VN')} / {data.usage.limit.toLocaleString('vi-VN')} request tháng này</span> : undefined}>
+          <Card title="Key của bạn">
             {data.keys.length === 0 ? (
               <p className="text-sm text-sub">Chưa có key nào.</p>
             ) : (

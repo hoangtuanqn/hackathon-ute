@@ -33,12 +33,14 @@ export const shieldToolCheck: RequestHandler = (req, res) => {
   // provenance is compared on real values, so tokens are restored first
   const args = shield.restoreArgs(b.args, ctx);
   const d = shield.evaluate(b.tool, args, ctx);
+  res.locals.blocked = d.action === 'block';
   res.json({ decision: d.action, risk: d.risk, rule_id: d.ruleId, reason: shield.redact(d.reason), args: d.action === 'block' ? null : args });
 };
 
 export const shieldOutput: RequestHandler = async (req, res) => {
   const { shield, ctx } = open(req, res);
   const { text, blocked, findings } = await shield.protectOutput((req.body as TextBody).text, ctx);
+  res.locals.blocked = blocked;
   res.json({ text, blocked, findings });
 };
 

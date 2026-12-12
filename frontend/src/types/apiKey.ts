@@ -11,3 +11,11 @@ export interface ApiKeyOverview {
   keys: ApiKey[];
   usage: { used: number; limit: number };
 }
+export interface ApiStats {
+  days: { date: string; ok: number; blocked: number; error: number }[];
+  total: number;
+  blocked: number;
+  errors: number;
+  byEndpoint: [string, number][];
+  byKey: [string, number][];
+}

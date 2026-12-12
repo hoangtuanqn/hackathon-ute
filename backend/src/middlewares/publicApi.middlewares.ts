@@ -13,7 +13,7 @@ export interface GateStore {
   findKey(hash: string): Promise<{ id: string; userId: string; status: string; expiresAt: Date | null } | null>;
   /** `limit` 0 means the plan has no public API. */
   quota(userId: string): Promise<{ limit: number; used: number }>;
-  record(row: { id: string; userId: string; apiKeyId: string; endpoint: string; status: number }): Promise<void>;
+  record(row: { id: string; userId: string; apiKeyId: string; endpoint: string; status: number; blocked: boolean }): Promise<void>;
 }
 
 const ERROR_TYPES: Record<number, string> = { 401: 'authentication_error', 402: 'billing_error', 403: 'permission_error', 404: 'not_found_error', 413: 'request_too_large', 429: 'rate_limit_error' };
@@ -76,7 +76,7 @@ export function createPublicGate(store: GateStore, { perMinute = 60 }: { perMinu
     const { quota, userId, apiKeyId, requestId: id } = res.locals as { quota: { limit: number; used: number }; userId: string; apiKeyId: string; requestId: string };
     if (quota.used >= quota.limit) return fail(res, 402, 'Monthly API request limit reached.');
     const endpoint = `${req.method} ${req.originalUrl.split('?')[0]}`.slice(0, 200);
-    const record = () => void store.record({ id, userId, apiKeyId, endpoint, status: res.statusCode }).catch((err) => console.error('api request log failed', err));
+    const record = () => void store.record({ id, userId, apiKeyId, endpoint, status: res.statusCode, blocked: res.locals.blocked === true }).catch((err) => console.error('api request log failed', err));
     // 'close' fires even when the client hangs up before the reply, but not again if it did so during the key lookup
     if (res.destroyed || req.socket.destroyed) record();
     else res.on('close', record);

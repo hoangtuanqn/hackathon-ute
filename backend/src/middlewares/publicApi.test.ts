@@ -31,6 +31,7 @@ async function setup(o: { limit?: number; used?: number; lookupMs?: number } = {
   app.use(express.json());
   const router = express.Router();
   router.post('/x', (req, res) => void res.json({ size: JSON.stringify(req.body).length }));
+  router.post('/refused', (_req, res) => { res.locals.blocked = true; res.json({}); });
   router.post('/missing', () => { throw new AppError(404, 'nope'); });
   router.post('/slow', (_req, res) => { release = () => void res.end(); });
   app.use('/api/v1/shield', createPublicGate(store, { perMinute: 3 }), router);
@@ -118,7 +119,7 @@ test('an accepted request carries its headers and is recorded without the query 
     assert.equal(r.headers.get('bithawk-ratelimit-requests-remaining'), '2');
     assert.ok(!Number.isNaN(Date.parse(r.headers.get('bithawk-ratelimit-requests-reset') ?? '')));
     await s.settle();
-    assert.deepEqual(s.records, [{ id, userId: 'a', apiKeyId: 'k0', endpoint: 'POST /api/v1/shield/x', status: 200 }]);
+    assert.deepEqual(s.records, [{ id, userId: 'a', apiKeyId: 'k0', endpoint: 'POST /api/v1/shield/x', status: 200, blocked: false }]);
   } finally { s.close(); }
 });
 
@@ -184,5 +185,14 @@ test('a client that hangs up during the key lookup is still counted', async () =
     assert.equal(await pending, 'aborted');
     await new Promise((r) => setTimeout(r, 200));
     assert.equal(s.records.length, 1);
+  } finally { s.close(); }
+});
+
+test('a handler that refused something is recorded as blocked', async () => {
+  const s = await setup();
+  try {
+    await s.hit('/refused', { 'x-api-key': s.addKey('a') });
+    await s.settle();
+    assert.equal(s.records[0]?.blocked, true);
   } finally { s.close(); }
 });

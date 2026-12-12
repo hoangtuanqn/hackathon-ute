@@ -10,7 +10,10 @@ export const apiKeyRepository = {
   remove: (id: string, userId: string) => prisma.apiKey.deleteMany({ where: { id, userId } }),
   findByHash: (keyHash: string) => prisma.apiKey.findUnique({ where: { keyHash }, select: { id: true, userId: true, status: true, expiresAt: true } }),
   countRequests: (userId: string, since: Date) => prisma.apiRequest.count({ where: { userId, createdAt: { gte: since } } }),
-  async recordRequest(data: { id: string; userId: string; apiKeyId: string; endpoint: string; status: number }) {
+  // shortcut: rows are summed in the app; group in SQL if an account ever exceeds this
+  requestsSince: (userId: string, since: Date) =>
+    prisma.apiRequest.findMany({ where: { userId, createdAt: { gte: since } }, select: { createdAt: true, endpoint: true, status: true, blocked: true, apiKeyId: true }, orderBy: { createdAt: 'desc' }, take: 50_000 }),
+  async recordRequest(data: { id: string; userId: string; apiKeyId: string; endpoint: string; status: number; blocked: boolean }) {
     // updateMany: the key may have been deleted while the request ran
     const { count } = await prisma.apiKey.updateMany({ where: { id: data.apiKeyId }, data: { lastUsedAt: new Date() } });
     await prisma.apiRequest.create({ data: { ...data, apiKeyId: count ? data.apiKeyId : null }, select: { id: true } });
