@@ -1,0 +1,168 @@
+import { randomBytes } from 'node:crypto';
+import { detect, type Finding } from './detect.js';
+import { decide, loadPolicy, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
+import { Provenance, type ParamOrigin } from './provenance.js';
+import { Vault } from './vault.js';
+
+export interface ShieldOptions {
+  /** YAML text or object. Omit for the built-in default (zero-config). */
+  policy?: string | object;
+  /** Audit sink. Events never contain raw sensitive values. */
+  onEvent?: (e: ShieldEvent) => void;
+  vaultTtlMs?: number;
+  maxInputLength?: number;
+  approvalTimeoutMs?: number;
+}
+
+export interface Ctx { sessionId: string }
+
+export interface ToolDecision {
+  tool: string;
+  risk: Risk;
+  action: Action;
+  ruleId: string;
+  params: ParamOrigin[];
+  /** Vietnamese explanation for the approver. Contains (truncated) values, so do not write it to logs. */
+  reason: string;
+}
+
+export type ShieldEvent =
+  | { ts: number; sessionId: string; type: 'pii'; direction: 'input' | 'output'; found: { type: string; category: string }[] }
+  | { ts: number; sessionId: string; type: 'tool_call'; tool: string; risk: Risk; action: Action; ruleId: string; origins: { path: string; origin: Origin; source?: string }[]; approved?: boolean }
+  | { ts: number; sessionId: string; type: 'canary' };
+
+export interface ApprovalRequest extends ToolDecision { sessionId: string }
+export type Approver = (req: ApprovalRequest) => Promise<boolean>;
+
+const RISK_VI: Record<Risk, string> = { low: 'thấp', medium: 'trung bình', high: 'cao' };
+const short = (s: string) => (s.length > 40 ? `${s.slice(0, 37)}...` : s);
+
+function mask(text: string, findings: Finding[], token: (f: Finding, raw: string) => string): string {
+  let out = '';
+  let at = 0;
+  for (const f of findings) {
+    out += text.slice(at, f.start) + token(f, text.slice(f.start, f.end));
+    at = f.end;
+  }
+  return out + text.slice(at);
+}
+
+export class Shield {
+  private policy: Policy;
+  private vault: Vault;
+  private prov: Provenance;
+  private maxLen: number;
+
+  constructor(private opts: ShieldOptions = {}) {
+    this.policy = loadPolicy(opts.policy);
+    this.vault = new Vault(opts.vaultTtlMs ?? 3_600_000);
+    this.prov = new Provenance(this.policy.allowlist);
+    this.maxLen = opts.maxInputLength ?? 200_000;
+  }
+
+  private emit(e: ShieldEvent) {
+    try { this.opts.onEvent?.(e); } catch { /* a broken audit sink must not break protection */ }
+  }
+  private guardLen(text: string) {
+    if (text.length > this.maxLen) throw new RangeError(`Input is ${text.length} chars; limit is ${this.maxLen} (maxInputLength).`);
+  }
+
+  /** Mask sensitive data before it goes to the LLM. The user's own text is remembered as trusted. */
+  async protectInput(text: string, { sessionId }: Ctx) {
+    this.guardLen(text);
+    this.prov.addTrusted(sessionId, text);
+    const findings = detect(text);
+    if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
+    return { text: mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw)), findings };
+  }
+
+  /** Register content from an outside source (email, web page, document). It is NOT trusted as a source of tool arguments. */
+  addUntrusted(source: string, content: string, { sessionId }: Ctx) {
+    this.guardLen(content);
+    this.prov.addUntrusted(sessionId, source, content);
+  }
+
+  /** Make a canary string to plant in a system prompt or sensitive record. If it shows up in output, it leaked. */
+  canary({ sessionId }: Ctx): string {
+    const c = `BHCANARY-${randomBytes(6).toString('hex')}`;
+    this.prov.ctx(sessionId).canaries.add(c);
+    return c;
+  }
+
+  /** Check what the LLM is about to show. Canary leak blocks everything; other PII is masked; own tokens are restored. */
+  async protectOutput(text: string, { sessionId }: Ctx, o: { restore?: boolean } = {}) {
+    this.guardLen(text);
+    if ([...this.prov.ctx(sessionId).canaries].some((c) => text.includes(c))) {
+      this.emit({ ts: Date.now(), sessionId, type: 'canary' });
+      return { text: '[Đã chặn: phản hồi chứa dữ liệu nội bộ]', blocked: true, findings: [] as Finding[] };
+    }
+    const findings = detect(text);
+    if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'output', found: findings.map((f) => ({ type: f.type, category: f.category })) });
+    // new PII gets a fixed placeholder (not a vault token), so restoring the user's own tokens below can't undo it
+    const masked = mask(text, findings, (f) => `[${f.type}]`);
+    return { text: o.restore === false ? masked : this.vault.restore(sessionId, masked), blocked: false, findings };
+  }
+
+  /** Decide on one tool call without running it. */
+  evaluate(tool: string, args: unknown, { sessionId }: Ctx): ToolDecision {
+    const risk = this.policy.tools[tool] ?? 'high';
+    const params = this.prov.params(sessionId, args);
+    const worst = worstOrigin(params.map((p) => p.origin));
+    const { action, ruleId } = decide(this.policy, tool, risk, worst);
+    const bad = params.find((p) => p.origin === worst && worst !== 'user');
+    const why = !bad
+      ? 'mọi tham số đều xuất phát từ lời người dùng.'
+      : bad.origin === 'untrusted'
+        ? `tham số "${bad.path}" = "${short(bad.value)}" chỉ xuất hiện trong nội dung không tin cậy (${bad.source}).`
+        : `không xác định được nguồn của tham số "${bad.path}" = "${short(bad.value)}".`;
+    const verb = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Chặn' }[action];
+    return { tool, risk, action, ruleId, params, reason: `${verb}: Agent gọi "${tool}" (rủi ro ${RISK_VI[risk]}); ${why} [rule: ${ruleId}]` };
+  }
+
+  /** Wrap tool functions so every call goes through the firewall. `ask` needs an approver; without one it is denied. */
+  wrapTools<T extends Record<string, (args: never) => unknown>>(tools: T, { sessionId, approve }: Ctx & { approve?: Approver }): T {
+    const wrapped: Record<string, unknown> = {};
+    for (const [name, fn] of Object.entries(tools)) {
+      wrapped[name] = async (args: unknown) => {
+        // restore the user's own tokens first so provenance is compared on real values
+        const real = JSON.parse(this.vault.restore(sessionId, JSON.stringify(args ?? null))) as unknown;
+        let d: ToolDecision;
+        try {
+          d = this.evaluate(name, real, { sessionId });
+        } catch (err) {
+          // fail-safe: an internal error never lets a non-low-risk action through
+          if ((this.policy.tools[name] ?? 'high') !== 'low') throw new ShieldBlockedError(`Chặn: lỗi nội bộ khi kiểm tra "${name}" (${String(err)}).`);
+          return (fn as (a: unknown) => unknown)(real);
+        }
+        let approved: boolean | undefined;
+        if (d.action === 'ask') approved = await this.askApprover(approve, { ...d, sessionId });
+        const ok = d.action === 'allow' || approved === true;
+        this.emit({ ts: Date.now(), sessionId, type: 'tool_call', tool: name, risk: d.risk, action: d.action, ruleId: d.ruleId, origins: d.params.map(({ path, origin, source }) => ({ path, origin, source })), approved });
+        if (!ok) throw new ShieldBlockedError(d.reason, d);
+        return (fn as (a: unknown) => unknown)(real);
+      };
+    }
+    return wrapped as T;
+  }
+
+  private async askApprover(approve: Approver | undefined, req: ApprovalRequest): Promise<boolean> {
+    if (!approve) return false;
+    const ms = this.opts.approvalTimeoutMs ?? 60_000;
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<boolean>((r) => { timer = setTimeout(() => r(false), ms); });
+    try {
+      return await Promise.race([approve(req).catch(() => false), timeout]); // error or timeout = reject
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  endSession(sessionId: string) { this.vault.clear(sessionId); }
+}
+
+export class ShieldBlockedError extends Error {
+  constructor(message: string, public decision?: ToolDecision) {
+    super(message);
+    this.name = 'ShieldBlockedError';
+  }
+}
