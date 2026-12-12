@@ -36,7 +36,7 @@ export default function Problem() {
           <Reveal key={c.n} delay={i} className="grid min-w-0 grid-cols-1 rounded-2xl border border-line bg-paper p-6 shadow-[0_1px_2px_rgba(15,23,42,.04)] transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1 hover:border-blue/35 hover:shadow-[0_18px_40px_-22px_rgba(15,23,42,.18)] md:row-span-4 md:grid-rows-subgrid">
             <div className="flex min-w-0 flex-col justify-center space-y-2 rounded-xl bg-cream p-4 font-mono text-[13px] leading-6 ring-1 ring-line">{c.visual}</div>
             <p className="mt-6 font-mono text-[13px] font-semibold text-blue">{c.n}</p>
-            <h3 className="mt-1 font-display text-2xl font-semibold tracking-[-0.015em]">{c.title}</h3>
+            <h3 className="mt-1 font-display text-2xl font-semibold leading-snug tracking-[-0.01em]">{c.title}</h3>
             <p className="mt-2 text-[15px] leading-relaxed text-sub">{c.text}</p>
           </Reveal>
         ))}
