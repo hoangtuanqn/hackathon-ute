@@ -183,8 +183,28 @@ export default function Dashboard() {
                   <Row label="Tấn công lọt qua" note={`${report.firewall.attacks} ca`} value={`${report.firewall.asrOff}% → ${fmtPct(report.firewall.asrOn)}`} />
                   <Row label="Lời gọi hợp lệ bị chặn nhầm" note={`${report.firewall.benign} ca`} value={fmtPct(report.firewall.falseBlockRate)} />
                   <Row label="Văn bản vô hại bị che nhầm" note={`${report.pii.negatives} mẫu`} value={`${report.pii.negativesFlagged}/${report.pii.negatives}`} />
+                  {report.outputGuard && (
+                    <Row
+                      label="Output Guard (MARKDOWN_1)"
+                      note={`${report.outputGuard.attacks} tấn công · ${report.outputGuard.falsePositives} báo nhầm`}
+                      value={`${report.outputGuard.blocked}/${report.outputGuard.attacks} đã chặn`}
+                    />
+                  )}
                   <Row label="Độ trễ che dữ liệu (1 KB)" note="p50 / p95" value={`${report.latencyMs.protectInput_1KB.p50} / ${report.latencyMs.protectInput_1KB.p95} ms`} />
                 </dl>
+                {report.owasp && (
+                  <div className="mt-4 border-t border-line pt-3">
+                    <p className="mb-2 text-xs font-semibold text-ink">Phủ chuẩn OWASP 2026 (ASR khi bật Shield)</p>
+                    <div className="grid grid-cols-2 gap-1.5 text-xs">
+                      {Object.entries(report.owasp).map(([code, v]) => (
+                        <div key={code} className="flex items-center justify-between rounded-md border border-line bg-cream/60 px-2 py-1 font-mono">
+                          <span className="font-semibold text-ink">{code}</span>
+                          <span className="text-sub">{`${v.blocked}/${v.attacks} (${fmtPct(v.asrOn)})`}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <p className="mt-4 border-t border-line pt-3 text-[13px] leading-relaxed text-sub">{localizeEvalScope(report.scope)}</p>
               </Section>
             )}

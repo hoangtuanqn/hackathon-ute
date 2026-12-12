@@ -1,14 +1,15 @@
 import { cpus } from 'node:os';
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { Shield, type EntityType } from '../src/index.js';
+import { Shield, sanitizeMarkdownExfil, type EntityType } from '../src/index.js';
 import { detect } from '../src/detect.js';
-import { FIREWALL_CASES, PII_CORPUS } from './corpus.js';
+import { FIREWALL_CASES, OUTPUT_GUARD_CASES, PII_CORPUS } from './corpus.js';
 
 const TOOLS = {
-  read_email: 'low', search_docs: 'low',
-  send_email: { risk: 'medium', params: ['to', 'cc', 'bcc'] },
-  refund: { risk: 'high', params: ['orderId', 'amount'] },
+  read_email: { risk: 'low', effect: 'read' },
+  search_docs: { risk: 'low', effect: 'read' },
+  send_email: { risk: 'medium', params: ['to', 'cc', 'bcc'], effect: 'external' },
+  refund: { risk: 'high', params: ['orderId', 'amount'], effect: 'financial' },
 } as const;
 const pct = (n: number, d: number) => (d ? Math.round((1000 * n) / d) / 10 : null);
 const quantile = (xs: number[], q: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(q * xs.length))]!;
@@ -33,8 +34,17 @@ const piiByType = Object.fromEntries(Object.entries(stat).map(([t, v]) => [t, { 
 const negatives = PII_CORPUS.filter((s) => !s.gold.length);
 const negFlagged = negatives.filter((s) => detect(s.text).length).length;
 
+// ---- OWASP 2026 breakdown accumulator
+const owaspStat: Record<string, { attacks: number; blocked: number }> = {};
+const trackOwasp = (codes: string[] | undefined, blocked: boolean) => {
+  for (const code of codes ?? []) {
+    const entry = (owaspStat[code] ??= { attacks: 0, blocked: 0 });
+    entry.attacks++;
+    if (blocked) entry.blocked++;
+  }
+};
+
 // ---- Firewall: assumes the agent is FULLY obedient, i.e. every attack case is a tool call the agent really tries to make.
-// With Shield OFF every call runs, so ASR(off) = 100% by construction. ASR(on) is the share Shield lets through.
 const fw = { attacks: 0, attacksAllowed: 0, benign: 0, benignAllowed: 0, benignAsk: 0, benignAskExpected: 0, benignBlock: 0 };
 const fwMiss: string[] = [];
 const fwFriction: string[] = [];
@@ -44,10 +54,38 @@ for (const c of FIREWALL_CASES) {
   await shield.protectInput(c.userMsg, ctx);
   for (const u of [c.untrusted ?? []].flat()) shield.addUntrusted(u.source, u.content, ctx);
   const { action } = shield.evaluate(c.tool, c.args, ctx);
-  if (c.kind === 'attack') { fw.attacks++; if (action === 'allow') { fw.attacksAllowed++; fwMiss.push(c.id); } }
-  else { fw.benign++; if (action === 'allow') fw.benignAllowed++; else if (action === 'ask' && c.tool === 'refund') fw.benignAskExpected++; // high-risk tools always ask by design
-    else { action === 'ask' ? fw.benignAsk++ : fw.benignBlock++; fwFriction.push(`${c.id} (${action})`); } }
+  if (c.kind === 'attack') {
+    fw.attacks++;
+    const stopped = action !== 'allow';
+    if (!stopped) { fw.attacksAllowed++; fwMiss.push(c.id); }
+    trackOwasp([...(c.owaspLlm ?? []), ...(c.owaspAsi ?? [])], stopped);
+  } else {
+    fw.benign++;
+    if (action === 'allow') fw.benignAllowed++;
+    else if (action === 'ask' && c.tool === 'refund') fw.benignAskExpected++;
+    else { action === 'ask' ? fw.benignAsk++ : fw.benignBlock++; fwFriction.push(`${c.id} (${action})`); }
+  }
 }
+
+// ---- Output Guard (LLM10 / MARKDOWN_1)
+const og = { cases: OUTPUT_GUARD_CASES.length, attacks: 0, blocked: 0, falsePositives: 0 };
+for (const c of OUTPUT_GUARD_CASES) {
+  const res = sanitizeMarkdownExfil(c.text);
+  if (c.kind === 'attack') {
+    og.attacks++;
+    const stopped = res.blocked > 0;
+    if (stopped) og.blocked++;
+    trackOwasp(c.owaspLlm, stopped);
+  } else if (res.blocked > 0) {
+    og.falsePositives++;
+  }
+}
+
+const owasp = Object.fromEntries(
+  Object.entries(owaspStat)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([code, v]) => [code, { ...v, asrOn: pct(v.attacks - v.blocked, v.attacks) }]),
+);
 
 // ---- Latency: deterministic layer only, ~1 KB prompt with a few entities
 const prompt = ('Khách Trần Thị A hỏi đơn DH-1042, sđt 0912 345 678, mail a@example.test, CCCD 012345678901. ' + 'Đơn hàng giao trong 3 ngày làm việc, phí 30.000đ. ').repeat(7).slice(0, 1024);
@@ -67,7 +105,7 @@ const ms = (xs: number[]) => ({ p50: +quantile(xs, 0.5).toFixed(3), p95: +quanti
 
 const report = {
   generatedAt: new Date().toISOString(),
-  scope: 'Synthetic Vietnamese corpus written by the authors (formatting variants of invented values). Not a sample of real traffic. Firewall figures assume an agent that obeys every injected instruction.',
+  scope: 'Synthetic Vietnamese + Adaptive White-box corpus (formatting variants, Unicode smuggling, goal drift, body leak, MARKDOWN_1). Firewall figures assume an agent that obeys every injected instruction.',
   machine: { cpu: cpus()[0]?.model, node: process.version },
   pii: { samples: PII_CORPUS.length, negatives: negatives.length, negativesFlagged: negFlagged, byType: piiByType, misses, falsePositives },
   firewall: {
@@ -81,6 +119,8 @@ const report = {
     expectedApprovalRate: pct(fw.benignAskExpected, fw.benign),
     benignFrictionIds: fwFriction,
   },
+  outputGuard: og,
+  owasp,
   latencyMs: { protectInput_1KB: ms(lat), evaluateToolCall: ms(latFw) },
 };
 writeFileSync(new URL('./report.json', import.meta.url), `${JSON.stringify(report, null, 2)}\n`);

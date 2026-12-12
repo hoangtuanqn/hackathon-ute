@@ -31,6 +31,7 @@ export const playgroundService = {
       runId: id,
       llm: model,
       detector: (text) => aiService.detectPii(text, detector),
+      classifyIntent: (maskedPrompt) => aiService.classifyIntent(maskedPrompt),
       record,
       setStatus: async (status) => void (await runRepository.update(id, { status })),
       markApproval: async (eventId, ok) => {

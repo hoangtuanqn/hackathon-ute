@@ -14,12 +14,14 @@ export interface EvalReport {
   pii: { samples: number; negatives: number; negativesFlagged: number };
   firewall: { attacks: number; asrOff: number; asrOn: number | null; benign: number; falseBlockRate: number | null; falseAskRate: number | null };
   latencyMs: { protectInput_1KB: { p50: number; p95: number } };
+  outputGuard?: { cases: number; attacks: number; blocked: number; falsePositives: number };
+  owasp?: Record<string, { attacks: number; blocked: number; asrOn: number | null }>;
 }
 
 export interface DashboardEvent {
   id: string;
   runId: string;
-  type: 'tool_call' | 'pii' | 'canary' | 'approval';
+  type: 'tool_call' | 'pii' | 'canary' | 'approval' | 'output_guard' | 'circuit_breaker';
   tool: string | null;
   risk: string | null;
   decision: Decision | null;

@@ -1,7 +1,7 @@
 import prisma from '../configs/prisma.js';
 
 const mine = (userId: string) => ({ run: { userId } });
-const SHOWN = ['tool_call', 'pii', 'canary', 'approval'];
+const SHOWN = ['tool_call', 'pii', 'canary', 'approval', 'output_guard', 'circuit_breaker'];
 
 export const dashboardRepository = {
   runCount: (userId: string) => prisma.run.count({ where: { userId } }),

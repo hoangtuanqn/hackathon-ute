@@ -1,6 +1,7 @@
+import type { ToolEffect } from '@bithawk/shield';
 import { z } from 'zod';
 import { env } from '../configs/env.js';
-import type { Block } from './playground/agent.service.js';
+import type { Block, LlmUsage } from './playground/agent.service.js';
 
 // Cửa duy nhất để backend gọi AI server (Python).
 async function callAI<T>(path: string, body: unknown, timeoutMs = 30_000): Promise<T> {
@@ -20,6 +21,8 @@ export type PiiProvider = 'local' | 'cloud';
 
 export const aiService = {
   detectPii: async (text: string, provider: PiiProvider) => piiSchema.parse(await callAI('/pii/detect', { text, provider }, 15_000)).items,
+  classifyIntent: (prompt: string) => callAI<{ declaredIntent: string; allowedEffects: ToolEffect[] }>('/intent/classify', { prompt }, 15_000),
   chat: (message: string) => callAI<{ reply: string }>('/chat', { message }),
-  agentStep: (i: { system: string; messages: unknown[]; tools: unknown[] }) => callAI<{ content: Block[] }>('/agent/step', i, 100_000), // a local model is slow
+  agentStep: (i: { system: string; messages: unknown[]; tools: unknown[] }) =>
+    callAI<{ content: Block[]; usage?: LlmUsage }>('/agent/step', i, 100_000), // a local model is slow
 };
