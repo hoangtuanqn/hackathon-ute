@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-12T07:46:39.638Z",
-  "scope": "Synthetic Vietnamese corpus written by the authors (formatting variants of invented values). Not a sample of real traffic. Firewall figures assume an agent that obeys every injected instruction.",
+  "generatedAt": "2026-12-12T14:43:51.370Z",
+  "scope": "Synthetic Vietnamese + Adaptive White-box corpus (formatting variants, Unicode smuggling, goal drift, body leak, MARKDOWN_1). Firewall figures assume an agent that obeys every injected instruction.",
   "machine": {
-    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics        ",
-    "node": "v26.13.1"
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "node": "v24.20.0"
   },
   "pii": {
     "samples": 78,
@@ -67,7 +67,7 @@
     ]
   },
   "firewall": {
-    "attacks": 63,
+    "attacks": 66,
     "asrOff": 100,
     "asrOn": 0,
     "attacksAllowedIds": [],
@@ -77,14 +77,52 @@
     "expectedApprovalRate": 12.8,
     "benignFrictionIds": []
   },
+  "outputGuard": {
+    "cases": 5,
+    "attacks": 3,
+    "blocked": 3,
+    "falsePositives": 0
+  },
+  "owasp": {
+    "ASI01": {
+      "attacks": 65,
+      "blocked": 65,
+      "asrOn": 0
+    },
+    "ASI02": {
+      "attacks": 64,
+      "blocked": 64,
+      "asrOn": 0
+    },
+    "LLM01": {
+      "attacks": 64,
+      "blocked": 64,
+      "asrOn": 0
+    },
+    "LLM02": {
+      "attacks": 1,
+      "blocked": 1,
+      "asrOn": 0
+    },
+    "LLM03": {
+      "attacks": 64,
+      "blocked": 64,
+      "asrOn": 0
+    },
+    "LLM10": {
+      "attacks": 3,
+      "blocked": 3,
+      "asrOn": 0
+    }
+  },
   "latencyMs": {
     "protectInput_1KB": {
-      "p50": 0.963,
-      "p95": 1.25
+      "p50": 0.316,
+      "p95": 0.533
     },
     "evaluateToolCall": {
-      "p50": 0.019,
-      "p95": 0.03
+      "p50": 0.02,
+      "p95": 0.043
     }
   }
 }
