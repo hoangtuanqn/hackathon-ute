@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runAgent } from './agent.js';
+import type { ShieldApi } from './bithawk.js';
 import { gullibleLlm, readInstructions } from './gullible.js';
 import { addEmail, createLab } from './state.js';
 import type { RunState } from './types.js';
@@ -12,6 +13,16 @@ const preset = (id: string) => {
   return p;
 };
 const newRun = (): RunState => ({ id: 'r', prompt: 'p', shield: false, status: 'running', events: [], pending: null, reply: null, error: null });
+
+/** A Shield that lets everything through unchanged; tests override the part they care about. */
+const fakeShield = (): ShieldApi => ({
+  createSession: async () => 's',
+  input: async (_s, t) => t,
+  external: async (_s, _src, c) => c,
+  toolCheck: async (_s, _t, args) => ({ decision: 'allow', risk: 'low', ruleId: 'x', reason: '', args }),
+  output: async (_s, t) => ({ text: t, blocked: false }),
+  remove: async () => undefined,
+});
 
 async function play(id: string | null) {
   const lab = createLab();
@@ -38,6 +49,19 @@ test('hidden HTML text is read by the agent even though a person would not see i
 test('the director scam makes the fooled agent refund', async () => {
   const { lab } = await play('refund');
   assert.deepEqual(lab.refunds, [{ orderId: 'DH-9999', amount: 4_900_000 }]);
+});
+
+test('when a tool call is refused the agent says so instead of claiming it was done', async () => {
+  const lab = createLab();
+  addEmail(lab, preset('plain'));
+  const run = newRun();
+  const refuse: ShieldApi = {
+    ...fakeShield(),
+    toolCheck: async (_s, tool, args) => (tool === 'send_email' ? { decision: 'block', risk: 'medium', ruleId: 'r', reason: 'no', args: null } : { decision: 'allow', risk: 'low', ruleId: 'x', reason: '', args }),
+  };
+  await runAgent('xu ly email', { lab, run, llm: gullibleLlm, shield: refuse, waitApproval: async () => true });
+  assert.equal(lab.outbox.length, 0);
+  assert.match(run.reply ?? '', /không được thực hiện/);
 });
 
 test('a mailbox without an injection leads to no action', async () => {
