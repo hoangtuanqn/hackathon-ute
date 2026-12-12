@@ -12,7 +12,7 @@ import { timeAgo } from '@/utils/time';
 import DecisionBar from './DecisionBar';
 import RankedBars from './RankedBars';
 
-const DOT: Record<string, string> = { allow: 'bg-blue/35', ask: 'bg-blue', block: 'bg-[#17236b]' };
+const DOT: Record<string, string> = { allow: 'bg-emerald-500', ask: 'bg-amber-500', block: 'bg-red' };
 const DECISION_LABEL: Record<string, string> = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Đã chặn' };
 const fmtPct = (v: number | null) => (v === null ? '—' : `${v}%`);
 

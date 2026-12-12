@@ -2,9 +2,9 @@ import { cn } from '@/lib/utils';
 import type { Decision } from '@/types/playground';
 
 const PARTS: { key: Decision; label: string; bar: string; dot: string }[] = [
-  { key: 'allow', label: 'Cho phép', bar: 'bg-blue/35', dot: 'bg-blue/35' },
-  { key: 'ask', label: 'Cần duyệt', bar: 'bg-blue', dot: 'bg-blue' },
-  { key: 'block', label: 'Đã chặn', bar: 'bg-[#17236b]', dot: 'bg-[#17236b]' },
+  { key: 'allow', label: 'Cho phép', bar: 'bg-emerald-500', dot: 'bg-emerald-500' },
+  { key: 'ask', label: 'Cần duyệt', bar: 'bg-amber-500', dot: 'bg-amber-500' },
+  { key: 'block', label: 'Đã chặn', bar: 'bg-red', dot: 'bg-red' },
 ];
 
 /** One whole split into three parts: a thin segmented bar plus a legend that carries the numbers. */
