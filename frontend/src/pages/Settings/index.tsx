@@ -129,7 +129,7 @@ export default function Settings() {
   return (
     <>
       <PageHeader title="Cài đặt" subtitle="Tài khoản của bạn và cách BitHawk liên hệ với bạn." />
-      <div className="max-w-2xl space-y-6">
+      <div className="space-y-6">
         <Card title="Hồ sơ">
           <dl className="space-y-3 text-sm">
             <div className="grid gap-0.5 sm:grid-cols-[120px_1fr] sm:gap-3">
