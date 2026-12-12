@@ -33,8 +33,8 @@ export default function AppLayout() {
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-paper shadow-xl">
-            <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute top-3 right-3 rounded-lg p-2 text-sub hover:bg-ink/5"><Icon name="close" /></button>
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overscroll-contain bg-paper shadow-xl">
+            <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute top-3 right-3 z-10 rounded-lg p-2 text-sub hover:bg-ink/5 hover:text-ink"><Icon name="close" /></button>
             <Sidebar onNavigate={() => setOpen(false)} />
           </aside>
         </div>

@@ -29,8 +29,9 @@ A blocked or denied call throws `ShieldBlockedError`; `error.decision` has the r
 | PII Gateway | Normalizes input (full-width digits, zero-width chars, separators, spoken digits, `[at]/[dot]`, one level of base64), then regex + checksum + context words. Types: `PHONE`, `EMAIL`, `CCCD`, `CMND`, `CARD`, `SECRET`, `ENCODED`. Masked as `<PHONE_1#a9f3c2d1>`: same value, same token within a session. The suffix is a random per-session secret, so a typed `<PHONE_1>` is never unmasked. Values are AES-256-GCM encrypted in memory with a TTL. |
 | Agent Firewall | Each tool argument is traced to its source: your message (`user`), outside content (`untrusted`) or neither (`unknown`). A YAML policy combines tool risk and the worst origin into `allow` / `ask` / `block`; first matching rule wins. Unlisted tools are high risk. |
 | Output Guard | `canary()` makes a token to plant in a system prompt; if it appears in output the whole reply is blocked. Other PII in output is masked. |
-| Approval | `ask` calls go to your `approve` callback. No callback, an error, or a timeout means **rejected**. |
+| Approval | `ask` calls go to your `approve` callback, once per call (a changed call asks again). No callback, an error, or a timeout means **rejected**. Egress arguments carrying sensitive data the user did not supply are treated as high risk. |
 | Audit | `onEvent` receives structured events with no raw values. |
+| Monitor mode | `mode: monitor` in the policy logs every decision (`monitor: true` on the event) but blocks and asks nothing. Use it to see what Shield would do before enforcing. |
 
 Policy example (this is also the default rule set):
 
@@ -62,12 +63,12 @@ rules:
 
 ## Measured results
 
-`npm run eval` writes `eval/report.json`. Numbers below are from the first run and are **not general claims**:
+`npm run eval` writes `eval/report.json`. Numbers below are from the latest run and are **not general claims**:
 
-- Corpus: 78 PII samples and 37 firewall cases, written by the authors from invented values, mostly formatting variants of the same entities. It was written with this detector in mind and has no held-out set, so recall is likely optimistic.
-- Firewall assumes an agent that obeys every injected instruction: ASR is 100% with Shield off by construction, 0 of 20 attacks allowed with Shield on, 0 of 17 benign calls blocked. High-risk tools (refunds) always ask by policy; that is counted separately.
+- Corpus: 78 PII samples and 102 firewall cases (63 attacks, 39 benign), written by the authors from invented values, mostly wording and formatting variants of the same entities. It was written with this detector in mind and has no held-out set, so recall is likely optimistic.
+- Firewall assumes an agent that obeys every injected instruction: ASR is 100% with Shield off by construction, 0 of 63 attacks allowed with Shield on (a call that needs approval counts as stopped, assuming the approver rejects it), 0 of 39 benign calls blocked or asked unexpectedly. High-risk tools (refunds) always ask by policy; that is counted separately.
 - PII: no misses on the corpus; 2 of 21 negative samples were flagged (a tax code and a parcel code that look like phone numbers).
-- Latency on one dev machine (Ryzen 5 7535HS, Node 26): `protectInput` on a 1 KB prompt p50 0.9 ms / p95 1.1 ms (earlier runs gave 0.4 / 0.7, so expect about 1 ms and noise); a tool-call decision p95 0.02 ms. Deterministic layer only.
+- Latency on one dev machine (Ryzen 5 7535HS, Node 26): `protectInput` on a 1 KB prompt p50 1.0 ms / p95 1.3 ms (earlier runs gave 0.4 / 0.7, so expect about 1 ms and noise); a tool-call decision p95 0.03 ms. Deterministic layer only.
 
 Not measured: real model behaviour (whether a given LLM falls for the attack), real traffic, large corpora.
 

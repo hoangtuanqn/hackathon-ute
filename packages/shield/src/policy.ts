@@ -20,6 +20,8 @@ const ruleSchema = z.strictObject({
 });
 
 const policySchema = z.strictObject({
+  /** monitor: decisions are logged but never enforced. Use it to see what Shield would block before turning it on. */
+  mode: z.enum(['enforce', 'monitor']).default('enforce'),
   default: action.default('ask'),
   /** tool name -> risk tier, or { risk, params } to check only the named top-level arguments (e.g. the recipient, not the generated body). Unlisted tools are high risk (fail-safe). */
   tools: z.record(z.string(), z.union([risk, z.strictObject({ risk, params: z.array(z.string()).optional() })])).default({}),
