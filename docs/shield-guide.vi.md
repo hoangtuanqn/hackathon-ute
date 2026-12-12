@@ -201,7 +201,7 @@ Mọi dữ liệu và email đều là giả, và không có gì thực sự đ�
 
 ## 11. Public API
 
-Hệ thống không chạy được thư viện, hoặc không viết bằng TypeScript, có thể dùng Shield qua HTTP bằng API key. Xem [Tham chiếu API](/docs/api).
+Hệ thống không chạy được thư viện, hoặc không viết bằng TypeScript, có thể dùng Shield qua HTTP bằng API key. Xem [Tham chiếu API](api-reference.vi.md).
 
 ## Giới hạn sử dụng
 

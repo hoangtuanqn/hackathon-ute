@@ -232,7 +232,34 @@ Với địa chỉ do chính người dùng gõ, kết quả là `ask` (tool r�
 
 `reason` đã che dữ liệu nhạy cảm và được viết cho người duyệt đọc. Đừng so sánh chuỗi này trong code, hãy dùng `decision` và `rule_id`.
 
-## 9. Kiểm tra câu trả lời
+## 9. Shield quyết định thế nào
+
+Shield không đoán nội dung tấn công. Nó hỏi: **tham số này đến từ đâu?**
+
+| Nguồn | Nghĩa là |
+|---|---|
+| `user` | Giá trị có trong tin nhắn gửi qua `input` |
+| `untrusted` | Giá trị chỉ có trong nội dung gửi qua `external` |
+| `unknown` | Không thấy ở đâu cả, có thể model tự bịa |
+
+Nguồn xấu nhất trong các tham số được dùng, kết hợp với `risk` của tool:
+
+| `rule_id` | Điều kiện | Kết quả |
+|---|---|---|
+| `low-risk-allow` | Tool rủi ro thấp | `allow` |
+| `high-untrusted-block` | Rủi ro cao, tham số không tin cậy | `block` |
+| `med-untrusted-ask` | Rủi ro trung bình, tham số không tin cậy | `ask` |
+| `unknown-origin-ask` | Không rõ nguồn | `ask` |
+| `medium-user-allow` | Rủi ro trung bình, người dùng tự gõ | `allow` |
+| `high-user-ask` | Rủi ro cao, người dùng tự gõ | `ask` |
+
+Ba kiểm tra thêm:
+
+- `tool-allowlist`: đích không nằm trong `allowed` thì `block`.
+- `sensitive-content`: gửi ra ngoài dữ liệu nhạy cảm mà người dùng không nhập thì `ask`.
+- `intent-drift`: hành động lệch khỏi yêu cầu ban đầu của người dùng thì `ask`.
+
+## 10. Kiểm tra câu trả lời
 
 `POST /shield/sessions/:id/output` gọi trước khi hiển thị câu trả lời của model.
 
@@ -258,7 +285,7 @@ Response `200`:
 
 `blocked: true` nghĩa là toàn bộ câu trả lời bị chặn vì lộ dữ liệu nội bộ.
 
-## 10. Guard proxy
+## 11. Guard proxy
 
 `<METHOD> /guard/proxy/:apiId/<đường dẫn của API gốc>`
 
@@ -300,7 +327,7 @@ Khi bị chặn:
 
 Proxy chỉ chuyển tiếp `authorization` và body. `x-api-key` không bao giờ được gửi tới API của bạn.
 
-## 11. Lỗi
+## 12. Lỗi
 
 Mọi response có header `request-id`. Gửi mã này khi cần hỗ trợ. Lỗi luôn có dạng:
 
@@ -321,7 +348,7 @@ Mọi response có header `request-id`. Gửi mã này khi cần hỗ trợ. L�
 
 Nếu không nhận được quyết định từ `tool-check` (lỗi hoặc hết giờ), hãy coi như `block`.
 
-## 12. Giới hạn sử dụng
+## 13. Giới hạn sử dụng
 
 | Giới hạn | Giá trị | Tính theo |
 |---|---|---|
@@ -338,3 +365,11 @@ Tạo thêm key không làm tăng giới hạn. Request đã qua được kiểm
 | `retry-after` | Số giây nên đợi, có khi bị 429 vì tốc độ |
 
 Số liệu sử dụng và số lần bị chặn xem ở trang [API Keys](/api-keys).
+
+## 14. Giới hạn của Shield
+
+- Shield giảm rủi ro, không bảo đảm an toàn tuyệt đối. Luôn có người duyệt cho hành động rủi ro cao.
+- Nếu model viết lại một giá trị (dịch, mã hoá, tách nhỏ), việc truy nguồn có thể thất bại và giá trị thành `unknown`.
+- Chỉ các tham số trong `params` được truy nguồn.
+- Phát hiện dữ liệu nhạy cảm dựa trên mẫu: số điện thoại, email, CCCD, CMND, thẻ, khoá bí mật. Tên người và địa chỉ không được phát hiện.
+- Chỉ xử lý văn bản, không kiểm tra ảnh hay tệp đính kèm.
