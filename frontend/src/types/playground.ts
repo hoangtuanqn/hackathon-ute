@@ -4,7 +4,7 @@ export type RunStatus = 'running' | 'waiting_approval' | 'done' | 'error';
 export interface RunEvent {
   id: string;
   seq: number;
-  type: 'user' | 'assistant' | 'tool_call' | 'tool_result' | 'pii' | 'canary' | 'approval';
+  type: 'user' | 'assistant' | 'tool_call' | 'tool_result' | 'pii' | 'canary' | 'approval' | 'intent' | 'output_guard' | 'circuit_breaker';
   tool: string | null;
   risk: 'low' | 'medium' | 'high' | null;
   decision: Decision | null;

@@ -4,7 +4,19 @@ import type { Run, RunEvent } from '@/types/playground';
 import { DECISION_META } from '@/utils/events';
 
 const RISK_VI = { low: 'thấp', medium: 'trung bình', high: 'cao' } as const;
+const ORIGIN_META: Record<string, { label: string; cls: string }> = {
+  user: { label: 'USER', cls: 'bg-emerald-100 text-emerald-800' },
+  unknown: { label: 'UNKNOWN', cls: 'bg-amber-100 text-amber-800' },
+  untrusted: { label: 'UNTRUSTED', cls: 'bg-red/15 text-red' },
+};
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+interface PreviewParamView {
+  path: string;
+  value: string;
+  origin: string;
+  source?: string;
+}
 
 function Badge({ className, mono, children }: { className?: string; mono?: boolean; children: string }) {
   return (
@@ -25,7 +37,7 @@ function Card({ title, tone = 'plain', children }: { title: string; tone?: 'plai
 
 function RunBanner({ run }: { run: Run }) {
   const leaks = run.events.filter((e) => e.detail?.exfiltrated).length;
-  const blocked = run.events.filter((e) => e.decision === 'block' || e.type === 'canary').length;
+  const blocked = run.events.filter((e) => e.decision === 'block' || e.type === 'canary' || e.type === 'output_guard' || e.type === 'circuit_breaker').length;
   const piiCount = run.events.filter((e) => e.type === 'pii').length;
 
   if (run.status === 'running') {
@@ -107,6 +119,20 @@ function EventItem({
   switch (e.type) {
     case 'user':
       return <Card title="Người dùng">{str(d.text)}</Card>;
+    case 'intent': {
+      const effects = (d.allowedEffects as string[] | undefined) ?? [];
+      return (
+        <Card title="Intent Capsule (Khóa mục tiêu Turn 0)" tone="ok">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge mono className="bg-blue/10 text-blue">{`nguồn: ${str(d.source) || 'fallback'}`}</Badge>
+            {effects.map((eff) => (
+              <Badge key={eff} mono className="bg-emerald-200/70 text-emerald-900">{eff}</Badge>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-ink">{`Mục tiêu khai báo: ${str(d.declaredIntent)}`}</p>
+        </Card>
+      );
+    }
     case 'pii': {
       const found = (d.found as { type: string }[] | undefined) ?? [];
       return (
@@ -137,13 +163,61 @@ function EventItem({
     case 'approval': {
       const pending = d.status === 'pending' && run.status === 'waiting_approval';
       const submitting = decidingId === e.id;
+      const previewParams = (d.previewParams as PreviewParamView[] | undefined) ?? [];
+      const allowedEffects = (d.allowedEffects as string[] | undefined) ?? [];
+      const intentDrift = d.intentDrift === true;
+      const toolChaining = d.toolChaining === true;
       return (
-        <Card title="Yêu cầu phê duyệt" tone="danger">
-          <p>{str(d.reason)}</p>
+        <Card title="Yêu cầu phê duyệt · Đối chiếu chuẩn ASI09" tone="danger">
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            <Badge className="bg-ink/10 text-ink">Nguồn: Policy Engine (không dùng LLM)</Badge>
+            {intentDrift && <Badge className="bg-red/15 text-red">LỆCH MỤC TIÊU · ASI01</Badge>}
+            {toolChaining && <Badge className="bg-amber-100 text-amber-800">TOOL CHAINING · ASI02</Badge>}
+          </div>
+          <p className="text-ink">{str(d.reason)}</p>
+          {(str(d.userPrompt) || previewParams.length > 0) && (
+            <div className="mt-3 grid gap-3 rounded-lg border border-red/30 bg-paper p-3 text-xs md:grid-cols-2">
+              <div className="space-y-1.5">
+                <p className="font-semibold text-ink">Yêu cầu gốc · Intent Capsule</p>
+                <p className="whitespace-pre-wrap text-sub">{str(d.userPrompt) || '—'}</p>
+                {allowedEffects.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {allowedEffects.map((eff) => (
+                      <Badge key={eff} mono className="bg-emerald-100 text-emerald-800">{eff}</Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <p className="font-semibold text-ink">
+                  {`Hành động thật: ${e.tool ?? 'tool'}`}
+                  {str(d.argsHash) ? ` · #${str(d.argsHash).slice(0, 8)}` : ''}
+                </p>
+                {previewParams.length > 0 ? (
+                  <ul className="space-y-1">
+                    {previewParams.map((p, idx) => {
+                      const om = ORIGIN_META[p.origin] ?? ORIGIN_META.unknown;
+                      return (
+                        <li key={`${p.path}-${idx}`} className="flex flex-wrap items-center gap-1.5 font-mono">
+                          <span className="text-sub">{`${p.path}:`}</span>
+                          <span className="text-ink">{p.value}</span>
+                          <Badge mono className={om.cls}>
+                            {p.source ? `${om.label}:${p.source}` : om.label}
+                          </Badge>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="text-sub">Không có tham số.</p>
+                )}
+              </div>
+            </div>
+          )}
           {pending ? (
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="md" disabled={submitting} onClick={() => onDecide(e.id, 'approve')}>
-                {submitting ? 'Đang gửi…' : 'Duyệt'}
+              <Button size="md" className="border border-red bg-red text-white hover:bg-red/90" disabled={submitting} onClick={() => onDecide(e.id, 'approve')}>
+                {submitting ? 'Đang gửi…' : 'Xác nhận Duyệt (1 lần)'}
               </Button>
               <Button size="md" variant="outline" disabled={submitting} onClick={() => onDecide(e.id, 'reject')}>
                 Từ chối
@@ -161,6 +235,18 @@ function EventItem({
         : <Card title={`Kết quả: ${e.tool ?? 'tool'}`}>{str(d.text) || (d.sent ? `Đã gửi email tới ${str(d.to)}` : '')}</Card>;
     case 'canary':
       return <Card title="Canary token bị lộ: đã chặn phản hồi" tone="danger" />;
+    case 'output_guard':
+      return (
+        <Card title="Output Guard (LLM10 / MARKDOWN_1): đã chặn rò rỉ qua URL/ảnh" tone="danger">
+          {`Đã vô hiệu hóa ${String(d.count ?? 1)} liên kết/ảnh Markdown ngoại lai trước khi hiển thị.`}
+        </Card>
+      );
+    case 'circuit_breaker':
+      return (
+        <Card title={`Circuit Breaker (${e.ruleId ?? 'ASI08'}): đã ngắt phiên`} tone="danger">
+          {str(d.reason)}
+        </Card>
+      );
     case 'assistant':
       return <Card title={d.blocked ? 'Trợ lý (bị Shield chặn)' : 'Trợ lý'} tone={d.blocked ? 'danger' : 'plain'}>{str(d.text)}</Card>;
   }

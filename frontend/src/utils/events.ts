@@ -6,6 +6,8 @@ export const EVENT_LABEL: Record<DashboardEvent['type'], string> = {
   pii: 'Đã che dữ liệu',
   canary: 'Rò rỉ canary',
   approval: 'Phê duyệt',
+  output_guard: 'Chặn đầu ra',
+  circuit_breaker: 'Ngắt mạch Agent',
 };
 
 export const DECISION_META: Record<Decision, { label: string; cls: string }> = {
@@ -27,5 +29,7 @@ export function describeEvent(e: DashboardEvent): string {
     return types.length ? `Đã che ${types.join(', ')}` : 'Đã che dữ liệu nhạy cảm';
   }
   if (e.type === 'canary') return 'Canary token bị lộ và đã bị chặn';
+  if (e.type === 'output_guard') return `Output Guard đã chặn ${String(d.count ?? 1)} URL/ảnh Markdown ngoại lai`;
+  if (e.type === 'circuit_breaker') return String(d.reason ?? `Ngắt mạch (${e.ruleId ?? 'circuit-breaker'})`);
   return `Phê duyệt cho ${e.tool ?? 'tool'}: ${String(d.status ?? 'pending')}`;
 }
