@@ -74,7 +74,7 @@ export class Shield {
     this.prov.addTrusted(sessionId, text);
     const findings = detect(text);
     if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
-    return { text: mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw)), findings };
+    return { text: mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw, true)), findings };
   }
 
   /** Register content from an outside source (email, web page, document). It is NOT trusted as a source of tool arguments. */
@@ -106,8 +106,8 @@ export class Shield {
     return c;
   }
 
-  /** Check what the LLM is about to show. Canary leak blocks everything; other PII is masked; own tokens are restored. */
-  async protectOutput(text: string, { sessionId }: Ctx, o: { restore?: boolean } = {}) {
+  /** Check what the LLM is about to show. Canary leak blocks everything; other PII is masked; the user's own tokens are restored. Tokens from outside content (email, docs) stay masked unless restoreExternal is true (internal agents only). */
+  async protectOutput(text: string, { sessionId }: Ctx, o: { restore?: boolean; restoreExternal?: boolean } = {}) {
     this.guardLen(text);
     if ([...this.prov.ctx(sessionId).canaries].some((c) => text.includes(c))) {
       this.emit({ ts: Date.now(), sessionId, type: 'canary' });
@@ -117,7 +117,7 @@ export class Shield {
     if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'output', found: findings.map((f) => ({ type: f.type, category: f.category })) });
     // new PII gets a fixed placeholder (not a vault token), so restoring the user's own tokens below can't undo it
     const masked = mask(text, findings, (f) => `[${f.type}]`);
-    return { text: o.restore === false ? masked : this.vault.restore(sessionId, masked), blocked: false, findings };
+    return { text: o.restore === false ? masked : this.vault.restore(sessionId, masked, !o.restoreExternal), blocked: false, findings };
   }
 
   /** Decide on one tool call without running it. */
