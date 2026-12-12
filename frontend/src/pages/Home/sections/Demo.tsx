@@ -47,7 +47,7 @@ export default function Demo() {
         <SectionHeading dark center label="§ 04 — Demonstration" title="The same malicious email. Two outcomes." description="Toggle the shield to see how a customer-support agent handles one email carrying a hidden instruction." />
         <div className="mx-auto mt-10 flex w-fit rounded-full border border-white/10 bg-ink2 p-1" role="tablist">
           {(['off', 'on'] as const).map((m) => (
-            <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn('h-11 rounded-full px-7 text-sm font-semibold transition-all duration-300 active:scale-95', mode === m ? (m === 'on' ? 'bg-cream text-ink' : 'bg-red text-white') : 'text-white/60 hover:text-white')}>
+            <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn('h-11 rounded-full px-7 text-sm font-semibold transition-[color,background-color,transform] duration-300 active:scale-95', mode === m ? (m === 'on' ? 'bg-cream text-ink' : 'bg-red text-white') : 'text-white/60 hover:text-white')}>
               Shield {m.toUpperCase()}
             </button>
           ))}

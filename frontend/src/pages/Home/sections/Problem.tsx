@@ -33,7 +33,7 @@ export default function Problem() {
       <SectionHeading label="§ 01 — The problem" title="A WAF reads packets. Attackers target logic." />
       <div className="mt-12 grid gap-5 md:grid-cols-3">
         {cards.map((c, i) => (
-          <Reveal key={c.n} delay={i} className="flex flex-col rounded-2xl border border-line bg-paper p-6 transition-all duration-300 hover:-translate-y-1 hover:border-blue/40 hover:shadow-[0_18px_40px_-22px_rgba(21,23,30,.3)]">
+          <Reveal key={c.n} delay={i} className="flex flex-col rounded-2xl border border-line bg-paper p-6 transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1 hover:border-blue/40 hover:shadow-[0_18px_40px_-22px_rgba(21,23,30,.3)]">
             <div className="min-h-28 space-y-2 rounded-xl bg-cream p-4 font-mono text-[12px] leading-5 ring-1 ring-line">{c.visual}</div>
             <p className="mt-6 font-mono text-xs font-semibold text-blue">{c.n}</p>
             <h3 className="mt-1 font-serif text-2xl font-medium">{c.title}</h3>

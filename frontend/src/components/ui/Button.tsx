@@ -23,13 +23,13 @@ const sizes = { md: 'h-10 px-5 text-sm', lg: 'h-12 px-8', block: 'h-11 w-full te
 
 export default function Button({ variant = 'primary', size = 'lg', href, onClick, className, children }: ButtonProps) {
   const cls = cn(
-    'group inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 hover:shadow-lg hover:shadow-ink/15 active:scale-95',
+    'group inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-300 hover:shadow-lg hover:shadow-ink/15 active:scale-95',
     variants[variant],
     sizes[size],
     className,
   );
   return href ? (
-    <a href={href} className={cls}>{children}</a>
+    <a href={href} onClick={onClick} className={cls}>{children}</a>
   ) : (
     <button type="button" onClick={onClick} className={cls}>{children}</button>
   );
