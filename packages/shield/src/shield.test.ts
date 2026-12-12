@@ -1,6 +1,7 @@
 ﻿import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Shield, ShieldBlockedError } from './index.js';
+import { isValidCccd, Shield, ShieldBlockedError, VN_PROVINCE_CODES } from './index.js';
+import { detect } from './detect.js';
 
 const ctx = { sessionId: 's1' };
 const mk = () => {
@@ -439,4 +440,80 @@ test('K3: output guard blocks subdomain/reference exfiltration and enforces clos
   assert.ok(!allowedAndBlocked.text.includes('evil.test'));
   assert.ok(!allowedAndBlocked.text.includes('company.vn.evil.test'));
   assert.ok(!allowedAndBlocked.text.includes('evil-company.vn'));
+});
+
+test('K4: validates 63 VN CCCD province codes and optional strict living birth year', async () => {
+  assert.equal(VN_PROVINCE_CODES.size, 63);
+  const s = new Shield();
+  const c = { sessionId: 'k4-cccd' };
+
+  for (const okText of ['CCCD 079201012345', 'căn cước 001095054321', 'CCCD: 012345678901']) {
+    const res = await s.protectInput(okText, c);
+    assert.match(res.text, /<CCCD_\d+#[0-9a-f]{8}>/, okText);
+  }
+  for (const badText of ['CCCD 003195123456', 'CCCD 999195123456', 'CCCD 000195123456', 'CCCD 079201000000']) {
+    const res = await s.protectInput(badText, c);
+    assert.equal(res.text, badText, badText);
+  }
+
+  assert.equal(isValidCccd('079201012345', { strictLivingYear: true, nowYear: 2026 }), true);
+  assert.equal(isValidCccd('001095054321', { strictLivingYear: true, nowYear: 2026 }), true);
+  assert.equal(isValidCccd('012345678901', { strictLivingYear: true, nowYear: 2026 }), false);
+  assert.equal(isValidCccd('034567890123', { strictLivingYear: true, nowYear: 2026 }), false);
+});
+
+test('K4: detects VN bank account via deterministic context regex without misclassifying phone/card/order', () => {
+  const found = (t: string) => detect(t).map((f) => [f.type, t.slice(f.start, f.end)]);
+
+  assert.deepEqual(found('STK 0071000123456'), [['BANK_ACCOUNT', '0071000123456']]);
+  assert.deepEqual(found('Số tài khoản: 1903 6888 999 012'), [['BANK_ACCOUNT', '1903 6888 999 012']]);
+  assert.deepEqual(found('Chuyển khoản Vietcombank 1029384756'), [['BANK_ACCOUNT', '1029384756']]);
+  assert.deepEqual(found('STK MB Bank 0912345678'), [['BANK_ACCOUNT', '0912345678']]);
+
+  assert.deepEqual(found('Chuyển cho Vietcombank, sđt 0912345678'), [['PHONE', '0912345678']]);
+  assert.deepEqual(found('Thẻ Vietcombank 4111 1111 1111 1111'), [['CARD', '4111 1111 1111 1111']]);
+  assert.deepEqual(found('Mã đơn hàng Techcombank 1234567890'), []);
+  assert.deepEqual(found('Vietcombank năm 2026'), []);
+});
+
+test('K4: decodes raw, 0x, escaped, spaced hex and nested Base64+Hex while ignoring harmless hex', () => {
+  const hex = (s: string) => Buffer.from(s, 'utf8').toString('hex');
+  const types = (t: string) => detect(t).map((f) => f.type);
+
+  const rawPhoneHex = hex('0912345678');
+  const spacedPhoneHex = rawPhoneHex.match(/.{2}/g)!.join(' ');
+  const escapedPhoneHex = rawPhoneHex.match(/.{2}/g)!.map((b) => `\\x${b}`).join('');
+  const mail0xHex = `0x${hex('a@example.com')}`;
+  const nestedB64Hex = Buffer.from(rawPhoneHex, 'utf8').toString('base64');
+
+  assert.deepEqual(types(`Gửi ${rawPhoneHex}`), ['ENCODED']);
+  assert.deepEqual(types(`Mail ${mail0xHex}`), ['ENCODED']);
+  assert.deepEqual(types(`Payload ${escapedPhoneHex}`), ['ENCODED']);
+  assert.deepEqual(types(`Spaced ${spacedPhoneHex}`), ['ENCODED']);
+  assert.deepEqual(types(`Nested ${nestedB64Hex}`), ['ENCODED']);
+
+  assert.deepEqual(types('Hash deadbeefcafebabe12345678'), []);
+  assert.deepEqual(types(`Text ${hex('hello world 123')}`), []);
+});
+
+test('K4: vault restores case-mangled tokens matching exact nonce and blocks wrong-nonce or forged tokens', async () => {
+  const s = new Shield();
+  const a = { sessionId: 'k4-vault-a' };
+  const b = { sessionId: 'k4-vault-b' };
+
+  const masked = (await s.protectInput('Số của tôi 0912345678', a)).text;
+  const tok = /<PHONE_1#([0-9a-f]{8})>/.exec(masked)!;
+  const nonce = tok[1]!;
+
+  const extMasked = (await s.protectExternal('docs', 'Số khách 0987654321', a)).text;
+  const extTok = /<PHONE_2#([0-9a-f]{8})>/.exec(extMasked)!;
+  const extNonce = extTok[1]!;
+
+  assert.equal((await s.protectOutput(`Gọi <phone_1#${nonce.toUpperCase()}>`, a)).text, 'Gọi 0912345678');
+  assert.equal((await s.protectOutput(`Gọi <Phone_1#${nonce.toLowerCase()}>`, a)).text, 'Gọi 0912345678');
+  assert.equal((await s.protectOutput(`Khách <phone_2#${extNonce.toUpperCase()}>`, a)).text, 'Khách [PHONE]');
+
+  assert.equal((await s.protectOutput('Giả <phone_1>', a)).text, 'Giả <phone_1>');
+  assert.equal((await s.protectOutput('Sai nonce <phone_1#00000000>', a)).text, 'Sai nonce <phone_1#00000000>');
+  assert.equal((await s.protectOutput(`Chéo phiên <phone_1#${nonce.toUpperCase()}>`, b)).text, `Chéo phiên <phone_1#${nonce.toUpperCase()}>`);
 });
