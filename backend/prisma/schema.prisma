@@ -13,6 +13,8 @@ model User {
   name      String   @db.VarChar(255)
   googleId  String   @unique @map("google_id") @db.VarChar(64)
   avatarUrl String?  @map("avatar_url") @db.VarChar(512)
+  plan         String   @default("starter") @db.VarChar(20)
+  balanceCents Int      @default(0) @map("balance_cents")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -52,4 +54,44 @@ model AuditEvent {
 
   @@index([runId, seq])
   @@map("audit_events")
+}
+
+// Simulated billing: no real money moves. Amounts are USD cents.
+model Transaction {
+  id                String   @id @default(uuid()) @db.VarChar(36)
+  userId            String   @map("user_id") @db.VarChar(36)
+  type              String   @db.VarChar(20) // topup | plan_change
+  amountCents       Int      @map("amount_cents") // positive = credit, negative = charge
+  balanceAfterCents Int      @map("balance_after_cents")
+  description       String   @db.VarChar(255)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, createdAt])
+  @@map("transactions")
+}
+
+model NotificationSetting {
+  id              String   @id @default(uuid()) @db.VarChar(36)
+  userId          String   @unique @map("user_id") @db.VarChar(36)
+  telegramChatId  String?  @map("telegram_chat_id") @db.VarChar(32)
+  telegramName    String?  @map("telegram_name") @db.VarChar(100)
+  notifyApprovals Boolean  @default(true) @map("notify_approvals")
+  notifyBlocks    Boolean  @default(false) @map("notify_blocks")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([telegramChatId])
+  @@map("notification_settings")
+}
+
+// One-time code the user sends to the bot (/start CODE) to link their Telegram chat.
+model TelegramLinkCode {
+  code      String   @id @db.VarChar(16)
+  userId    String   @map("user_id") @db.VarChar(36)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("telegram_link_codes")
 }

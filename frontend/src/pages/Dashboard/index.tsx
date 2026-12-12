@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { eventsRequest, summaryRequest } from '@/api-requests/dashboard.requests';
+import { evalRequest, eventsRequest, summaryRequest } from '@/api-requests/dashboard.requests';
 import Button from '@/components/ui/Button';
+import PageHeader from '@/components/ui/PageHeader';
+import Pagination from '@/components/ui/Pagination';
+import { describeEvent } from '@/utils/events';
 import { useAppSelector } from '@/hooks/useRedux';
-import type { DashboardEvent, Summary } from '@/types/dashboard';
+import type { DashboardEvent, EvalReport, Summary } from '@/types/dashboard';
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
@@ -14,25 +17,28 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
   );
 }
 
-function describe(e: DashboardEvent): string {
-  const d = e.detail ?? {};
-  if (e.type === 'tool_call') return `${e.tool}: ${e.decision} (${e.ruleId})`;
-  if (e.type === 'pii') return `Masked ${[...new Set(((d.found as { type: string }[]) ?? []).map((f) => f.type))].join(', ')}`;
-  if (e.type === 'canary') return 'Canary token leaked and blocked';
-  return `Approval for ${e.tool}: ${String(d.status)}`;
-}
+const PAGE_SIZE = 10;
 
 export default function Dashboard() {
   const user = useAppSelector((s) => s.auth.user);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [events, setEvents] = useState<DashboardEvent[]>([]);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [report, setReport] = useState<EvalReport | null>(null);
 
   useEffect(() => {
-    Promise.all([summaryRequest(), eventsRequest(1)])
-      .then(([s, e]) => { setSummary(s); setEvents(e.items); })
+    Promise.all([summaryRequest(), evalRequest()])
+      .then(([s, r]) => { setSummary(s); setReport(r); })
       .catch(() => setError('Could not load the dashboard.'));
   }, []);
+
+  useEffect(() => {
+    eventsRequest(page, PAGE_SIZE)
+      .then((e) => { setEvents(e.items); setTotal(e.total); })
+      .catch(() => setError('Could not load the dashboard.'));
+  }, [page]);
 
   if (error) return <p role="alert" className="text-red">{error}</p>;
   if (!summary) return <p className="text-sub">Loading…</p>;
@@ -40,10 +46,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-ink">Welcome, {user?.name}</h1>
-        <Button size="md" href="/playground">Open playground</Button>
-      </div>
+      <PageHeader title={`Welcome, ${user?.name ?? ''}`} subtitle="What Shield has done on your runs." action={<Button size="md" href="/playground">Open playground</Button>} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Runs" value={summary.runs} />
@@ -64,7 +67,7 @@ export default function Dashboard() {
           <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
             {events.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                <span className="text-ink [overflow-wrap:anywhere]">{describe(e)}</span>
+                <span className="text-ink [overflow-wrap:anywhere]">{describeEvent(e)}</span>
                 <span className="shrink-0 text-xs text-sub">{new Date(e.createdAt).toLocaleString()}</span>
               </li>
             ))}
@@ -74,7 +77,22 @@ export default function Dashboard() {
             No events yet. <Link to="/playground" className="text-blue underline">Run a scenario</Link> to see Shield at work.
           </p>
         )}
+        <Pagination page={page} total={total} pageSize={PAGE_SIZE} onPage={setPage} />
       </section>
+
+      {report && (
+        <section className="rounded-xl border border-line bg-paper p-5">
+          <h2 className="text-lg font-semibold text-ink">Measured results</h2>
+          <p className="mt-1 text-sm text-sub">{report.scope}</p>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div><dt className="text-sm text-sub">Attacks allowed (Shield off → on)</dt><dd className="text-xl font-semibold text-ink">{report.firewall.asrOff}% → {report.firewall.asrOn}%</dd><dd className="text-xs text-sub">{report.firewall.attacks} attack cases</dd></div>
+            <div><dt className="text-sm text-sub">Benign calls blocked</dt><dd className="text-xl font-semibold text-ink">{report.firewall.falseBlockRate}%</dd><dd className="text-xs text-sub">{report.firewall.benign} benign cases</dd></div>
+            <div><dt className="text-sm text-sub">Benign samples masked by mistake</dt><dd className="text-xl font-semibold text-ink">{report.pii.negativesFlagged} / {report.pii.negatives}</dd><dd className="text-xs text-sub">{report.pii.samples} PII samples in total</dd></div>
+            <div><dt className="text-sm text-sub">Masking latency, 1 KB prompt</dt><dd className="text-xl font-semibold text-ink">p95 {report.latencyMs.protectInput_1KB.p95} ms</dd><dd className="text-xs text-sub">p50 {report.latencyMs.protectInput_1KB.p50} ms</dd></div>
+          </dl>
+          <p className="mt-3 text-xs text-sub">Generated {new Date(report.generatedAt).toLocaleString()}. Not a claim about real-world performance.</p>
+        </section>
+      )}
     </div>
   );
 }

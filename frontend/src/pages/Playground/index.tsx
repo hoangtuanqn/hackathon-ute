@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
+import PageHeader from '@/components/ui/PageHeader';
+import Switch from '@/components/ui/Switch';
 import { SCENARIOS } from '@/constants/playground';
 import { useRun } from '@/hooks/useRun';
 import { cn } from '@/lib/utils';
@@ -12,6 +14,8 @@ export default function Playground() {
   const leaked = run?.events.filter((e) => e.detail?.exfiltrated) ?? [];
 
   return (
+    <>
+    <PageHeader title="Playground" subtitle="Run the same attack with Shield off, then on." />
     <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
       <section className="space-y-5">
         <div className="flex items-center justify-between rounded-xl border border-line bg-paper p-4">
@@ -19,12 +23,7 @@ export default function Playground() {
             <p className="font-semibold text-ink">Shield</p>
             <p className="text-sm text-sub">{shieldOn ? 'Protecting this run' : 'OFF: the agent is unprotected'}</p>
           </div>
-          <button
-            type="button" role="switch" aria-checked={shieldOn} aria-label="Shield" disabled={busy} onClick={() => setShieldOn((v) => !v)}
-            className={cn('relative h-7 w-12 rounded-full transition disabled:opacity-50', shieldOn ? 'bg-blue' : 'bg-ink/30')}
-          >
-            <span className={cn('absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white transition-transform', shieldOn && 'translate-x-5')} />
-          </button>
+          <Switch label="Shield" checked={shieldOn} disabled={busy} onChange={setShieldOn} />
         </div>
 
         <div>
@@ -63,5 +62,6 @@ export default function Playground() {
         )}
       </section>
     </div>
+    </>
   );
 }

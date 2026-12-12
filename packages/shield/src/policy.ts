@@ -21,8 +21,8 @@ const ruleSchema = z.strictObject({
 
 const policySchema = z.strictObject({
   default: action.default('ask'),
-  /** tool name -> risk tier. Unlisted tools are treated as high (fail-safe). */
-  tools: z.record(z.string(), risk).default({}),
+  /** tool name -> risk tier, or { risk, params } to check only the named top-level arguments (e.g. the recipient, not the generated body). Unlisted tools are high risk (fail-safe). */
+  tools: z.record(z.string(), z.union([risk, z.strictObject({ risk, params: z.array(z.string()).optional() })])).default({}),
   /** substrings (e.g. "@company.com") that count as trusted when they appear in a parameter */
   allowlist: z.array(z.string()).default([]),
   rules: z.array(ruleSchema).default([]),
@@ -51,6 +51,17 @@ export function loadPolicy(input: string | object = DEFAULT_POLICY_YAML): Policy
   if (!r.success) throw new Error(`Invalid BitHawk policy: ${r.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ')}`);
   return r.data;
 }
+
+type ToolEntry = Risk | { risk: Risk; params?: string[] | undefined };
+
+export const riskOf = (p: Policy, tool: string): Risk => {
+  const t: ToolEntry | undefined = p.tools[tool];
+  return t === undefined ? 'high' : typeof t === 'string' ? t : t.risk;
+};
+export const paramsOf = (p: Policy, tool: string): string[] | undefined => {
+  const t: ToolEntry | undefined = p.tools[tool];
+  return typeof t === 'object' ? t.params : undefined;
+};
 
 const RANK: Record<Origin, number> = { user: 0, unknown: 1, untrusted: 2 };
 export const worstOrigin = (os: Origin[]): Origin => os.reduce<Origin>((a, o) => (RANK[o] > RANK[a] ? o : a), 'user');

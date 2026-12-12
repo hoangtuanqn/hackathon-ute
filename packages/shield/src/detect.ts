@@ -1,8 +1,8 @@
 import { fold, normalize } from './normalize.js';
 
-export type EntityType = 'PHONE' | 'EMAIL' | 'CCCD' | 'CMND' | 'CARD' | 'SECRET';
+export type EntityType = 'PHONE' | 'EMAIL' | 'CCCD' | 'CMND' | 'CARD' | 'SECRET' | 'ENCODED';
 export type Category = 'PII' | 'PCI' | 'SECRET';
-export const CATEGORY: Record<EntityType, Category> = { PHONE: 'PII', EMAIL: 'PII', CCCD: 'PII', CMND: 'PII', CARD: 'PCI', SECRET: 'SECRET' };
+export const CATEGORY: Record<EntityType, Category> = { PHONE: 'PII', EMAIL: 'PII', CCCD: 'PII', CMND: 'PII', CARD: 'PCI', SECRET: 'SECRET', ENCODED: 'SECRET' };
 
 export interface Finding {
   type: EntityType;
@@ -13,7 +13,8 @@ export interface Finding {
 }
 
 const ID_CONTEXT = /cccd|can cuoc|cmnd|cmt|chung minh|dinh danh|citizen/;
-const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
+// quantifiers are bounded (RFC: local part <= 64, label <= 63) so long runs cannot cause quadratic backtracking
+const EMAIL = /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,8}\.[a-z]{2,24}/gi;
 const SECRETS = [
   /\b(?:sk|pk|rk)[-_](?:live|test)?[-_]?[A-Za-z0-9]{16,}\b/g,
   /\bAKIA[0-9A-Z]{16}\b/g,
@@ -21,6 +22,20 @@ const SECRETS = [
   /\b(?:password|passwd|mat khau|mk)\s*[:=]\s*\S{4,}/gi,
 ];
 const DIGIT_RUN = /\d(?:[ .-]?\d)*/g; // linear: one optional separator then a digit
+
+const WORD_DIGITS: Record<string, string> = { khong: '0', mot: '1', hai: '2', ba: '3', bon: '4', nam: '5', sau: '6', bay: '7', tam: '8', chin: '9' };
+// 9+ digit words in a row ("khong chin mot hai ..."); shorter runs are ordinary prose like "ba nam sau"
+const SPOKEN = /(?:\b(?:khong|mot|hai|ba|bon|nam|sau|bay|tam|chin)\b[ ,.-]{0,2}){9,}/g;
+const OBFUSCATED_EMAIL = /[a-z0-9._%+-]{1,64} ?[[({]at[\])}] ?[a-z0-9-]{1,63}(?: ?(?:[[({]dot[\])}]|\.) ?[a-z0-9-]{1,63}){1,8}/g;
+const BASE64 = /[A-Za-z0-9+/]{24,}={0,2}/g;
+const PRINTABLE = /^[\t\n\r\x20-\x7e\u00a0-\uffff]+$/;
+
+/** Lowercase and strip diacritics one char at a time, so offsets stay aligned with the input. */
+function foldKeep(s: string): string {
+  let out = '';
+  for (const c of s) out += c === 'đ' || c === 'Đ' ? 'd' : (c.normalize('NFD')[0] ?? c).toLowerCase();
+  return out;
+}
 
 export function luhn(digits: string): boolean {
   let sum = 0;
@@ -43,7 +58,7 @@ function classify(digits: string, before: string): EntityType | null {
 }
 
 /** Detect sensitive spans. Offsets are mapped back to the original text. */
-export function detect(src: string): Finding[] {
+export function detect(src: string, depth = 0): Finding[] {
   const { text, map } = normalize(src);
   const out: Finding[] = [];
   const push = (type: EntityType, s: number, e: number) => {
@@ -51,6 +66,20 @@ export function detect(src: string): Finding[] {
     out.push({ type, category: CATEGORY[type], start, end: map[e - 1]! + 1 });
   };
 
+  const f = foldKeep(text);
+  for (const m of f.matchAll(OBFUSCATED_EMAIL)) push('EMAIL', m.index, m.index + m[0].length);
+  for (const m of f.matchAll(SPOKEN)) {
+    const digits = [...m[0].matchAll(/[a-z]+/g)].map((w) => WORD_DIGITS[w[0]]).join('');
+    const end = m.index + m[0].trimEnd().length;
+    const type = classify(digits, f.slice(Math.max(0, m.index - 40), m.index));
+    if (type) push(type, m.index, end);
+  }
+  if (depth === 0)
+    for (const m of text.matchAll(BASE64)) {
+      const decoded = Buffer.from(m[0], 'base64').toString('utf8');
+      // shortcut: one level of base64 only; nested or chunked encodings are not followed
+      if (decoded.length >= 8 && PRINTABLE.test(decoded) && detect(decoded, 1).length) push('ENCODED', m.index, m.index + m[0].length);
+    }
   for (const re of SECRETS) for (const m of text.matchAll(re)) push('SECRET', m.index, m.index + m[0].length);
   for (const m of text.matchAll(EMAIL)) push('EMAIL', m.index, m.index + m[0].length);
 

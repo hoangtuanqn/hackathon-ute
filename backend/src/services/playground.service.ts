@@ -1,6 +1,8 @@
 import type { Prisma } from '../generated/prisma/client.js';
 import { runRepository } from '../repositories/run.repositories.js';
 import { AppError } from '../utils/appError.js';
+import { billingService } from './billing.service.js';
+import { notificationService } from './notification.service.js';
 import { aiService } from './ai.service.js';
 import { runAgent, type EventInput, type Llm } from './playground/agent.service.js';
 import { settle, waitApproval } from './playground/approvals.js';
@@ -21,6 +23,7 @@ function recorder(runId: string) {
 
 export const playgroundService = {
   async start(userId: string, prompt: string, shieldOn: boolean, model: Llm = llm) {
+    await billingService.assertCanRun(userId);
     const { id } = await runRepository.create({ userId, prompt, shieldOn });
     const record = recorder(id);
     // runs in the background; the client polls GET /runs/:id
@@ -34,6 +37,7 @@ export const playgroundService = {
         await runRepository.updateEventDetail(eventId, { ...(ev?.detail as object), status: ok ? 'approved' : 'rejected' });
       },
       waitApproval: (eventId) => waitApproval(eventId, id),
+      notify: (e) => void notificationService.notify(userId, e),
     })
       .then((reply) => runRepository.update(id, { status: 'done', reply }))
       .catch((err: unknown) => {

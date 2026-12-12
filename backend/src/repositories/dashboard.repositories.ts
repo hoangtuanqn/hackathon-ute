@@ -11,13 +11,15 @@ export const dashboardRepository = {
   canaryCount: (userId: string) => prisma.auditEvent.count({ where: { ...mine(userId), type: 'canary' } }),
   // shortcut: aggregates the latest 1000 pii events in memory; switch to a counter table if volume grows
   piiDetails: (userId: string) => prisma.auditEvent.findMany({ where: { ...mine(userId), type: 'pii' }, orderBy: { createdAt: 'desc' }, take: 1000, select: { detail: true } }),
-  events: (userId: string, skip: number, take: number) =>
-    prisma.$transaction([
+  events: (userId: string, skip: number, take: number, decision?: string) => {
+    const where = { ...mine(userId), type: { in: SHOWN }, ...(decision ? { decision } : {}) };
+    return prisma.$transaction([
       prisma.auditEvent.findMany({
-        where: { ...mine(userId), type: { in: SHOWN } },
+        where,
         orderBy: { createdAt: 'desc' }, skip, take,
         select: { id: true, runId: true, type: true, tool: true, risk: true, decision: true, ruleId: true, detail: true, createdAt: true },
       }),
-      prisma.auditEvent.count({ where: { ...mine(userId), type: { in: SHOWN } } }),
-    ]),
+      prisma.auditEvent.count({ where }),
+    ]);
+  },
 };

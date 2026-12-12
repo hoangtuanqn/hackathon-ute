@@ -1,39 +1,46 @@
-import { NavLink, Outlet } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, Outlet } from 'react-router';
+import Icon from '@/components/ui/Icon';
 import Logo from '@/components/Logo';
-import Button from '@/components/ui/Button';
-import { logout } from '@/features/auth/authSlice';
-import { useAppDispatch, useAppSelector } from '@/hooks/useRedux';
-import { cn } from '@/lib/utils';
-
-const LINKS = [
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/playground', label: 'Playground' },
-];
+import { fetchAccount } from '@/features/account/accountSlice';
+import { useAppDispatch } from '@/hooks/useRedux';
+import Sidebar from './Sidebar';
 
 export default function AppLayout() {
   const dispatch = useAppDispatch();
-  const user = useAppSelector((s) => s.auth.user);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => void dispatch(fetchAccount()), [dispatch]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [open]);
+
   return (
-    <div className="min-h-screen bg-cream">
-      <header className="border-b border-line bg-paper">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <div className="flex items-center gap-8">
-            <Logo />
-            <nav className="flex gap-6 text-sm font-medium" aria-label="App">
-              {LINKS.map((l) => (
-                <NavLink key={l.to} to={l.to} className={({ isActive }) => cn('py-1 text-sub transition hover:text-ink', isActive && 'text-ink underline decoration-blue decoration-2 underline-offset-8')}>
-                  {l.label}
-                </NavLink>
-              ))}
-            </nav>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="hidden text-sm text-sub sm:block">{user?.name}</span>
-            <Button size="md" variant="outline" onClick={() => void dispatch(logout())}>Sign out</Button>
-          </div>
-        </div>
+    <div className="min-h-screen bg-cream lg:pl-64">
+      {/* desktop: fixed sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-line bg-paper lg:block">
+        <Sidebar />
+      </aside>
+
+      {/* mobile: top bar + drawer */}
+      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur lg:hidden">
+        <Link to="/dashboard" aria-label="BitHawk dashboard"><Logo className="h-8" /></Link>
+        <button type="button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="rounded-lg p-2 text-ink hover:bg-ink/5"><Icon name="menu" /></button>
       </header>
-      <main className="mx-auto max-w-6xl px-6 py-8"><Outlet /></main>
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-paper shadow-xl">
+            <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute top-3 right-3 rounded-lg p-2 text-sub hover:bg-ink/5"><Icon name="close" /></button>
+            <Sidebar onNavigate={() => setOpen(false)} />
+          </aside>
+        </div>
+      )}
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8"><Outlet /></main>
     </div>
   );
 }

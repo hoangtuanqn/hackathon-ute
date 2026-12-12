@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { detect, type Finding } from './detect.js';
-import { decide, loadPolicy, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
+import { inspectHtml } from './html.js';
+import { decide, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
 import { Provenance, type ParamOrigin } from './provenance.js';
 import { Vault } from './vault.js';
 
@@ -90,6 +91,9 @@ export class Shield {
     return { text: mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw)), findings };
   }
 
+  /** Hidden text and zero-width characters in HTML content (for highlighting in a UI). */
+  inspectHtml = inspectHtml;
+
   /** Replace sensitive values with [TYPE] placeholders. Use before writing text to logs. */
   redact(text: string): string {
     return mask(text, detect(text), (f) => `[${f.type}]`);
@@ -118,8 +122,10 @@ export class Shield {
 
   /** Decide on one tool call without running it. */
   evaluate(tool: string, args: unknown, { sessionId }: Ctx): ToolDecision {
-    const risk = this.policy.tools[tool] ?? 'high';
-    const params = this.prov.params(sessionId, args);
+    const risk = riskOf(this.policy, tool);
+    const only = paramsOf(this.policy, tool);
+    const checked = only && args && typeof args === 'object' ? Object.fromEntries(Object.entries(args).filter(([k]) => only.includes(k))) : args;
+    const params = this.prov.params(sessionId, checked);
     const worst = worstOrigin(params.map((p) => p.origin));
     const { action, ruleId } = decide(this.policy, tool, risk, worst);
     const bad = params.find((p) => p.origin === worst && worst !== 'user');
@@ -138,13 +144,13 @@ export class Shield {
     for (const [name, fn] of Object.entries(tools)) {
       wrapped[name] = async (args: unknown) => {
         // restore the user's own tokens first so provenance is compared on real values
-        const real = JSON.parse(this.vault.restore(sessionId, JSON.stringify(args ?? null))) as unknown;
+        const real = this.vault.restoreDeep(sessionId, args ?? null);
         let d: ToolDecision;
         try {
           d = this.evaluate(name, real, { sessionId });
         } catch (err) {
           // fail-safe: an internal error never lets a non-low-risk action through
-          if ((this.policy.tools[name] ?? 'high') !== 'low') throw new ShieldBlockedError(`Chặn: lỗi nội bộ khi kiểm tra "${name}" (${String(err)}).`);
+          if (riskOf(this.policy, name) !== 'low') throw new ShieldBlockedError(`Chặn: lỗi nội bộ khi kiểm tra "${name}" (${String(err)}).`);
           return (fn as (a: unknown) => unknown)(real);
         }
         let approved: boolean | undefined;

@@ -1,6 +1,9 @@
 import { dashboardRepository as repo } from '../repositories/dashboard.repositories.js';
+import { evalSummary } from './evalReport.service.js';
 
 export const dashboardService = {
+  evalReport: evalSummary,
+
   async summary(userId: string) {
     const [runs, byDecision, unprotected, canary, pii] = await Promise.all([
       repo.runCount(userId), repo.toolCallsByDecision(userId), repo.unprotectedCalls(userId), repo.canaryCount(userId), repo.piiDetails(userId),
@@ -13,8 +16,8 @@ export const dashboardService = {
     return { runs, toolCalls, unprotectedCalls: unprotected, canaryCaught: canary, piiMasked };
   },
 
-  async events(userId: string, page: number, limit: number) {
-    const [items, total] = await repo.events(userId, (page - 1) * limit, limit);
+  async events(userId: string, page: number, limit: number, decision?: string) {
+    const [items, total] = await repo.events(userId, (page - 1) * limit, limit, decision);
     return { items, page, total };
   },
 };

@@ -6,6 +6,8 @@ export const env = {
   DATABASE_URL: process.env.DATABASE_URL ?? 'mysql://root:hackathon@localhost:3306/hackathon',
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? '',
   JWT_SECRET: process.env.JWT_SECRET ?? '',
+  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN ?? '',
+  TELEGRAM_BOT_USERNAME: (process.env.TELEGRAM_BOT_USERNAME ?? '').replace(/^@/, ''),
   IS_PROD: process.env.NODE_ENV === 'production',
 };
 
