@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { evalRequest, eventsRequest, summaryRequest } from '@/api-requests/dashboard.requests';
+import TraceReplayModal from '@/components/TraceReplayModal';
 import Button from '@/components/ui/Button';
 import PageHeader from '@/components/ui/PageHeader';
 import { useAppSelector } from '@/hooks/useRedux';
@@ -67,6 +68,7 @@ export default function Dashboard() {
   const [report, setReport] = useState<EvalReport | null>(null);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [replayRunId, setReplayRunId] = useState<string | null>(null);
 
   const retry = useCallback(() => {
     setError('');
@@ -159,6 +161,13 @@ export default function Dashboard() {
                         </span>
                         <span className="order-last w-full pl-5 text-ink sm:order-none sm:min-w-0 sm:flex-1 sm:truncate sm:pl-0">{describeEvent(e)}</span>
                         <time dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString('vi-VN')} className="ml-auto shrink-0 text-[13px] tabular-nums text-sub sm:ml-0">{timeAgo(e.createdAt)}</time>
+                        <button
+                          type="button"
+                          onClick={() => setReplayRunId(e.runId)}
+                          className="shrink-0 rounded-md border border-line px-2 py-0.5 text-xs font-medium text-blue transition-colors hover:border-blue hover:bg-blue/5"
+                        >
+                          Phát lại
+                        </button>
                       </li>
                     );
                   })}
@@ -211,6 +220,7 @@ export default function Dashboard() {
           </aside>
         </div>
       )}
+      {replayRunId && <TraceReplayModal runId={replayRunId} onClose={() => setReplayRunId(null)} />}
     </>
   );
 }
