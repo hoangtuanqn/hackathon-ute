@@ -1,0 +1,29 @@
+import Reveal from '@/components/ui/Reveal';
+import SectionHeading from '@/components/ui/SectionHeading';
+import { cn } from '@/lib/utils';
+
+const steps = [
+  { title: 'Route traffic through BitHawk', text: 'Point your API or LLM base URL at the gateway. No SDK required.' },
+  { title: 'Observe in monitor mode', text: 'See what BitHawk would block without affecting anyone, and measure false positives.' },
+  { title: 'Switch to enforce', text: 'Block, ask a human and keep an audit log with clear reasons.' },
+];
+
+export default function Rollout() {
+  return (
+    <section className="mx-auto max-w-6xl px-6 py-24">
+      <SectionHeading label="§ 07 — Rollout" title="Deploy without touching application code" />
+      <ol className="mt-12 grid gap-5 md:grid-cols-3">
+        {steps.map((s, i) => {
+          const last = i === steps.length - 1;
+          return (
+            <Reveal as="li" key={s.title} delay={i} className={cn('rounded-2xl p-8 transition-all duration-300 hover:-translate-y-1', last ? 'bg-ink text-cream' : 'border border-line bg-paper hover:border-blue/40 hover:shadow-[0_18px_40px_-22px_rgba(21,23,30,.3)]')}>
+              <span className={cn('font-serif text-5xl italic', last ? 'text-sky' : 'text-blue/40')}>{i + 1}</span>
+              <h3 className="mt-4 font-serif text-2xl font-medium">{s.title}</h3>
+              <p className={cn('mt-2', last ? 'text-white/65' : 'text-sub')}>{s.text}</p>
+            </Reveal>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

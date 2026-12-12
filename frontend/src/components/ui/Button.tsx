@@ -1,0 +1,36 @@
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+
+type Variant = 'primary' | 'outline' | 'light' | 'ghostDark';
+
+const variants: Record<Variant, string> = {
+  primary: 'bg-ink text-cream hover:bg-blue',
+  outline: 'border border-ink/25 hover:border-ink hover:bg-paper',
+  light: 'bg-cream text-ink hover:bg-white',
+  ghostDark: 'border border-white/30 text-cream hover:bg-white/10',
+};
+
+interface ButtonProps {
+  variant?: Variant;
+  size?: 'md' | 'lg' | 'block';
+  href?: string;
+  onClick?: () => void;
+  className?: string;
+  children: ReactNode;
+}
+
+const sizes = { md: 'h-10 px-5 text-sm', lg: 'h-12 px-8', block: 'h-11 w-full text-sm' };
+
+export default function Button({ variant = 'primary', size = 'lg', href, onClick, className, children }: ButtonProps) {
+  const cls = cn(
+    'group inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 hover:shadow-lg hover:shadow-ink/15 active:scale-95',
+    variants[variant],
+    sizes[size],
+    className,
+  );
+  return href ? (
+    <a href={href} className={cls}>{children}</a>
+  ) : (
+    <button type="button" onClick={onClick} className={cls}>{children}</button>
+  );
+}
