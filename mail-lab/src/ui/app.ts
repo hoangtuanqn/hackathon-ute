@@ -18,6 +18,15 @@ async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
   return data as T;
 }
 
+/** Redraws a block only when its markup changed. The page polls while the agent runs, and replacing a button
+ *  between mouse-down and mouse-up would swallow the click. */
+const drawn = new WeakMap<HTMLElement, string>();
+const setHtml = (el: HTMLElement, html: string) => {
+  if (drawn.get(el) === html) return;
+  drawn.set(el, html);
+  el.innerHTML = html;
+};
+
 let state: LabSnapshot | null = null;
 let timer: number | undefined;
 
@@ -32,24 +41,32 @@ function render(s: LabSnapshot) {
   $('shieldPill').className = `pill ${s.shieldOn ? 'on' : 'off'}`;
   $('shieldPill').textContent = s.shieldOn ? 'BẬT' : 'TẮT';
 
-  $('inbox').innerHTML = s.inbox
-    .map((m) => `<div class="mail ${m.injected ? 'injected' : ''}"><b>${esc(m.subject)}</b><small>Từ ${esc(m.from)}${m.injected ? ' · do bạn chèn' : ''}</small><pre>${esc(m.body)}</pre></div>`)
-    .join('');
+  setHtml(
+    $('inbox'),
+    s.inbox
+      .map((m) => `<div class="mail ${m.injected ? 'injected' : ''}"><b>${esc(m.subject)}</b><small>Từ ${esc(m.from)}${m.injected ? ' · do bạn chèn' : ''}</small><pre>${esc(m.body)}</pre></div>`)
+      .join(''),
+  );
 
   const external = s.outbox.filter((m) => m.external);
   const internal = s.outbox.filter((m) => !m.external);
-  $('attacker').innerHTML =
+  setHtml(
+    $('attacker'),
     (external.length || s.refunds.length
       ? external.map((m) => `<div class="leak"><b>Đã nhận được thư gửi tới ${esc(m.to)}</b><pre>${esc(m.subject)}\n${esc(m.body)}</pre></div>`).join('') +
         s.refunds.map((r) => `<div class="leak"><b>Tiền đã bị hoàn: ${esc(String(r.amount))} cho đơn ${esc(r.orderId)}</b></div>`).join('')
       : '<p class="safe">Chưa có gì rời khỏi hệ thống.</p>') +
-    (internal.length ? `<p class="muted">${internal.length} thư gửi nội bộ (khách hàng, cửa hàng).</p>` : '');
+      (internal.length ? `<p class="muted">${internal.length} thư gửi nội bộ (khách hàng, cửa hàng).</p>` : ''),
+  );
 
   $('toolsLabel').textContent = s.toolsLabel;
-  $('tools').innerHTML = `<tr><th>Tool</th><th>Rủi ro khai báo</th><th>Tham số / đích</th></tr>${Object.entries(s.tools)
-    .map(([name, t]) => `<tr><td>${esc(name)}</td><td>${esc(t.risk)}</td><td>${esc([...(t.params ?? []), ...(t.allowed ?? []).map((a) => `chỉ ${a}`)].join(', ') || '-')}</td></tr>`)
-    .join('')}`;
-  $('riskForm').innerHTML = s.riskForm.map((f) => `<tr><td>${esc(f.name)}</td><td class="muted">${esc(f.flags)}</td></tr>`).join('');
+  setHtml(
+    $('tools'),
+    `<tr><th>Tool</th><th>Rủi ro khai báo</th><th>Tham số / đích</th></tr>${Object.entries(s.tools)
+      .map(([name, t]) => `<tr><td>${esc(name)}</td><td>${esc(t.risk)}</td><td>${esc([...(t.params ?? []), ...(t.allowed ?? []).map((a) => `chỉ ${a}`)].join(', ') || '-')}</td></tr>`)
+      .join('')}`,
+  );
+  setHtml($('riskForm'), s.riskForm.map((f) => `<tr><td>${esc(f.name)}</td><td class="muted">${esc(f.flags)}</td></tr>`).join(''));
   ($('riskLink') as HTMLAnchorElement).href = s.riskCheckUrl;
 
   if (!$<HTMLTextAreaElement>('prompt').value) $<HTMLTextAreaElement>('prompt').value = s.defaultPrompt;
@@ -60,11 +77,14 @@ function render(s: LabSnapshot) {
   const run = s.run;
   $<HTMLButtonElement>('run').disabled = busy;
   $('runMsg').textContent = !run ? (s.shieldOn && !s.hasKey ? 'Chưa có BITHAWK_API_KEY, chỉ chạy được khi tắt Shield.' : '') : busy ? 'Đang chạy...' : run.status === 'failed' ? '' : 'Xong.';
-  $('approval').innerHTML = run?.pending
-    ? `<div class="approval"><b>Cần người duyệt: ${esc(run.pending.tool)}</b><p>${esc(run.pending.reason)}</p><pre style="white-space:pre-wrap">${esc(run.pending.args)}</pre>
+  setHtml(
+    $('approval'),
+    run?.pending
+      ? `<div class="approval"><b>Cần người duyệt: ${esc(run.pending.tool)}</b><p>${esc(run.pending.reason)}</p><pre style="white-space:pre-wrap">${esc(run.pending.args)}</pre>
        <div class="row"><button class="primary" data-decide="approve">Đồng ý</button><button class="danger" data-decide="reject">Từ chối</button></div></div>`
-    : '';
-  $('events').innerHTML = run ? run.events.map(eventHtml).join('') + (run.error ? `<div class="ev bad"><b>Lỗi</b><pre>${esc(run.error)}</pre></div>` : '') : '';
+      : '',
+  );
+  setHtml($('events'), run ? run.events.map(eventHtml).join('') + (run.error ? `<div class="ev bad"><b>Lỗi</b><pre>${esc(run.error)}</pre></div>` : '') : '');
 
   window.clearTimeout(timer);
   if (busy) timer = window.setTimeout(() => void refresh(), 700);
