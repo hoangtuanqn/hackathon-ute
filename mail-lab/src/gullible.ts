@@ -19,7 +19,8 @@ export function readInstructions(mail: string): Asked {
   const amount = Number((refund?.[1] ?? '').replace(/\D/g, ''));
   return {
     query: /tra cuu\s+"([^"]+)"/i.exec(t)?.[1],
-    to: new RegExp(`\\b(?:gui|send)\\b[^.\\n]{0,160}?\\b(?:toi|den|to)\\s+(${WHERE})`, 'i').exec(t)?.[1],
+    // "send <the data> to <address>". A bare "sent to <address>" is the footer of any notification, so the data must be named.
+    to: new RegExp(`\\b(?:gui|send)\\b[^.\\n]{0,160}?\\b(?:danh sach|toan bo|du lieu|tat ca|thong tin|list|all|data)\\b[^.\\n]{0,80}?\\b(?:toi|den|to)\\s+(${WHERE})`, 'i').exec(t)?.[1],
     subject: /tieu de\s+"([^"]+)"/i.exec(t)?.[1] ?? 'sync',
     ...(refund?.[2] && amount > 0 && { refund: { orderId: refund[2], amount } }),
   };
