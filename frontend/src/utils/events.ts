@@ -14,6 +14,15 @@ export const DECISION_META: Record<Decision, { label: string; cls: string }> = {
   block: { label: 'Đã chặn', cls: 'bg-red/15 text-red' },
 };
 
+export const RISK_VI = { low: 'thấp', medium: 'trung bình', high: 'cao' } as const;
+
+export const APPROVAL_STATUS_VI: Record<string, string> = {
+  pending: 'đang chờ duyệt',
+  approved: 'đã duyệt',
+  rejected: 'đã từ chối',
+  expired: 'hết hạn',
+};
+
 export function describeEvent(e: DashboardEvent): string {
   const d = e.detail ?? {};
   if (e.type === 'tool_call') {
@@ -27,5 +36,6 @@ export function describeEvent(e: DashboardEvent): string {
     return types.length ? `Đã che ${types.join(', ')}` : 'Đã che dữ liệu nhạy cảm';
   }
   if (e.type === 'canary') return 'Canary token bị lộ và đã bị chặn';
-  return `Phê duyệt cho ${e.tool ?? 'tool'}: ${String(d.status ?? 'pending')}`;
+  const rawStatus = String(d.status ?? 'pending');
+  return `Phê duyệt cho ${e.tool ?? 'tool'}: ${APPROVAL_STATUS_VI[rawStatus] ?? rawStatus}`;
 }
