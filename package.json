@@ -2,9 +2,11 @@
   "name": "hackathon",
   "private": true,
   "scripts": {
-    "setup": "node scripts/check-prereqs.mjs && node scripts/init-env.mjs && npm i && npm i --prefix frontend && npm i --prefix packages/shield && npm run build:shield && npm i --prefix backend && python -m venv ai/.venv && node scripts/py.mjs -m pip install -r ai/requirements.txt && npm run db:up && npm run db:push",
+    "setup": "node scripts/check-prereqs.mjs && node scripts/init-env.mjs && npm i && npm i --prefix frontend && npm i --prefix packages/shield && npm run build:shield && npm i --prefix backend && npm i --prefix mail-lab && python -m venv ai/.venv && node scripts/py.mjs -m pip install -r ai/requirements.txt && npm run db:up && npm run db:push",
     "dev": "npm run build:shield && npm run db:up && concurrently -k -n fe,be,ai -c cyan,green,magenta \"npm:dev:fe\" \"npm:dev:be\" \"npm:dev:ai\"",
+    "dev:demo": "npm run build:shield && npm run db:up && concurrently -k -n fe,be,ai,mail -c cyan,green,magenta,yellow \"npm:dev:fe\" \"npm:dev:be\" \"npm:dev:ai\" \"npm:dev:mail\"",
     "dev:fe": "npm run dev --prefix frontend",
+    "dev:mail": "npm run dev --prefix mail-lab",
     "dev:be": "npm run dev --prefix backend",
     "dev:ai": "node scripts/py.mjs -m uvicorn app.main:app --reload --port 8000 --app-dir ai",
     "model:pii": "node scripts/py.mjs -c \"import sys; sys.path.insert(0, 'ai'); from app.ner import load_seal; load_seal(); print('seal-pii is ready')\"",

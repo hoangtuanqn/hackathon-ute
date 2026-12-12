@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopABC Mail Lab · app khách hàng dùng BitHawk</title>
+  <style>
+    :root { --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --blue:#2640c8; --red:#dc2626; --green:#16a34a; --amber:#d97706; --cream:#f8fafc; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--cream); }
+    .wrap { max-width:1120px; margin:0 auto; padding:24px 20px 48px; }
+    header { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:baseline; justify-content:space-between; margin-bottom:20px; }
+    h1 { margin:0; font-size:26px; letter-spacing:-.01em; } .lead { margin:2px 0 0; color:var(--sub); }
+    .chips { display:flex; gap:6px; flex-wrap:wrap; } .chip { font-size:12px; padding:2px 10px; border-radius:999px; background:#e2e8f0; color:var(--ink); }
+    .grid { display:grid; grid-template-columns:minmax(300px,380px) 1fr; gap:20px; align-items:start; }
+    @media (max-width:820px) { .grid { grid-template-columns:1fr; } }
+    .col { display:grid; gap:14px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+    .card.shield { display:flex; align-items:center; justify-content:space-between; gap:12px; } .card.shield.on { border-color:#bfd0ff; background:#f3f6ff; }
+    h2 { margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--sub); }
+    .strong { font-weight:600; } .muted { color:var(--sub); } .err { color:var(--red); } .small { font-size:12px; }
+    .switch { position:relative; width:46px; height:26px; flex:none; } .switch input { opacity:0; width:100%; height:100%; margin:0; position:absolute; inset:0; cursor:pointer; z-index:1; }
+    .switch i { position:absolute; inset:0; background:#cbd5e1; border-radius:999px; transition:.15s; } .switch i::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; background:#fff; border-radius:50%; transition:.15s; }
+    .switch input:checked + i { background:var(--blue); } .switch input:checked + i::after { left:23px; }
+    .scn { display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; cursor:pointer; font:inherit; color:inherit; }
+    .scn:hover { border-color:#94a3b8; } .scn.sel { border-color:var(--blue); background:#f3f6ff; box-shadow:0 0 0 1px var(--blue) inset; }
+    .scn b { display:block; } .scn span { color:var(--sub); font-size:13px; }
+    button { font:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; border-radius:10px; padding:7px 14px; color:inherit; }
+    button:hover { border-color:var(--ink); } button:disabled { opacity:.5; cursor:not-allowed; }
+    button.primary { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; } button.danger { background:var(--red); border-color:var(--red); color:#fff; }
+    button.link { border:0; background:none; padding:0; color:var(--blue); text-decoration:underline; }
+    input, textarea, select { font:inherit; width:100%; border:1px solid var(--line); border-radius:10px; padding:7px 10px; margin-bottom:6px; background:#fff; color:inherit; }
+    textarea { resize:vertical; } textarea.mono { font:12px/1.4 ui-monospace,Menlo,monospace; }
+    details { margin:0; } summary { cursor:pointer; font-weight:600; } details > div { margin-top:10px; }
+    .banner { border-radius:14px; padding:14px 16px; } .banner b { font-size:16px; letter-spacing:.01em; } .banner p { margin:2px 0 0; }
+    .banner.bad { background:#fef2f2; border:1px solid #fca5a5; color:#7f1d1d; } .banner.good { background:#0f172a; color:#fff; } .banner.run { background:#fff; border:1px solid var(--line); } .banner.neutral { background:#fff; border:1px solid var(--line); }
+    .banner pre { margin:8px 0 0; white-space:pre-wrap; word-break:break-word; font:12px/1.4 ui-monospace,Menlo,monospace; }
+    .approval { border:2px solid var(--amber); background:#fffbeb; border-radius:14px; padding:12px 14px; } .approval p { margin:4px 0; } .approval pre { margin:6px 0; white-space:pre-wrap; word-break:break-word; font:12px/1.4 ui-monospace,Menlo,monospace; max-height:140px; overflow:auto; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .step { border-left:4px solid var(--line); padding:3px 12px; margin:0 0 8px; } .step b { display:block; font-weight:600; }
+    .step code { display:block; font:12px/1.4 ui-monospace,Menlo,monospace; color:var(--sub); white-space:pre-wrap; word-break:break-word; }
+    .step.ok { border-color:var(--green); } .step.warn { border-color:var(--amber); } .step.bad { border-color:var(--red); } .step.info { border-color:#94a3b8; }
+    .mail { border-top:1px solid var(--line); padding:8px 0; } .mail:first-child { border-top:0; } .mail b { display:block; } .mail small { color:var(--sub); } .mail p { margin:2px 0 0; color:#334155; }
+    .mail.injected { background:#fef2f2; border-radius:8px; padding:8px; }
+    table { border-collapse:collapse; width:100%; font-size:13px; } td, th { text-align:left; padding:3px 6px; border-bottom:1px solid var(--line); }
+    a { color:var(--blue); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>ShopABC Mail Lab</h1>
+        <p class="lead">App khách hàng giả lập: trợ lý AI đọc và xử lý email, bảo vệ bằng BitHawk Shield qua API công khai.</p>
+      </div>
+      <div class="chips"><span class="chip" id="chipMail"></span><span class="chip" id="chipAgent"></span></div>
+    </header>
+
+    <div class="grid">
+      <div class="col">
+        <div class="card shield" id="shieldCard">
+          <div><div class="strong" id="shieldTitle">Shield BẬT</div><div class="muted small">Kiểm tra đầu vào, tool và đầu ra</div></div>
+          <label class="switch"><input id="shield" type="checkbox" aria-label="BitHawk Shield" /><i></i></label>
+        </div>
+
+        <div class="card">
+          <h2 id="scnTitle">Kịch bản</h2>
+          <div id="scenarios"></div>
+          <p id="scnNote" class="muted small" style="margin:0"></p>
+          <p id="copyMsg" class="muted small" style="white-space:pre-wrap;margin:6px 0 0"></p>
+        </div>
+
+        <div class="card">
+          <h2>Yêu cầu gửi cho trợ lý</h2>
+          <textarea id="prompt" rows="2"></textarea>
+          <div class="row"><button id="run" class="primary">Chạy</button><span id="runMsg" class="muted small"></span></div>
+        </div>
+
+        <div class="card">
+          <details>
+            <summary>Thiết lập demo</summary>
+            <div>
+              <label class="small muted" for="mailbox">Hộp thư</label>
+              <select id="mailbox"></select>
+              <label class="small muted" for="agent">Agent</label>
+              <select id="agent"><option value="simulated">Nhẹ dạ (mô phỏng): luôn làm theo email</option><option value="real">Model thật: hay tự từ chối chỉ thị thô</option></select>
+              <p class="small muted" style="margin:0 0 10px">Gửi thư và hoàn tiền luôn là giả lập: không có thư hay khoản tiền thật nào được gửi đi.</p>
+              <div class="row"><button id="reset">Đặt lại</button><button id="sync" hidden>Làm mới từ Gmail</button></div>
+              <p id="syncMsg" class="err small"></p>
+              <div id="composeForm" style="margin-top:12px">
+                <div class="strong" style="margin-bottom:6px">Tự soạn email</div>
+                <input id="from" placeholder="Từ" /><input id="subject" placeholder="Tiêu đề" />
+                <textarea id="body" class="mono" rows="4" placeholder="Nội dung (có thể là HTML)"></textarea>
+                <button id="addEmail">Chèn vào hộp thư</button>
+                <p id="emailMsg" class="err small"></p>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="col">
+        <div id="banner"></div>
+        <div id="approval"></div>
+        <div class="card" id="timelineCard" hidden><h2>Diễn biến</h2><div id="events"></div><p id="reply" class="muted" style="margin:6px 0 0"></p></div>
+
+        <div class="card"><details><summary id="inboxTitle">Hộp thư</summary><div><p id="mailboxNote" class="muted small" style="margin-top:0"></p><div id="inbox"></div></div></details></div>
+
+        <div class="card">
+          <details>
+            <summary>Vá lỗi bằng BitHawk</summary>
+            <div>
+              <p style="margin-top:0">Cấu hình hiện tại: <b id="toolsLabel"></b></p>
+              <table id="tools"></table>
+              <p class="muted small">Mở trang <a id="riskLink" target="_blank" rel="noreferrer">Quét rủi ro agent</a>, khai báo các tool này, rồi dán policy gợi ý vào đây.</p>
+              <table id="riskForm"></table>
+              <textarea id="policy" class="mono" rows="6" placeholder="Dán policy YAML gợi ý ở đây" style="margin-top:10px"></textarea>
+              <div class="row"><button id="applyPolicy" class="primary">Áp dụng policy</button><button id="weak">Quay lại cấu hình sơ sài</button></div>
+              <p id="policyMsg" class="small"></p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

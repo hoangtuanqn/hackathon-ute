@@ -18,6 +18,7 @@ npm run dev     # starts Docker services + frontend :5173, backend :4000, AI :80
 - API base path: `/api/v1` (e.g. `POST /api/v1/chat`, `GET /api/v1/health`).
 - Public API for customers (`x-api-key`, Team plan): `/api/v1/shield/*`; reference in `docs/api-reference.vi.md`.
 - Stop DB: `npm run db:down`.
+- Demo customer app for showing an email prompt-injection attack and its fix: `npm run dev:demo`, then http://localhost:4500 (needs a Team API key; see `docs/mail-lab.md`).
 
 ## Sensitive data detection
 

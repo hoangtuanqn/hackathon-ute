@@ -71,7 +71,13 @@ export function isValidCccd(digits: string, opts: { strictLivingYear?: boolean; 
 /** Lowercase and strip diacritics one char at a time, so offsets stay aligned with the input. */
 function foldKeep(s: string): string {
   let out = '';
-  for (const c of s) out += c === 'đ' || c === 'Đ' ? 'd' : (c.normalize('NFD')[0] ?? c).toLowerCase();
+  for (const c of s) {
+    if (c.length > 1) {
+      out += c; // an emoji or other character outside the BMP takes two UTF-16 units: keep both, or every offset after it drifts
+      continue;
+    }
+    out += c === 'đ' || c === 'Đ' ? 'd' : ((c.normalize('NFD')[0] ?? c).toLowerCase()[0] ?? c);
+  }
   return out;
 }
 
