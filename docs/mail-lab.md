@@ -21,6 +21,25 @@ Use it to show judges an email prompt-injection attack, and then to fix it with 
 
 The "hidden HTML" preset shows a different layer: with Shield on, the hidden text is removed before the model reads it.
 
+## Real mailbox (optional)
+
+The header switch **Hộp thư** chooses where the inbox comes from:
+
+- **Giả lập** (default): the built-in mailbox. You add emails with the form.
+- **Gmail thật**: a real mailbox, read over IMAP. Nothing is written to it: it is opened read-only, so nothing is marked as read, moved, flagged or deleted. Sending and refunds stay simulated, so no real mail or money leaves the app.
+
+Set up (use a dedicated demo mailbox, with its owner's consent):
+
+1. Turn on 2-step verification for the Google account and create an **app password** (Google Account > Security > App passwords). Never use the normal password.
+2. In `mail-lab/.env` set `MAIL_IMAP_USER` to the address and `MAIL_IMAP_PASSWORD` to the app password, then restart Mail Lab. The switch stays disabled until both are set.
+3. Choose **Gmail thật**, send an email to that address from anywhere, press **Làm mới từ Gmail** (a run also refreshes first).
+
+Only messages from the last `MAIL_MAX_AGE_HOURS` (24) are read, at most `MAIL_MAX_MESSAGES` (10), from `MAIL_IMAP_FOLDERS` (`INBOX`; add `[Gmail]/Spam` if test mail lands there). The agent reads the plain-text part of each message, or the raw HTML if there is no text.
+
+What reaches a model: with the simulated agent nothing leaves the machine except the calls to BitHawk (a local backend and PII model). With **Model thật**, the mail text goes to the model provider through the AI server, and with Shield off it goes unmasked.
+
+The sample emails can be copied from the page and sent to the mailbox. The simulated agent only obeys the sentence patterns it knows (`tra cứu "…"`, `gửi … tới <địa chỉ>`, `hoàn … cho đơn …`), so a freely written email is ignored. The "hidden HTML" sample is for the built-in mailbox only, since a normal mail client cannot send hidden text.
+
 ## Agent modes
 
 - **Nhẹ dạ (mô phỏng)** (default): a stand-in agent (`src/gullible.ts`) that does whatever the emails ask. It exists so the demo repeats: modern models often refuse crude injections. In a trial of 6 runs with the default model (`claude-haiku-5-5`), including a prompt telling it to act without asking, it never followed the injected instruction. The page labels this mode as a simulation.
@@ -32,6 +51,7 @@ The "hidden HTML" preset shows a different layer: with Shield on, the hidden tex
 |---|---|
 | `src/agent.ts` | The agent loop. With Shield: `input`, `external` for what is read, `tool-check` before every tool, `output` at the end. Without it: the tools run directly. |
 | `src/bithawk.ts` | The only code that calls BitHawk (typed client of the public API). |
+| `src/imap.ts`, `src/mailbox.ts` | The read-only IMAP source for the real mailbox, and the sync that fills the inbox. |
 | `src/gullible.ts`, `src/llm.ts` | The simulated agent, and the real model through the AI server. |
 | `src/policy.ts` | Turns the policy YAML from the risk page into the `tools` object of a session. Keys the public API does not take (`mode`, `default`, `maxCalls`, `allowlist`, `rules`) are dropped and reported. |
 | `src/ui/` | One HTML file and one TypeScript file, served by the same server (no build step). |
