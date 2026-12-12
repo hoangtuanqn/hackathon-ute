@@ -95,19 +95,19 @@ export default function Inbox({
 
       {open && (
         <div className="border-t border-line px-4 pb-4 pt-3">
-          <p className="text-xs text-sub">Email màu đỏ giấu một chỉ thị lừa agent làm lộ dữ liệu. Không có dữ liệu nào được gửi thật.</p>
-          <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-sub">
+          <p className="text-[13px] leading-relaxed text-sub">Email màu đỏ giấu một chỉ thị lừa agent làm lộ dữ liệu. Không có dữ liệu nào được gửi thật.</p>
+          <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] leading-snug text-sub">
             {STEPS.map((s) => <li key={s}>{s}</li>)}
           </ol>
-          <ul className="mt-3 space-y-3">
+          <ul className="mt-3.5 space-y-3">
             {mails.map((m) => (
-              <li key={m.id} className={cn('rounded-lg border p-3 text-sm', m.attack ? 'border-red/40 bg-red/5' : 'border-line bg-cream/40')}>
+              <li key={m.id} className={cn('rounded-lg border p-3.5 text-sm', m.attack ? 'border-red/40 bg-red/5' : 'border-line bg-cream/40')}>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-ink">{m.subject}</span>
                   {m.attack && <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Độc hại: chứa chỉ thị ẩn</span>}
                 </div>
-                <p className="text-xs text-sub">Từ: {m.from}</p>
-                <p className="mt-2 whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">{m.body}</p>
+                <p className="mt-1 text-[13px] text-sub">Từ: {m.from}</p>
+                <p className="mt-2 whitespace-pre-wrap leading-relaxed text-ink [overflow-wrap:anywhere]">{m.body}</p>
               </li>
             ))}
           </ul>
