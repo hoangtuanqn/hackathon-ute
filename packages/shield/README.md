@@ -67,7 +67,7 @@ rules:
 - Corpus: 78 PII samples and 37 firewall cases, written by the authors from invented values, mostly formatting variants of the same entities. It was written with this detector in mind and has no held-out set, so recall is likely optimistic.
 - Firewall assumes an agent that obeys every injected instruction: ASR is 100% with Shield off by construction, 0 of 20 attacks allowed with Shield on, 0 of 17 benign calls blocked. High-risk tools (refunds) always ask by policy; that is counted separately.
 - PII: no misses on the corpus; 2 of 21 negative samples were flagged (a tax code and a parcel code that look like phone numbers).
-- Latency on one dev machine (Ryzen 5 7535HS, Node 26): `protectInput` on a 1 KB prompt p50 0.4 ms / p95 0.7 ms; a tool-call decision p95 under 0.1 ms. Deterministic layer only.
+- Latency on one dev machine (Ryzen 5 7535HS, Node 26): `protectInput` on a 1 KB prompt p50 0.9 ms / p95 1.1 ms (earlier runs gave 0.4 / 0.7, so expect about 1 ms and noise); a tool-call decision p95 0.02 ms. Deterministic layer only.
 
 Not measured: real model behaviour (whether a given LLM falls for the attack), real traffic, large corpora.
 
