@@ -7,6 +7,7 @@
     "dev:fe": "npm run dev --prefix frontend",
     "dev:be": "npm run dev --prefix backend",
     "dev:ai": "node scripts/py.mjs -m uvicorn app.main:app --reload --port 8000 --app-dir ai",
+    "model:pii": "node scripts/py.mjs -c \"import sys; sys.path.insert(0, 'ai'); from app.ner import load_seal; load_seal(); print('seal-pii is ready')\"",
     "build:shield": "npm run build --prefix packages/shield",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
