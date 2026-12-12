@@ -49,7 +49,7 @@ export default function Policy() {
               {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
-          <pre className="overflow-x-auto p-6 font-mono text-sm leading-7 text-cream/85">
+          <pre className="min-h-[29.5rem] overflow-x-auto p-6 font-mono text-sm leading-7 text-cream/85">
             {current.code.split('\n').map((line, i) => <div key={i}><Line text={line} />{'\u200b'}</div>)}
           </pre>
         </Reveal>

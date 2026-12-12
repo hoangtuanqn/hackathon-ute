@@ -18,8 +18,8 @@ export default function Stats() {
           {[
             [<>&lt; 10ms</>, 'Target added latency per inspection'],
             [<>1 line</>, 'Change to your base URL to deploy'],
-            [<><CountUp end={6} /> layers</>, 'Of control in a single gateway'],
-            [<><CountUp end={100} />%</>, 'Of decisions come with a stated reason'],
+            [<><CountUp end={6} /> layers</>, 'Unified control in one gateway'],
+            [<><CountUp end={100} />%</>, 'Decisions logged with a clear reason'],
           ].map(([value, caption], i) => (
             <div key={i} className="lg:px-8 lg:first:pl-0 lg:last:pr-0">
               <p className="font-display text-4xl font-semibold tracking-[-0.02em] sm:text-5xl">{value}</p>

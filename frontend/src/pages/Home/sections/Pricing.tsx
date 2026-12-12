@@ -42,7 +42,15 @@ export default function Pricing() {
                     </li>
                   ))}
                 </ul>
-                <Button size="block" variant={p.highlight ? 'light' : 'outline'} href="#cta" className="mt-8">{p.cta}</Button>
+                <Button
+                  size="block"
+                  variant={p.highlight ? 'light' : 'outline'}
+                  to={price !== null ? '/login' : undefined}
+                  href={price === null ? '#cta' : undefined}
+                  className="mt-8"
+                >
+                  {p.cta}
+                </Button>
               </Reveal>
             );
           })}

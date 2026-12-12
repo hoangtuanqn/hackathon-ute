@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
 
 type Variant = 'primary' | 'outline' | 'light' | 'ghostDark';
@@ -14,6 +15,7 @@ interface ButtonProps {
   variant?: Variant;
   size?: 'md' | 'lg' | 'block';
   href?: string;
+  to?: string;
   onClick?: () => void;
   className?: string;
   children: ReactNode;
@@ -21,13 +23,16 @@ interface ButtonProps {
 
 const sizes = { md: 'h-10 px-5 text-[15px]', lg: 'h-12 px-8 text-base', block: 'h-11 w-full text-[15px]' };
 
-export default function Button({ variant = 'primary', size = 'lg', href, onClick, className, children }: ButtonProps) {
+export default function Button({ variant = 'primary', size = 'lg', href, to, onClick, className, children }: ButtonProps) {
   const cls = cn(
     'group inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-300 hover:shadow-lg hover:shadow-ink/15 active:scale-95',
     variants[variant],
     sizes[size],
     className,
   );
+  if (to) {
+    return <Link to={to} onClick={onClick} className={cls}>{children}</Link>;
+  }
   return href ? (
     <a href={href} onClick={onClick} className={cls}>{children}</a>
   ) : (

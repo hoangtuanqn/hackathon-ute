@@ -13,7 +13,13 @@ export default function Compare() {
     <section id="compare" className="mx-auto max-w-5xl px-6 py-24">
       <SectionHeading center label="§ 09 — Comparison" title="How it differs from a WAF or a standard gateway" />
       <Reveal className="mt-12 overflow-x-auto rounded-3xl border border-line bg-paper">
-        <table className="w-full min-w-160">
+        <table className="w-full min-w-160 table-fixed">
+          <colgroup>
+            <col className="w-[46%]" />
+            <col className="w-[18%]" />
+            <col className="w-[18%]" />
+            <col className="w-[18%]" />
+          </colgroup>
           <thead>
             <tr>
               <th className="px-6 py-5 text-left text-[15px] font-medium text-sub">Capability</th>

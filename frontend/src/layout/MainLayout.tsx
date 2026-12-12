@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Outlet } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import Logo from '@/components/Logo';
 import Button from '@/components/ui/Button';
 import { NAV_IDS, NAV_LINKS } from '@/constants/landing';
@@ -67,7 +67,10 @@ function Header() {
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
+          <Link to="/login" className="hidden rounded-full px-3.5 py-2 text-[15px] font-medium text-sub transition-colors hover:text-ink sm:inline-flex">
+            Sign in
+          </Link>
           <Button size="md" href="#demo" className="hidden sm:inline-flex">Try live demo</Button>
           <button
             type="button"
@@ -102,7 +105,8 @@ function Header() {
               </li>
             ))}
           </ul>
-          <div className="mt-4 pt-3 border-t border-line">
+          <div className="mt-4 flex flex-col gap-2 border-t border-line pt-3">
+            <Button size="block" variant="outline" to="/login" onClick={() => dispatch(setMobileNavOpen(false))}>Sign in</Button>
             <Button size="block" href="#demo" onClick={() => dispatch(setMobileNavOpen(false))}>Try live demo</Button>
           </div>
         </nav>

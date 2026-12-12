@@ -23,7 +23,7 @@ export default function Hero() {
           BitHawk inspects every request and every tool call before it executes. It blocks broken access, prompt injection and data exfiltration, and records a plain-language reason for each decision.
         </p>
         <div style={{ animationDelay: '.18s' }} className="animate-rise mt-9 flex flex-wrap justify-center gap-3">
-          <Button href="#cta">
+          <Button to="/login">
             Start for free
             <svg className="h-4 w-4 transition group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </Button>
