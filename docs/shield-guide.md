@@ -23,7 +23,7 @@ The package is not published yet. It lives in the monorepo at `packages/shield`.
 cd packages/shield
 npm install
 npm run build      # writes dist/
-npm test           # 20 tests
+npm test           # 30 tests
 npm run eval       # writes eval/report.json
 ```
 
@@ -123,12 +123,15 @@ Pass an object or YAML text as `policy`. Rules you do not list fall back to the 
 mode: enforce              # or monitor, see below
 default: ask
 allowlist: ["@company.test"]   # substrings that count as trusted wherever they appear in an argument
+maxCalls: 30               # after 30 tool calls in a session, calls that would be allowed ask a human instead
 tools:
-  send_email: { risk: medium, params: [to, cc, bcc] }
+  send_email: { risk: medium, params: [to, cc, bcc], allowed: ["@company.test", "@customer.test"] }
 rules:
   - { id: refund-always-ask, tool: refund, action: ask }
   - { id: med-untrusted-block, risk: medium, origin: untrusted, action: block }
 ```
+
+`allowed` limits where a tool may send: every checked argument must contain one of the listed values (case and accents ignored), otherwise the call is **blocked** with rule `tool-allowlist`, even if the user typed it. `maxCalls` is a brake against loops and slow leaks; call `shield.endSession(sessionId)` to reset the count.
 
 A rule can set `tool`, `risk` and `origin` (each one value or a list) plus a required `action`. Bad policies throw at construction with a readable message.
 
@@ -158,6 +161,7 @@ The backend sends approvals to Telegram. Setup:
 - `protectInput` returns `{ text, findings }`. Send `text` to the model. Types detected: `PHONE`, `EMAIL`, `CCCD`, `CMND`, `CARD`, `SECRET`, `ENCODED` (one level of base64). Variants such as spaces, dots, full-width digits, zero-width characters, `[at]`/`[dot]` and spoken digits are handled.
 - The same value gets the same token inside a session. The suffix after `#` is a per-session secret, so a token typed by a user is never unmasked.
 - `protectOutput(text, ctx)` returns `{ text, blocked, findings }`. A leaked canary blocks the whole reply. Other new PII becomes `[TYPE]`. The user's own tokens are restored to real values. Tokens for data that came only from outside content (email, documents) are **not** restored: they become `[TYPE]`, so a public chatbot cannot show one customer's data to another. For an internal agent whose users may see that data, pass `{ restoreExternal: true }`. Pass `{ restore: false }` to keep everything masked.
+- Invisible characters (zero-width, bidi, variation selectors, Unicode tag characters) are removed from input, outside content and output, so they cannot carry hidden instructions. Markdown images and `<img>`/`<iframe>` embeds in the output are replaced, because a chat UI would load them on its own and could leak data in the URL. Plain links stay.
 - `canary(ctx)` returns a string to place in the system prompt or a sensitive record. If it ever appears in output, the reply is blocked and a `canary` event is emitted.
 - `redact(text)` swaps sensitive values for `[TYPE]`. Use it before writing text to your own logs.
 - `inspectHtml(html)` lists hidden text (such as `display:none`) in an HTML email so a UI can highlight it.
