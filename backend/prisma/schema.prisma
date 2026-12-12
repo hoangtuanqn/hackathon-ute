@@ -95,3 +95,36 @@ model TelegramLinkCode {
 
   @@map("telegram_link_codes")
 }
+
+// A customer API protected by the guard. Only the hash of the API key is stored; the JWT secret is encrypted.
+model GuardApi {
+  id        String     @id @default(uuid()) @db.VarChar(36)
+  userId    String     @map("user_id") @db.VarChar(36)
+  name      String     @db.VarChar(100)
+  baseUrl   String     @map("base_url") @db.VarChar(300)
+  keyHash   String     @unique @map("key_hash") @db.Char(64)
+  secret    String?    @db.Text
+  routes    Json
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  logs      GuardLog[]
+
+  @@index([userId, createdAt])
+  @@map("guard_apis")
+}
+
+// One row per proxied request. No bodies or values, only what happened.
+model GuardLog {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  apiId     String   @map("api_id") @db.VarChar(36)
+  method    String   @db.VarChar(8)
+  path      String   @db.VarChar(200)
+  status    Int
+  rule      String   @db.VarChar(40)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  api       GuardApi @relation(fields: [apiId], references: [id], onDelete: Cascade)
+
+  @@index([apiId, createdAt])
+  @@map("guard_logs")
+}

@@ -11,6 +11,7 @@ import Settings from '@/pages/Settings';
 import Dashboard from '@/pages/Dashboard';
 import Docs from '@/pages/Docs';
 import RiskCheck from '@/pages/RiskCheck';
+import Guard from '@/pages/Guard';
 import Home from '@/pages/Home';
 import Login from '@/pages/Login';
 import Playground from '@/pages/Playground';
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="playground" element={<Playground />} />
           <Route path="activity" element={<Activity />} />
           <Route path="risk-check" element={<RiskCheck />} />
+          <Route path="guard" element={<Guard />} />
           <Route path="docs" element={<Docs />} />
           <Route path="billing" element={<Billing />} />
           <Route path="settings" element={<Settings />} />
