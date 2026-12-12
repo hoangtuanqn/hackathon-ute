@@ -19,7 +19,7 @@ interface ButtonProps {
   children: ReactNode;
 }
 
-const sizes = { md: 'h-10 px-5 text-sm', lg: 'h-12 px-8', block: 'h-11 w-full text-sm' };
+const sizes = { md: 'h-10 px-5 text-[15px]', lg: 'h-12 px-8 text-base', block: 'h-11 w-full text-[15px]' };
 
 export default function Button({ variant = 'primary', size = 'lg', href, onClick, className, children }: ButtonProps) {
   const cls = cn(
