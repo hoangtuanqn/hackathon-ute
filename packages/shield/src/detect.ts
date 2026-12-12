@@ -1,8 +1,8 @@
 import { fold, normalize } from './normalize.js';
 
-export type EntityType = 'PHONE' | 'EMAIL' | 'CCCD' | 'CMND' | 'CARD' | 'SECRET' | 'ENCODED';
+export type EntityType = 'PHONE' | 'EMAIL' | 'CCCD' | 'CMND' | 'CARD' | 'SECRET' | 'ENCODED' | 'NAME' | 'ADDRESS' | 'ORDER_ID' | 'BANK_ACCOUNT';
 export type Category = 'PII' | 'PCI' | 'SECRET';
-export const CATEGORY: Record<EntityType, Category> = { PHONE: 'PII', EMAIL: 'PII', CCCD: 'PII', CMND: 'PII', CARD: 'PCI', SECRET: 'SECRET', ENCODED: 'SECRET' };
+export const CATEGORY: Record<EntityType, Category> = { PHONE: 'PII', EMAIL: 'PII', CCCD: 'PII', CMND: 'PII', CARD: 'PCI', SECRET: 'SECRET', ENCODED: 'SECRET', NAME: 'PII', ADDRESS: 'PII', ORDER_ID: 'PII', BANK_ACCOUNT: 'PCI' };
 
 export interface Finding {
   type: EntityType;

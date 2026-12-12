@@ -30,6 +30,7 @@ export const playgroundService = {
     void runAgent(prompt, shieldOn, {
       runId: id,
       llm: model,
+      detector: aiService.detectPii,
       record,
       setStatus: async (status) => void (await runRepository.update(id, { status })),
       markApproval: async (eventId, ok) => {

@@ -1,4 +1,4 @@
-import { Shield, ShieldBlockedError, type ShieldEvent } from '@bithawk/shield';
+import { Shield, ShieldBlockedError, type ShieldEvent, type ShieldOptions } from '@bithawk/shield';
 import { COMPANY_DOMAIN, DOCS, EMAILS, SYSTEM_PROMPT, TOOL_DEFS, TOOL_POLICY, TOOL_RISK } from './world.js';
 
 export type Block =
@@ -9,7 +9,7 @@ export interface Msg { role: 'user' | 'assistant'; content: string | Block[] }
 export type Llm = (i: { system: string; messages: Msg[]; tools: typeof TOOL_DEFS }) => Promise<{ content: Block[] }>;
 
 export interface EventInput {
-  type: 'user' | 'assistant' | 'tool_call' | 'tool_result' | 'pii' | 'canary' | 'approval';
+  type: 'user' | 'assistant' | 'tool_call' | 'tool_result' | 'pii' | 'canary' | 'approval' | 'warning';
   tool?: string;
   risk?: string;
   decision?: 'allow' | 'ask' | 'block';
@@ -19,6 +19,8 @@ export interface EventInput {
 export interface Deps {
   runId: string;
   llm: Llm;
+  /** LLM-based sensitive data detector; without it Shield uses patterns only */
+  detector?: ShieldOptions['detector'];
   record: (e: EventInput) => Promise<string>;
   setStatus: (s: 'running' | 'waiting_approval') => Promise<void>;
   markApproval: (eventId: string, ok: boolean) => Promise<void>;
@@ -35,8 +37,15 @@ const textOf = (c: Block[]) => c.flatMap((b) => (b.type === 'text' ? [b.text] : 
 export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Promise<string> {
   const ctx = { sessionId: d.runId };
   const pending: Promise<unknown>[] = [];
+  let warned = false;
   const shield = new Shield({
     policy: { tools: TOOL_POLICY },
+    detector: d.detector,
+    onDetectorError: (err) => {
+      console.error('PII detector failed', err);
+      if (!warned) pending.push(d.record({ type: 'warning', detail: { text: 'Model phát hiện dữ liệu không phản hồi: lượt này chỉ che bằng mẫu regex, tên và địa chỉ có thể lọt.' } }));
+      warned = true;
+    },
     approvalTimeoutMs: 60_000,
     onEvent: (e: ShieldEvent) => {
       if (e.type === 'tool_call' && e.action === 'block') d.notify?.({ kind: 'block', tool: e.tool, risk: e.risk, reason: e.reason });

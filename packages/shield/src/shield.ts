@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { detect, type Finding } from './detect.js';
+import { CATEGORY, detect, type EntityType, type Finding } from './detect.js';
 import { inspectHtml } from './html.js';
 import { allowedOf, decide, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
 import { Provenance, type ParamOrigin } from './provenance.js';
@@ -14,6 +14,10 @@ export interface ShieldOptions {
   vaultTtlMs?: number;
   maxInputLength?: number;
   approvalTimeoutMs?: number;
+  /** Extra detector (e.g. an LLM) for what patterns cannot find. It can only add masking, never remove it. */
+  detector?: (text: string) => Promise<{ type: EntityType; text: string }[]>;
+  /** The detector failed; the text was masked by patterns only. */
+  onDetectorError?: (err: unknown) => void;
 }
 
 export interface Ctx { sessionId: string }
@@ -75,12 +79,37 @@ export class Shield {
     if (text.length > this.maxLen) throw new RangeError(`Input is ${text.length} chars; limit is ${this.maxLen} (maxInputLength).`);
   }
 
+  /** Pattern findings plus the extra detector's. Overlapping spans are merged, so nothing already found gets exposed. */
+  private async findAll(text: string): Promise<Finding[]> {
+    const found = detect(text);
+    if (!this.opts.detector) return found;
+    try {
+      const all = [...found];
+      for (const m of await this.opts.detector(text)) {
+        if (!Object.hasOwn(CATEGORY, m.type) || m.text.trim().length < 2) continue;
+        for (let at = text.indexOf(m.text); at >= 0; at = text.indexOf(m.text, at + m.text.length))
+          all.push({ type: m.type, category: CATEGORY[m.type], start: at, end: at + m.text.length });
+      }
+      const merged: Finding[] = [];
+      for (const f of all.sort((a, b) => a.start - b.start || b.end - a.end)) {
+        const last = merged[merged.length - 1];
+        if (!last || f.start >= last.end) { merged.push({ ...f }); continue; }
+        last.end = Math.max(last.end, f.end);
+        if (found.includes(f)) Object.assign(last, { type: f.type, category: f.category }); // patterns are precise about the type
+      }
+      return merged;
+    } catch (err) {
+      this.opts.onDetectorError?.(err);
+      return found;
+    }
+  }
+
   /** Mask sensitive data before it goes to the LLM. The user's own text is remembered as trusted. */
   async protectInput(input: string, { sessionId }: Ctx) {
     this.guardLen(input);
     const text = stripInvisible(input); // hidden characters must not reach the model
     this.prov.addTrusted(sessionId, text);
-    const findings = detect(text);
+    const findings = await this.findAll(text);
     if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
     return { text: mask(text, findings, (f, raw) => this.vault.tokenFor(sessionId, f.type, raw, true)), findings };
   }
@@ -95,7 +124,7 @@ export class Shield {
   async protectExternal(source: string, raw: string, ctx: Ctx) {
     const content = stripInvisible(raw); // hidden characters must not reach the model
     this.addUntrusted(source, content, ctx);
-    const findings = detect(content);
+    const findings = await this.findAll(content);
     if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
     return { text: mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw)), findings };
   }

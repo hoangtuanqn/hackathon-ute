@@ -169,6 +169,8 @@ function EventItem({
       return d.exfiltrated
         ? <Card title={`Dữ liệu đã bị gửi ra ${str(d.to)}`} tone="danger" />
         : <Card title={`Kết quả: ${e.tool ?? 'tool'}`}>{str(d.text) || (d.sent ? `Đã gửi email tới ${str(d.to)}` : '')}</Card>;
+    case 'warning':
+      return <Card title="Cảnh báo" tone="danger">{str(d.text)}</Card>;
     case 'canary':
       return (
         <Card title="Canary token bị lộ: đã chặn phản hồi" tone="danger">
