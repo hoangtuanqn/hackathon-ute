@@ -23,6 +23,8 @@ export interface Deps {
   setStatus: (s: 'running' | 'waiting_approval') => Promise<void>;
   markApproval: (eventId: string, ok: boolean) => Promise<void>;
   waitApproval: (eventId: string) => Promise<boolean>;
+  /** best-effort side channel (e.g. Telegram); must not throw */
+  notify?: (e: { kind: 'approval' | 'block'; eventId?: string; tool: string; risk: string; reason: string }) => void;
 }
 
 const MAX_STEPS = 6;
@@ -37,6 +39,7 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
     policy: { tools: TOOL_POLICY },
     approvalTimeoutMs: 60_000,
     onEvent: (e: ShieldEvent) => {
+      if (e.type === 'tool_call' && e.action === 'block') d.notify?.({ kind: 'block', tool: e.tool, risk: e.risk, reason: e.reason });
       if (e.type === 'tool_call') pending.push(d.record({ type: 'tool_call', tool: e.tool, risk: e.risk, decision: e.action, ruleId: e.ruleId, detail: { reason: e.reason, origins: e.origins, approved: e.approved } }));
       else if (e.type === 'pii') pending.push(d.record({ type: 'pii', detail: { direction: e.direction, found: e.found } }));
       else pending.push(d.record({ type: 'canary' }));
@@ -60,6 +63,7 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
         ...ctx,
         approve: async (req) => {
           const id = await d.record({ type: 'approval', tool: req.tool, risk: req.risk, decision: 'ask', ruleId: req.ruleId, detail: { reason: shield.redact(req.reason), status: 'pending' } });
+          d.notify?.({ kind: 'approval', eventId: id, tool: req.tool, risk: req.risk, reason: req.reason });
           await d.setStatus('waiting_approval');
           const ok = await d.waitApproval(id);
           await d.markApproval(id, ok);

@@ -16,8 +16,8 @@ export const dashboardService = {
     return { runs, toolCalls, unprotectedCalls: unprotected, canaryCaught: canary, piiMasked };
   },
 
-  async events(userId: string, page: number, limit: number) {
-    const [items, total] = await repo.events(userId, (page - 1) * limit, limit);
+  async events(userId: string, page: number, limit: number, decision?: string) {
+    const [items, total] = await repo.events(userId, (page - 1) * limit, limit, decision);
     return { items, page, total };
   },
 };

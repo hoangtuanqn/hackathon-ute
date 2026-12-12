@@ -4,6 +4,8 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './configs/env.js';
 import { errorHandler } from './middlewares/error.middlewares.js';
+import { notificationService } from './services/notification.service.js';
+import { startPolling } from './services/telegram.client.js';
 import { rootRouter } from './routes/root.routes.js';
 
 const app = express();
@@ -11,4 +13,5 @@ app.use(helmet(), cors(), express.json(), cookieParser());
 app.use('/api/v1', rootRouter);
 app.use(errorHandler);
 
+startPolling((u) => notificationService.handleUpdate(u));
 app.listen(env.PORT, () => console.log(`backend :${env.PORT}`));
