@@ -532,19 +532,23 @@ export default function Timeline({
   onDecide,
   onRetryWithShield,
   afterBanner,
+  shown,
 }: {
   run: Run;
   decidingId?: string | null;
   onDecide?: (id: string, d: 'approve' | 'reject', argsHash?: string) => void;
   onRetryWithShield?: () => void;
   afterBanner?: React.ReactNode;
+  /** show only the first N story events (used by trace replay) */
+  shown?: number;
 }) {
+  const steps = storyEvents(run.events).slice(0, shown);
   return (
     <div className="space-y-4" aria-live="polite">
       <RunBanner run={run} onRetryWithShield={onRetryWithShield} />
       {afterBanner}
       <ol className="space-y-3">
-        {storyEvents(run.events).map((e) => <EventItem key={e.id} e={e} run={run} decidingId={decidingId} onDecide={onDecide} />)}
+        {steps.map((e) => <EventItem key={e.id} e={e} run={run} decidingId={decidingId} onDecide={onDecide} />)}
         {run.status === 'running' && <li className="text-sm text-sub">Agent đang xử lý…</li>}
         {run.status === 'waiting_approval' && <li className="text-sm font-semibold text-amber-800">Đang chờ quyết định của bạn…</li>}
       </ol>

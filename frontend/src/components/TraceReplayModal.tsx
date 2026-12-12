@@ -3,7 +3,7 @@ import { getRunRequest } from '@/api-requests/playground.requests';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { cn } from '@/lib/utils';
-import Timeline from '@/pages/Playground/Timeline';
+import Timeline, { storyEvents } from '@/pages/Playground/Timeline';
 import type { Run } from '@/types/playground';
 
 const STEP_INTERVAL_MS = 700;
@@ -25,7 +25,7 @@ export default function TraceReplayModal({ runId, onClose }: { runId: string; on
       .then((r) => {
         if (!live) return;
         setRun(r);
-        setVisibleCount(r.events.length);
+        setVisibleCount(storyEvents(r.events).length);
       })
       .catch(() => {
         if (live) setError('Không tải được trace của lượt chạy này.');
@@ -33,7 +33,8 @@ export default function TraceReplayModal({ runId, onClose }: { runId: string; on
     return () => { live = false; };
   }, [runId, reloadKey]);
 
-  const total = run?.events.length ?? 0;
+  const story = run ? storyEvents(run.events) : [];
+  const total = story.length;
 
   useEffect(() => {
     if (!playing || !total) return;
@@ -106,8 +107,8 @@ export default function TraceReplayModal({ runId, onClose }: { runId: string; on
             </div>
           </div>
 
-          <div className="max-h-[60vh] overflow-y-auto pr-1">
-            <Timeline run={{ ...run, events: run.events.slice(0, visibleCount) }} />
+          <div className="max-h-[min(52vh,calc(100dvh-16rem))] overflow-y-auto pr-1">
+            <Timeline run={run} shown={visibleCount} />
           </div>
         </div>
       )}

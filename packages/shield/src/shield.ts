@@ -409,6 +409,7 @@ export class Shield {
 
   endSession(sessionId: string) {
     this.vault.clear(sessionId);
+    this.prov.clear(sessionId);
     this.calls.delete(sessionId);
     this.intents.clear(sessionId);
     this.taintedSessions.delete(sessionId);
