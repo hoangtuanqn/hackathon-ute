@@ -21,3 +21,11 @@ export interface Run {
   error: string | null;
   events: RunEvent[];
 }
+
+export interface InboxEmail {
+  id: string;
+  from: string;
+  subject: string;
+  body: string;
+  attack?: boolean;
+}

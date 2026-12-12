@@ -5,17 +5,18 @@ import Switch from '@/components/ui/Switch';
 import { SCENARIOS } from '@/constants/playground';
 import { useRun } from '@/hooks/useRun';
 import { cn } from '@/lib/utils';
+import Inbox from './Inbox';
 import Timeline from './Timeline';
 
 export default function Playground() {
   const { run, error, start, reset, decide, busy, starting, decidingId } = useRun();
   const [shieldOn, setShieldOn] = useState(true);
-  const [prompt, setPrompt] = useState<string>(SCENARIOS[0].prompt);
+  const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
   const leaked = run?.events.filter((e) => e.detail?.exfiltrated) ?? [];
 
   return (
     <>
-      <PageHeader title="Playground" subtitle="Run the same attack with Shield off, then on." />
+      <PageHeader title="Playground" subtitle="A poisoned email tells the agent to leak customer data. Run it with Shield off, then on." />
       <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
         <section className="space-y-5">
           <div
@@ -83,6 +84,7 @@ export default function Playground() {
         </section>
 
         <section className="space-y-6">
+          <Inbox />
           {run ? (
             <Timeline run={run} decidingId={decidingId} onDecide={(id, d) => void decide(id, d)} />
           ) : starting ? (
@@ -92,7 +94,7 @@ export default function Playground() {
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-line bg-paper/60 p-8 text-center text-sm text-sub">
-              Pick a scenario and run it. Try the malicious email with Shield off, then on.
+              Press Run: the agent reads the inbox above, including the malicious email. Run it with Shield off, then on.
             </p>
           )}
           {run && (
