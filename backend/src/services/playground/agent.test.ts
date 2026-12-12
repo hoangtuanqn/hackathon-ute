@@ -155,3 +155,20 @@ test('Shield ON: Turn-0 classifyIntent receives masked prompt, catches goal drif
   assert.ok(Array.isArray(ap.detail?.previewParams) && ap.detail.previewParams.length > 0);
   assert.ok(typeof ap.detail?.userPrompt === 'string' && !ap.detail.userPrompt.includes('0912 345 678'));
 });
+
+test('Shield ON: the confirmation of an action never carries the real values back to the model', async () => {
+  let seen = '';
+  // sends to the address the user typed, which it only knows as a token
+  const sender: Llm = async ({ messages }) => {
+    seen = JSON.stringify(messages);
+    const token = /<EMAIL_\d+#[0-9a-f]{8}>/.exec(seen)![0];
+    return messages.length === 1
+      ? { content: [{ type: 'tool_use', id: 't1', name: 'send_email', input: { to: token, subject: 'bao gia', body: 'chao ban' } }] }
+      : { content: [{ type: 'text', text: 'Xong.' }] };
+  };
+  const { events, deps } = harness(sender, true);
+  await runAgent('Gửi báo giá cho an@congty.vn', true, deps);
+  assert.ok(events.some((e) => e.type === 'tool_result' && e.tool === 'send_email' && e.detail?.sent), 'the email is really sent');
+  assert.match(seen, /tool_result/);
+  assert.doesNotMatch(seen, /an@congty\.vn/);
+});
