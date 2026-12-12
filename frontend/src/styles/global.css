@@ -70,54 +70,12 @@
   }
 }
 
-/* Signed-in app: square, journal-like. Serif headings, small radius everywhere, no pills. */
-.app-shell {
-  --color-emerald-50: #eff3ff;
-  --color-emerald-100: #dfe6fd;
-  --color-emerald-200: #c3d0fb;
-  --color-emerald-300: #9db1f5;
-  --color-emerald-400: #6f8aec;
-  --color-emerald-500: #4a67df;
-  --color-emerald-600: #2640c8;
-  --color-emerald-700: #2036ab;
-  --color-emerald-800: #1b2c89;
-  --color-emerald-900: #17236b;
-  --color-amber-50: #eff3ff;
-  --color-amber-100: #dfe6fd;
-  --color-amber-200: #c3d0fb;
-  --color-amber-300: #9db1f5;
-  --color-amber-400: #6f8aec;
-  --color-amber-500: #4a67df;
-  --color-amber-600: #2640c8;
-  --color-amber-700: #2036ab;
-  --color-amber-800: #1b2c89;
-  --color-amber-900: #17236b;
-  --color-violet-50: #eff3ff;
-  --color-violet-100: #dfe6fd;
-  --color-violet-200: #c3d0fb;
-  --color-violet-300: #9db1f5;
-  --color-violet-400: #6f8aec;
-  --color-violet-500: #4a67df;
-  --color-violet-600: #2640c8;
-  --color-violet-700: #2036ab;
-  --color-violet-800: #1b2c89;
-  --color-violet-900: #17236b;
-  --radius-md: 2px;
-  --radius-lg: 3px;
-  --radius-xl: 3px;
-  --radius-2xl: 4px;
-  --radius-3xl: 4px;
-}
+/* Signed-in console: aligned with Landing typography (Inter + JetBrains Mono), semantic status colors, and brand-blue primary controls. */
 .app-shell [data-btn="primary"] { background-color: var(--color-blue); color: #fff; }
 .app-shell [data-btn="primary"]:hover { background-color: #1b2c89; }
-/* Near-black fills and borders used by the pages follow the brand: navy blocks, blue controls. */
-.app-shell .bg-ink { background-color: #17236b; }
 .app-shell :is(a, button).bg-ink { background-color: var(--color-blue); }
 .app-shell :is(a, button).bg-ink:hover { background-color: #1b2c89; }
 .app-shell .border-ink { border-color: var(--color-blue); }
-.app-shell :is(h1, h2, h3), .app-shell .font-serif { font-family: "Source Serif 4", Georgia, serif; }
-.app-shell :is(a, button, span):not(:empty, [role="switch"]).rounded-full,
-.app-shell div.rounded-full { border-radius: 3px; }
 
 .bg-arch-grid {
   background-image:

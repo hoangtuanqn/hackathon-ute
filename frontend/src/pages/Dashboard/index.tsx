@@ -12,7 +12,7 @@ import { timeAgo } from '@/utils/time';
 import DecisionBar from './DecisionBar';
 import RankedBars from '@/components/ui/RankedBars';
 
-const DOT: Record<string, string> = { allow: 'bg-blue/35', ask: 'bg-blue', block: 'bg-[#17236b]' };
+const DOT: Record<string, string> = { allow: 'bg-emerald-500', ask: 'bg-amber-500', block: 'bg-red' };
 const DECISION_LABEL: Record<string, string> = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Đã chặn' };
 const fmtPct = (v: number | null) => (v === null ? '—' : `${v}%`);
 
@@ -152,13 +152,13 @@ export default function Dashboard() {
                   {events.map((e) => {
                     const unprotected = isUnprotectedToolCall(e);
                     return (
-                      <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
+                      <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm first:pt-0 last:pb-0 sm:flex-nowrap">
                         <span className={cn('h-2 w-2 shrink-0 rounded-full', unprotected ? 'bg-red/60' : e.decision ? DOT[e.decision] : 'bg-ink/30')} aria-hidden="true" />
-                        <span className={cn('w-24 shrink-0 text-[13px] font-medium', unprotected ? 'text-red' : 'text-sub')}>
+                        <span className={cn('shrink-0 text-[13px] font-medium sm:w-24', unprotected ? 'text-red' : 'text-sub')}>
                           {unprotected ? 'Shield tắt' : e.decision ? DECISION_LABEL[e.decision] : 'Thông tin'}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-ink">{describeEvent(e)}</span>
-                        <time dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString('vi-VN')} className="shrink-0 text-[13px] tabular-nums text-sub">{timeAgo(e.createdAt)}</time>
+                        <span className="order-last w-full pl-5 text-ink sm:order-none sm:min-w-0 sm:flex-1 sm:truncate sm:pl-0">{describeEvent(e)}</span>
+                        <time dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString('vi-VN')} className="ml-auto shrink-0 text-[13px] tabular-nums text-sub sm:ml-0">{timeAgo(e.createdAt)}</time>
                       </li>
                     );
                   })}
