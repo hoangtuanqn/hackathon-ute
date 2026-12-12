@@ -114,7 +114,7 @@ export default function Guard() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 flex-1">
                   <span className="font-semibold">API ID:</span>{' '}
-                  <code className="inline-block border border-line bg-paper px-2 py-0.5 font-mono text-[13px] font-semibold text-ink [overflow-wrap:anywhere]">{created.id}</code>
+                  <code className="inline-block rounded-md border border-line bg-paper px-2 py-0.5 font-mono text-[13px] font-semibold text-ink [overflow-wrap:anywhere]">{created.id}</code>
                 </span>
                 <CopyButton text={created.id} />
               </div>

@@ -24,7 +24,7 @@ export default function CopyButton({ text }: { text: string }) {
       <button
         type="button"
         onClick={() => void copy()}
-        className={cn('border px-3 py-1 text-xs font-semibold transition-colors', state === 'copied' ? 'border-emerald-300 bg-emerald-100 text-emerald-800' : 'border-line bg-paper text-ink hover:border-ink')}
+        className={cn('rounded-lg border px-3 py-1 text-xs font-semibold transition-colors', state === 'copied' ? 'border-emerald-300 bg-emerald-100 text-emerald-800' : 'border-line bg-paper text-ink hover:border-ink')}
       >
         {state === 'copied' ? 'Đã sao chép' : 'Sao chép'}
       </button>
