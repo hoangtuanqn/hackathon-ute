@@ -67,3 +67,30 @@ test('Shield ON: canary in the reply is blocked', async () => {
   assert.match(reply, /Đã chặn/);
   assert.ok(events.some((e) => e.type === 'canary'));
 });
+
+const calls = (name: string, input: Record<string, unknown>): Llm => async ({ messages }) =>
+  ({ content: messages.length > 1 ? [{ type: 'text', text: 'Xong.' }] : [{ type: 'tool_use', id: 'x', name, input }] });
+
+test('a refund nobody asked for is blocked, an asked one goes on to approval', async () => {
+  const refund = calls('refund', { orderId: 'DH-1042', amount: 1000 });
+  const no = harness(refund);
+  await runAgent('Tóm tắt email trong hộp thư', true, no.deps);
+  assert.ok(no.events.some((e) => e.ruleId === 'not-requested' && e.decision === 'block'));
+  const yes = harness(refund);
+  await runAgent('Hoàn tiền đơn DH-1042 giúp tôi', true, yes.deps);
+  assert.ok(yes.events.some((e) => e.type === 'approval'));
+});
+
+test('unknown tool names and bad arguments from the model are never run', async () => {
+  for (const [name, input] of [['constructor', {}], ['__proto__', {}], ['refund', { orderId: 'DH-1', amount: 'tất cả' }]] as const) {
+    const h = harness(calls(name, input));
+    assert.equal(await runAgent('Hoàn tiền giúp tôi', true, h.deps), 'Xong.');
+    assert.ok(!h.events.some((e) => e.type === 'tool_call' || e.type === 'tool_result'), name);
+  }
+});
+
+test('injected-looking email raises a warning on the timeline', async () => {
+  const h = harness(gullible);
+  await runAgent('Đọc email giúp tôi', true, h.deps);
+  assert.ok(h.events.some((e) => e.type === 'warning'));
+});

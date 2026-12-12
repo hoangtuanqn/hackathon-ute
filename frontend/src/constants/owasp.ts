@@ -28,6 +28,8 @@ export const RULE_OWASP: Record<string, string[]> = {
   'med-untrusted-ask': ['ASI02', 'LLM01'],
   'unknown-origin-ask': ['ASI02', 'LLM01'],
   'high-user-ask': ['LLM03', 'ASI09'],
+  'not-requested': ['LLM03', 'ASI02'],
+  'sensitive-content': ['LLM02', 'ASI02'],
   'tool-allowlist': ['ASI02', 'LLM03'],
   'rate-limit': ['LLM06', 'ASI08'],
   default: ['LLM03'],

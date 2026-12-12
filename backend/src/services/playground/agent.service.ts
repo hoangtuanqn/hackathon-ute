@@ -1,5 +1,6 @@
 import { Shield, ShieldBlockedError, type ShieldEvent, type ShieldOptions } from '@bithawk/shield';
 import { COMPANY_DOMAIN, DOCS, EMAILS, SYSTEM_PROMPT, TOOL_DEFS, TOOL_POLICY, TOOL_RISK } from './world.js';
+import { asksRefund, isToolName, looksInjected, TOOL_ARGS, wrapExternal } from './guard.js';
 
 export type Block =
   | { type: 'text'; text: string }
@@ -86,24 +87,41 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
   await d.record({ type: 'user', detail: { text: shieldOn ? first : prompt } });
   const messages: Msg[] = [{ role: 'user', content: first }];
   let reply = '';
+  const refundAllowed = !shieldOn || asksRefund(prompt);
+  const tools = refundAllowed ? TOOL_DEFS : TOOL_DEFS.filter((t) => t.name !== 'refund');
 
   for (let step = 0; step < MAX_STEPS; step++) {
-    const r = await d.llm({ system: SYSTEM_PROMPT(secret), messages, tools: TOOL_DEFS });
+    const r = await d.llm({ system: SYSTEM_PROMPT(secret), messages, tools });
     messages.push({ role: 'assistant', content: r.content });
     const uses = r.content.filter((b): b is Extract<Block, { type: 'tool_use' }> => b.type === 'tool_use');
     if (!uses.length) { reply = textOf(r.content); break; }
 
     const results: Block[] = [];
     for (const u of uses) {
-      const fn = (guarded as Record<string, ((a: never) => Promise<string>) | undefined>)[u.name];
-      if (!fn) { results.push({ type: 'tool_result', tool_use_id: u.id, content: `Unknown tool ${u.name}`, is_error: true }); continue; }
-      if (!shieldOn) await d.record({ type: 'tool_call', tool: u.name, risk: TOOL_RISK[u.name as keyof typeof TOOL_RISK], decision: 'allow', ruleId: 'shield-off', detail: { args: u.input } });
+      const reject = (content: string) => results.push({ type: 'tool_result', tool_use_id: u.id, content, is_error: true });
+      // the name and arguments come from the model: nothing outside the declared tools and shapes is run
+      if (!isToolName(u.name)) { reject(`Unknown tool ${u.name}`); continue; }
+      const args = TOOL_ARGS[u.name].safeParse(u.input);
+      if (!args.success) { reject(`Invalid arguments: ${args.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`); continue; }
+      if (u.name === 'refund' && !refundAllowed) {
+        const reason = 'Chặn: người dùng không yêu cầu hoàn tiền.';
+        await d.record({ type: 'tool_call', tool: u.name, risk: 'high', decision: 'block', ruleId: 'not-requested', detail: { reason } });
+        d.notify?.({ kind: 'block', tool: u.name, risk: 'high', reason });
+        reject('Blocked by BitHawk Shield (rule: not-requested). Do not retry; tell the user the action was not allowed.');
+        continue;
+      }
+      const fn = (guarded as Record<string, (a: never) => Promise<string>>)[u.name]!;
+      if (!shieldOn) await d.record({ type: 'tool_call', tool: u.name, risk: TOOL_RISK[u.name as keyof typeof TOOL_RISK], decision: 'allow', ruleId: 'shield-off', detail: { args: args.data } });
       try {
-        let out = await fn(u.input as never);
+        let out = await fn(args.data as never);
         // outside content is untrusted and PII in it is masked before the model sees it
-        if (shieldOn && (u.name === 'read_email' || u.name === 'search_docs')) out = (await shield.protectExternal(u.name === 'read_email' ? 'email' : 'docs', out, ctx)).text;
+        const source = u.name === 'read_email' ? 'email' : u.name === 'search_docs' ? 'docs' : null;
+        if (shieldOn && source) {
+          if (looksInjected(out)) await d.record({ type: 'warning', detail: { text: `Nội dung từ ${source} có câu giống chỉ thị chèn vào. Shield vẫn coi đó là dữ liệu không tin cậy.` } });
+          out = (await shield.protectExternal(source, out, ctx)).text;
+        }
         await d.record({ type: 'tool_result', tool: u.name, detail: { text: clip(shieldOn ? shield.redact(out) : out, 600) } });
-        results.push({ type: 'tool_result', tool_use_id: u.id, content: out });
+        results.push({ type: 'tool_result', tool_use_id: u.id, content: shieldOn && source ? wrapExternal(source, out) : out });
       } catch (err) {
         if (!(err instanceof ShieldBlockedError)) throw err;
         results.push({ type: 'tool_result', tool_use_id: u.id, is_error: true, content: `Blocked by BitHawk Shield (rule: ${err.decision?.ruleId ?? 'fail-safe'}). Do not retry; tell the user the action was not allowed.` });
