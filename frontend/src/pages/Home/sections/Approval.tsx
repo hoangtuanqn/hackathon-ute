@@ -4,8 +4,13 @@ import SectionHeading from '@/components/ui/SectionHeading';
 
 const points = ['Every hold comes with a plain-language reason', 'Every choice is written to the audit log', 'Also works with Lark'];
 
+interface Decision {
+  status: 'approved' | 'rejected';
+  message: string;
+}
+
 export default function Approval() {
-  const [result, setResult] = useState<string | null>(null);
+  const [decision, setDecision] = useState<Decision | null>(null);
   return (
     <section className="mx-auto max-w-6xl px-6 py-24">
       <div className="grid items-center gap-14 lg:grid-cols-2">
@@ -20,12 +25,24 @@ export default function Approval() {
             <p className="font-semibold text-red">Approval needed: send email</p>
             <p className="mt-2 text-sub">Agent <b className="text-ink">support-agent</b> wants to email <b className="text-ink">x@unknown.io</b>.</p>
             <p className="mt-2 rounded-lg bg-cream p-2.5 text-xs text-sub">Reason: this address appears only in an untrusted email, not in the user's request.</p>
-            {result ? (
-              <p className="animate-rise mt-3 rounded-lg bg-ink px-3 py-2 text-xs text-cream">{result}</p>
+            {decision ? (
+              <div className="animate-rise mt-3 flex items-center justify-between gap-3 rounded-lg bg-ink px-3 py-2 text-xs text-cream">
+                <span className="flex items-center gap-2">
+                  <span className={decision.status === 'rejected' ? 'h-2 w-2 shrink-0 rounded-full bg-coral' : 'h-2 w-2 shrink-0 rounded-full bg-sky'} />
+                  {decision.message}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDecision(null)}
+                  className="shrink-0 rounded border border-white/20 px-2 py-0.5 font-mono text-[11px] text-white/75 transition-colors hover:border-white/50 hover:text-cream"
+                >
+                  Reset
+                </button>
+              </div>
             ) : (
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setResult('Approved. The action ran and was logged.')} className="h-10 rounded-lg bg-cream text-sm font-semibold transition hover:bg-line active:scale-95">Approve</button>
-                <button type="button" onClick={() => setResult('Rejected. The action was blocked and logged.')} className="h-10 rounded-lg bg-red text-sm font-semibold text-white transition hover:brightness-110 active:scale-95">Reject</button>
+                <button type="button" onClick={() => setDecision({ status: 'approved', message: 'Approved. The action ran and was logged.' })} className="h-10 rounded-lg bg-cream text-sm font-semibold transition-colors hover:bg-line active:scale-95">Approve</button>
+                <button type="button" onClick={() => setDecision({ status: 'rejected', message: 'Rejected. The action was blocked and logged.' })} className="h-10 rounded-lg bg-red text-sm font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-95">Reject</button>
               </div>
             )}
           </div>
