@@ -18,3 +18,38 @@ model User {
 
   @@map("users")
 }
+
+model Run {
+  id        String       @id @default(uuid()) @db.VarChar(36)
+  userId    String       @map("user_id") @db.VarChar(36)
+  shieldOn  Boolean      @map("shield_on")
+  prompt    String       @db.Text
+  status    String       @default("running") @db.VarChar(20) // running | waiting_approval | done | error
+  reply     String?      @db.Text
+  error     String?      @db.VarChar(500)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+  events    AuditEvent[]
+
+  @@index([userId, createdAt])
+  @@map("runs")
+}
+
+// Playground data is fake. Events never store raw PII: reasons are redacted by the shield before saving.
+model AuditEvent {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  runId     String   @map("run_id") @db.VarChar(36)
+  seq       Int
+  type      String   @db.VarChar(20) // user | assistant | tool_call | tool_result | pii | canary | approval
+  tool      String?  @db.VarChar(40)
+  risk      String?  @db.VarChar(10)
+  decision  String?  @db.VarChar(10) // allow | ask | block
+  ruleId    String?  @map("rule_id") @db.VarChar(60)
+  detail    Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  run       Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId, seq])
+  @@map("audit_events")
+}

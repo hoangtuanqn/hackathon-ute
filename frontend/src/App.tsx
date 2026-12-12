@@ -4,9 +4,11 @@ import { fetchMe } from '@/features/auth/authSlice';
 import { useAppDispatch } from '@/hooks/useRedux';
 import MainLayout from '@/layout/MainLayout';
 import RequireAuth from '@/layout/RequireAuth';
+import AppLayout from '@/layout/AppLayout';
 import Dashboard from '@/pages/Dashboard';
 import Home from '@/pages/Home';
 import Login from '@/pages/Login';
+import Playground from '@/pages/Playground';
 
 export default function App() {
   const dispatch = useAppDispatch();
@@ -18,7 +20,10 @@ export default function App() {
       </Route>
       <Route path="login" element={<Login />} />
       <Route element={<RequireAuth />}>
-        <Route path="dashboard" element={<Dashboard />} />
+        <Route element={<AppLayout />}>
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="playground" element={<Playground />} />
+        </Route>
       </Route>
     </Routes>
   );
