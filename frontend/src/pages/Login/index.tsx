@@ -66,9 +66,9 @@ export default function Login() {
   const activeDecision = PREVIEW_DECISIONS.find((d) => d.id === activeId) ?? PREVIEW_DECISIONS[0];
 
   return (
-    <div className="grid min-h-screen bg-cream lg:grid-cols-[1.08fr_1fr]">
+    <div className="grid min-h-dvh bg-cream lg:grid-cols-[1.08fr_1fr]">
       {/* Left showcase panel: Obsidian enterprise telemetry */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-ink p-12 text-cream antialiased lg:flex xl:p-16">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-ink px-10 py-8 text-cream antialiased lg:flex xl:px-14 xl:py-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.045)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_80%_70%_at_25%_20%,black_30%,transparent_100%)]"
@@ -77,8 +77,8 @@ export default function Login() {
 
         <div className="relative flex items-center justify-between gap-4">
           <Link to="/" className="inline-flex items-center gap-2.5 transition-opacity hover:opacity-90">
-            <img src={logoMark} alt="" className="h-9 w-9" />
-            <span className="font-display text-xl font-semibold tracking-[-0.02em] text-cream">
+            <img src={logoMark} alt="" className="h-8 w-8" />
+            <span className="font-display text-lg font-semibold tracking-[-0.02em] text-cream">
               Bit<span className="text-sky">Hawk</span>
             </span>
           </Link>
@@ -88,17 +88,17 @@ export default function Login() {
           </span>
         </div>
 
-        <div className="relative my-10 max-w-xl">
+        <div className="relative my-auto max-w-xl py-6">
           <p className="font-mono text-xs font-medium uppercase tracking-[.18em] text-sky">Runtime Security Console</p>
-          <h2 className="mt-4 font-display text-3xl font-semibold leading-[1.15] tracking-[-0.02em] text-cream xl:text-[2.5rem]">
+          <h2 className="mt-3 font-display text-2xl font-semibold leading-[1.16] tracking-[-0.02em] text-cream xl:text-[2rem]">
             Every API request and AI tool call, <em className="not-italic text-sky">inspected at the gate.</em>
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-white/65">
-            Monitor traffic without risk, enforce deterministic policies, and approve or reject sensitive agent actions from one audit stream.
+          <p className="mt-3 text-[15px] leading-relaxed text-white/65">
+            Monitor traffic without risk, enforce deterministic policies, and review sensitive agent actions from one audit stream.
           </p>
 
-          <div className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-ink2 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/5">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 font-mono text-xs text-white/50">
+          <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-ink2 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/5">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 font-mono text-xs text-white/50">
               <div className="flex items-center gap-1.5">
                 {[0, 1, 2].map((i) => <i key={i} className="h-2.5 w-2.5 rounded-full bg-white/15" />)}
                 <span className="ml-2">gateway · production</span>
@@ -114,7 +114,7 @@ export default function Login() {
                     type="button"
                     onClick={() => setActiveId(item.id)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors',
+                      'flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors',
                       selected ? 'bg-white/[.07]' : 'hover:bg-white/[.03]',
                     )}
                   >
@@ -124,17 +124,17 @@ export default function Login() {
                 );
               })}
             </div>
-            <div className="border-t border-white/10 bg-ink/80 px-4 py-3.5">
+            <div className="border-t border-white/10 bg-ink/80 px-4 py-3">
               <div className="flex items-center justify-between gap-2 font-mono text-xs">
                 <code className="rounded bg-white/10 px-2 py-0.5 text-sky">{activeDecision.rule}</code>
                 <span className="tabular-nums text-white/50">{activeDecision.latencyMs}ms</span>
               </div>
-              <p className="mt-2 text-[13px] leading-relaxed text-white/75">{activeDecision.reason}</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-white/75">{activeDecision.reason}</p>
             </div>
           </div>
         </div>
 
-        <ul className="relative flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-6 text-[13px] text-white/65">
+        <ul className="relative flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-5 text-[13px] text-white/65">
           {TRUST_POINTS.map((point) => (
             <li key={point} className="flex items-center gap-2">
               <svg className="h-4 w-4 shrink-0 text-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -147,10 +147,10 @@ export default function Login() {
       </aside>
 
       {/* Right panel: Crisp Light sign-in workspace */}
-      <main className="relative flex flex-col justify-between overflow-hidden px-6 py-8 sm:px-10 lg:px-14">
+      <main className="relative flex flex-col justify-between overflow-hidden px-6 py-6 sm:px-10 lg:px-12 lg:py-8">
         <div
           aria-hidden="true"
-          className="bg-arch-grid pointer-events-none absolute inset-x-0 top-0 h-[340px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_10%,black_30%,transparent_100%)]"
+          className="bg-arch-grid pointer-events-none absolute inset-x-0 top-0 h-[300px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_10%,black_30%,transparent_100%)]"
         />
 
         <div className="relative flex items-center justify-between gap-4">
@@ -162,22 +162,22 @@ export default function Login() {
           </Link>
         </div>
 
-        <div className="relative mx-auto my-12 w-full max-w-md">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-paper/90 px-3.5 py-1.5 text-xs font-medium text-sub shadow-[0_1px_2px_rgba(15,23,42,.04)]">
+        <div className="relative mx-auto my-auto w-full max-w-md py-6">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-paper/90 px-3.5 py-1.5 text-xs font-medium text-sub shadow-[0_1px_2px_rgba(15,23,42,.04)]">
             <span className="h-1.5 w-1.5 rounded-full bg-blue" aria-hidden="true" />
             <span>Console Access · OAuth 2.0</span>
           </div>
 
-          <div className="rounded-2xl border border-line bg-paper p-6 shadow-[0_20px_50px_-28px_rgba(15,23,42,.22)] sm:p-10">
-            <Logo className="hidden lg:block" />
-            <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl lg:mt-6">
+          <div className="rounded-2xl border border-line bg-paper p-6 shadow-[0_20px_50px_-28px_rgba(15,23,42,.22)] sm:p-8">
+            <Logo className="hidden h-9 lg:block" />
+            <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.75rem] lg:mt-5">
               Sign in to BitHawk
             </h1>
-            <p className="mt-2.5 text-[15px] leading-relaxed text-sub">
+            <p className="mt-2 text-[15px] leading-relaxed text-sub">
               Manage policies, inspect blocked payloads, and review held agent actions. New here? Your account is created on first sign-in.
             </p>
 
-            <div className="mt-7 flex min-h-[56px] items-center justify-center overflow-hidden rounded-xl border border-line bg-cream/70 p-3">
+            <div className="mt-6 flex min-h-[54px] items-center justify-center overflow-hidden rounded-xl border border-line bg-cream/70 p-2.5">
               <GoogleLogin
                 shape="pill"
                 onSuccess={(r) => {
@@ -194,7 +194,7 @@ export default function Login() {
               </p>
             )}
 
-            <div className="mt-7 flex items-center gap-2 border-t border-line pt-5 text-xs text-sub">
+            <div className="mt-6 flex items-center gap-2 border-t border-line pt-4 text-xs text-sub">
               <svg className="h-4 w-4 shrink-0 text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="4" y="11" width="16" height="10" rx="2" />
                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
