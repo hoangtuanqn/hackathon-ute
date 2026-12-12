@@ -9,6 +9,8 @@ import { notificationRouter } from './notification.routes.js';
 import { playgroundRouter } from './playground.routes.js';
 import { chatRouter } from './chat.routes.js';
 import { riskRouter } from './risk.routes.js';
+import { shieldRouter } from './shield.routes.js';
+import { publicGate } from '../middlewares/publicGate.js';
 import { guardRouter } from './guard.routes.js';
 import { demoShopRouter } from './demoShop.routes.js';
 
@@ -24,4 +26,5 @@ rootRouter.use('/playground', requireAuth, playgroundRouter);
 rootRouter.use('/chat', requireAuth, chatRouter);
 rootRouter.use('/risk-check', requireAuth, riskRouter);
 rootRouter.use('/guard', guardRouter); // signs in per route: /proxy uses an API key
+rootRouter.use('/shield', publicGate, shieldRouter); // public API: x-api-key
 rootRouter.use('/demo-shop', demoShopRouter);
