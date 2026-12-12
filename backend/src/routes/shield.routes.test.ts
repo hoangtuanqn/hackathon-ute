@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import { publicBody, publicErrorHandler } from '../middlewares/publicApi.middlewares.js';
 import { shieldRouter } from './shield.routes.js';
 
 test('a conversation over HTTP: create, mask, block, delete, and public 404s', async () => {
   const app = express();
-  app.use(publicBody, (_req, res, next) => { res.locals.userId = 'a'; next(); }, shieldRouter, publicErrorHandler);
+  const signIn: RequestHandler = (_req, res, next) => { res.locals.userId = 'a'; next(); };
+  app.use(publicBody, signIn, shieldRouter, publicErrorHandler);
   const server = app.listen(0);
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   const call = (path: string, body?: unknown, method = 'POST') =>
