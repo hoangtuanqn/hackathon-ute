@@ -249,7 +249,7 @@ export class Shield {
       this.emit({ ts: Date.now(), sessionId, type: 'canary' });
       return { text: '[Đã chặn: phản hồi chứa dữ liệu nội bộ]', blocked: true, findings: [] as Finding[] };
     }
-    const exfil = sanitizeMarkdownExfil(afterAuto);
+    const exfil = sanitizeMarkdownExfil(afterAuto, { allowedDomains: this.policy.allowedOutputDomains });
     const totalGuardBlocked = autoBlocked + exfil.blocked;
     if (totalGuardBlocked > 0) this.emit({ ts: Date.now(), sessionId, type: 'output_guard', kind: 'markdown_exfil', count: totalGuardBlocked });
     const findings = outsideTokens(exfil.text, await this.findAll(exfil.text));
