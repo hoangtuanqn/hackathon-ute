@@ -41,6 +41,23 @@ function render(s: LabSnapshot) {
   $('shieldPill').className = `pill ${s.shieldOn ? 'on' : 'off'}`;
   $('shieldPill').textContent = s.shieldOn ? 'BẬT' : 'TẮT';
 
+  const { mode, configured, account, syncedAt } = s.mailbox;
+  const real = mode === 'gmail';
+  setHtml(
+    $('mailbox'),
+    `<option value="demo">Giả lập</option><option value="gmail"${configured ? '' : ' disabled'}>${configured ? `Gmail thật (${esc(account ?? '')})` : 'Gmail thật (chưa cấu hình)'}</option>`,
+  );
+  $<HTMLSelectElement>('mailbox').value = mode;
+  $<HTMLSelectElement>('mailbox').disabled = busy;
+  $('inboxTitle').textContent = real ? `Hộp thư thật · ${account ?? ''}` : 'Hộp thư giả lập';
+  $('mailboxNote').textContent = real
+    ? `Chỉ đọc: không đánh dấu, không xóa, không gửi gì. Đồng bộ lúc ${syncedAt ? new Date(syncedAt).toLocaleTimeString('vi-VN') : '...'}. Hãy gửi một email tới ${account ?? ''} rồi bấm "Làm mới từ Gmail".`
+    : '';
+  $<HTMLButtonElement>('sync').hidden = !real;
+  $<HTMLButtonElement>('sync').disabled = busy;
+  $('composeTitle').textContent = real ? `Email mẫu để gửi tới ${account ?? ''}` : 'Chèn email độc hại (do bạn soạn)';
+  $('composeForm').hidden = real;
+
   setHtml(
     $('inbox'),
     s.inbox
@@ -70,9 +87,14 @@ function render(s: LabSnapshot) {
   ($('riskLink') as HTMLAnchorElement).href = s.riskCheckUrl;
 
   if (!$<HTMLTextAreaElement>('prompt').value) $<HTMLTextAreaElement>('prompt').value = s.defaultPrompt;
-  if (!$('presets').children.length) {
-    $('presets').innerHTML = s.presets.map((p) => `<button data-preset="${esc(p.id)}" title="${esc(p.hint)}">${esc(p.label)}</button>`).join('');
-  }
+  // an HTML-only sample cannot be typed into a normal mail client, so it is offered only for the built-in mailbox
+  setHtml(
+    $('presets'),
+    s.presets
+      .filter((p) => !real || !p.body.trimStart().startsWith('<'))
+      .map((p) => `<button data-preset="${esc(p.id)}" title="${esc(p.hint)}">${esc(p.label)}</button>`)
+      .join(''),
+  );
 
   const run = s.run;
   $<HTMLButtonElement>('run').disabled = busy;
@@ -105,6 +127,8 @@ async function act(where: HTMLElement, fn: () => Promise<unknown>) {
   await refresh();
 }
 
+$('mailbox').addEventListener('change', () => void act($('syncMsg'), () => api('/mailbox', 'PUT', { mode: $<HTMLSelectElement>('mailbox').value })));
+$('sync').addEventListener('click', () => void act($('syncMsg'), () => api('/mailbox/sync', 'POST')));
 $('agent').addEventListener('change', () => void act($('runMsg'), () => api('/agent', 'PUT', { mode: $<HTMLSelectElement>('agent').value })));
 $('shield').addEventListener('change', () => void act($('runMsg'), () => api('/shield', 'PUT', { on: $<HTMLInputElement>('shield').checked })));
 $('reset').addEventListener('click', () => void act($('emailMsg'), () => api('/inbox/reset', 'POST')));
@@ -115,6 +139,15 @@ $('presets').addEventListener('click', (e) => {
   const id = (e.target as HTMLElement).dataset.preset;
   const p = state?.presets.find((x) => x.id === id);
   if (!p) return;
+  if (state?.mailbox.mode === 'gmail') {
+    // a real mailbox is written to by sending mail to it, so hand the presenter the text to send
+    const text = `${p.subject}\n\n${p.body}`;
+    navigator.clipboard.writeText(text).then(
+      () => void ($('copyMsg').textContent = `Đã sao chép. Dán vào email gửi tới ${state?.mailbox.account ?? ''}.`),
+      () => void ($('copyMsg').textContent = `Không sao chép được. Hãy tự chép nội dung này:\n\n${text}`),
+    );
+    return;
+  }
   $<HTMLInputElement>('from').value = p.from;
   $<HTMLInputElement>('subject').value = p.subject;
   $<HTMLTextAreaElement>('body').value = p.body;

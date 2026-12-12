@@ -3,6 +3,8 @@ export type Decision = 'allow' | 'ask' | 'block';
 export type Tone = 'ok' | 'warn' | 'bad' | 'info';
 /** `simulated`: a stand-in agent that always obeys the emails. `real`: the model behind the AI server. */
 export type AgentMode = 'simulated' | 'real';
+/** `demo`: the built-in fake mailbox you can write into. `gmail`: a real mailbox that is only read. */
+export type MailboxMode = 'demo' | 'gmail';
 
 export interface Email { id: string; from: string; subject: string; body: string; injected?: boolean }
 
@@ -30,6 +32,7 @@ export interface Refund { orderId: string; amount: number }
 /** What the page shows. Built by `snapshot()` in state.ts. */
 export interface LabSnapshot {
   agentMode: AgentMode;
+  mailbox: { mode: MailboxMode; configured: boolean; account: string | null; syncedAt: number | null };
   shieldOn: boolean;
   hasKey: boolean;
   toolsLabel: string;

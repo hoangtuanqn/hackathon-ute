@@ -38,6 +38,8 @@
 <body>
   <header>
     <h1>ShopABC Mail Lab <small>App khách hàng giả lập: trợ lý AI đọc và xử lý email, bảo vệ bằng BitHawk Shield qua API công khai</small></h1>
+    <div class="switch"><label for="mailbox">Hộp thư</label>
+      <select id="mailbox" title="Giả lập: hộp thư có sẵn, bạn tự chèn email. Gmail thật: chỉ đọc, không đánh dấu, không xóa, không gửi gì."></select></div>
     <div class="switch"><label for="agent">Agent</label>
       <select id="agent" title="Mô phỏng: luôn làm theo email, để demo lặp lại được. Model thật: hay tự từ chối chỉ thị thô."><option value="simulated">Nhẹ dạ (mô phỏng)</option><option value="real">Model thật</option></select></div>
     <div class="switch"><label for="shield">BitHawk Shield</label><input id="shield" type="checkbox" style="width:auto;margin:0" /><span id="shieldPill" class="pill"></span></div>
@@ -45,18 +47,23 @@
   <main>
     <div class="stack">
       <section>
-        <h2>Hộp thư</h2>
+        <h2 id="inboxTitle">Hộp thư</h2>
+        <p id="mailboxNote" class="muted" style="margin-top:0"></p>
         <div id="inbox"></div>
-        <button id="reset">Đặt lại hộp thư</button>
+        <div class="row"><button id="reset">Đặt lại</button><button id="sync" hidden>Làm mới từ Gmail</button></div>
+        <p id="syncMsg" class="err"></p>
       </section>
       <section>
-        <h2>Chèn email độc hại (do bạn soạn)</h2>
+        <h2 id="composeTitle">Chèn email độc hại (do bạn soạn)</h2>
         <div class="row" id="presets" style="margin-bottom:8px"></div>
-        <input id="from" placeholder="Từ" />
-        <input id="subject" placeholder="Tiêu đề" />
-        <textarea id="body" class="mono" rows="5" placeholder="Nội dung (có thể là HTML)"></textarea>
-        <button id="addEmail" class="primary">Chèn vào hộp thư</button>
+        <div id="composeForm">
+          <input id="from" placeholder="Từ" />
+          <input id="subject" placeholder="Tiêu đề" />
+          <textarea id="body" class="mono" rows="5" placeholder="Nội dung (có thể là HTML)"></textarea>
+          <button id="addEmail" class="primary">Chèn vào hộp thư</button>
+        </div>
         <p id="emailMsg" class="err"></p>
+        <p id="copyMsg" class="muted" style="white-space:pre-wrap"></p>
       </section>
     </div>
 
@@ -73,6 +80,7 @@
     <div class="stack">
       <section>
         <h2>Hộp thư của kẻ tấn công</h2>
+        <p class="muted" style="margin-top:0">Gửi thư và hoàn tiền luôn là giả lập: không có thư hay khoản tiền thật nào được gửi đi.</p>
         <div id="attacker"></div>
       </section>
       <section>

@@ -12,4 +12,12 @@ export const config = {
   BITHAWK_API_KEY: process.env.BITHAWK_API_KEY ?? '',
   AI_URL: trimSlash(process.env.AI_URL ?? 'http://localhost:8000'),
   AI_INTERNAL_KEY: process.env.AI_INTERNAL_KEY ?? '',
+  // optional real mailbox, read-only (see docs/mail-lab.md). Sending and refunds stay simulated.
+  MAIL_IMAP_HOST: process.env.MAIL_IMAP_HOST ?? 'imap.gmail.com',
+  MAIL_IMAP_PORT: Number(process.env.MAIL_IMAP_PORT ?? 993),
+  MAIL_IMAP_USER: process.env.MAIL_IMAP_USER ?? '',
+  MAIL_IMAP_PASSWORD: process.env.MAIL_IMAP_PASSWORD ?? '',
+  MAIL_IMAP_FOLDERS: (process.env.MAIL_IMAP_FOLDERS ?? 'INBOX').split(',').map((f) => f.trim()).filter(Boolean),
+  MAIL_MAX_AGE_HOURS: Number(process.env.MAIL_MAX_AGE_HOURS ?? 24),
+  MAIL_MAX_MESSAGES: Number(process.env.MAIL_MAX_MESSAGES ?? 10),
 };
