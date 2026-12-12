@@ -1,5 +1,6 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import type { CreateGuardApiBody, UpdateRoutesBody } from '../rules/requests/guard.request.js';
+import { publicError } from '../middlewares/publicApi.middlewares.js';
 import { DEMO_BASE_URL } from '../services/guard/upstream.js';
 import { guardService } from '../services/guard.service.js';
 import { demoShop } from '../services/demoShop.service.js';
@@ -25,13 +26,25 @@ export const guardDemo: RequestHandler = (_req, res) => {
   res.json({ baseUrl: DEMO_BASE_URL, ...demoShop.kit() });
 };
 
-export const guardProxy: RequestHandler = async (req, res) => {
-  const result = await guardService.proxy(req.get('x-guard-key') ?? '', {
+const runProxy = (req: Request, res: Response) =>
+  guardService.proxy(uid(res), String(req.params.id), {
     method: req.method,
     path: req.path,
     hasQuery: req.originalUrl.includes('?'),
     authorization: req.get('authorization'),
     body: req.body as unknown,
   });
-  res.status(result.status).json(result.body);
+
+/** The public proxy: a refusal by the guard takes the public error shape. */
+export const guardProxy: RequestHandler = async (req, res) => {
+  const { status, rule, body } = await runProxy(req, res);
+  if (rule === 'allow' || rule === 'masked') return void res.status(status).json(body);
+  const { message, details } = (body as { error: { message: string; details: unknown } }).error;
+  res.status(status).json(publicError(status, message, String(res.locals.requestId), details));
+};
+
+/** The same checks from the web page, signed in with the session cookie. */
+export const guardTry: RequestHandler = async (req, res) => {
+  const { status, body } = await runProxy(req, res);
+  res.status(status).json(body);
 };

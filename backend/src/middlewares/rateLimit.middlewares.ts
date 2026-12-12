@@ -23,7 +23,7 @@ const tooMany: RequestHandler = (_req, res) => {
 // shortcut: keyed by IP; behind a reverse proxy set `app.set('trust proxy', ...)` or every client shares one bucket
 /** Floor for the whole API: slows scraping and brute force without touching normal use. */
 export const apiLimiter: RequestHandler = rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false, handler: tooMany });
-/** Per API key on the guard proxy; rotating fake keys still hits the per-IP floor above. */
-export const guardLimiter: RequestHandler = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false, keyGenerator: (req) => String(req.headers['x-guard-key'] ?? '').slice(0, 64), validate: { keyGeneratorIpFallback: false }, handler: tooMany });
+/** Per user on the web page's guard tester. Must sit behind requireAuth. */
+export const guardLimiter: RequestHandler = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false, keyGenerator: (_req, res) => String(res.locals.userId), validate: { keyGeneratorIpFallback: false }, handler: tooMany });
 /** Tighter cap for sign-in. */
 export const authLimiter: RequestHandler = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, handler: tooMany });

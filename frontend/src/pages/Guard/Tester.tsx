@@ -30,7 +30,6 @@ const RULE_META: Record<string, { label: string; tone: string }> = {
   'unknown-route': { label: 'Chặn route lạ', tone: 'bg-emerald-100 text-emerald-800' },
   'unknown-field': { label: 'Chặn query lạ', tone: 'bg-emerald-100 text-emerald-800' },
   'bad-token': { label: 'Chặn token sai', tone: 'bg-emerald-100 text-emerald-800' },
-  'bad-key': { label: 'Sai API key', tone: 'bg-amber-100 text-amber-800' },
   'no-secret': { label: 'Thiếu JWT secret', tone: 'bg-red/15 text-red' },
   'upstream-error': { label: 'Lỗi API gốc', tone: 'bg-red/15 text-red' },
   'not-json': { label: 'Không phải JSON', tone: 'bg-red/15 text-red' },
@@ -94,7 +93,7 @@ function Result({
   );
 }
 
-export default function Tester({ demo, apiId, apiKey }: { demo: GuardDemoKit; apiId: string; apiKey: string }) {
+export default function Tester({ demo, apiId }: { demo: GuardDemoKit; apiId: string }) {
   const [current, setCurrent] = useState<Scenario | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -110,7 +109,7 @@ export default function Tester({ demo, apiId, apiKey }: { demo: GuardDemoKit; ap
     setGuarded(undefined);
     try {
       // guarded first: a direct write would otherwise change the data the guard is about to check
-      const g = await tryRequest(scenario.attempt, apiKey);
+      const g = await tryRequest(scenario.attempt, apiId);
       const d = await tryRequest(scenario.attempt);
       const nextLogs = await guardLogsRequest(apiId);
       setGuarded(g);
