@@ -7,7 +7,7 @@ const uid = (res: Parameters<RequestHandler>[1]) => res.locals.userId as string;
 
 export const createRun: RequestHandler = async (req, res) => {
   const b = req.body as CreateRunBody;
-  res.status(201).json(await playgroundService.start(uid(res), b.prompt, b.shieldOn));
+  res.status(201).json(await playgroundService.start(uid(res), b.prompt, b.shieldOn, b.detector));
 };
 
 export const getRun: RequestHandler = async (req, res) => {
