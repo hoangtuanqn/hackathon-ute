@@ -5,6 +5,7 @@ AI application (education). Monorepo with 3 parts: `frontend` -> `backend` -> `a
 - `frontend/` React + Vite + TS (dev :5173, `/api` proxied to :4000, alias `@` = `src`). Folders: api-requests, components/ui, constants, features (redux slices), hooks, layout, lib, pages, store, styles, types, utils.
 - `backend/` Express 5 + TS (:4000) + Prisma (MySQL). Flow: routes -> controllers -> services -> repositories. Validation: `rules/requests` (zod) + `utils/validation.ts`. Call the AI server only via `services/ai.service.ts`. DB client: `configs/prisma.ts`.
 - `ai/` Python FastAPI (:8000). The only place that talks to AI models.
+- `mail-lab/` Express 5 + TS (:4500), demo only: a fake customer app (AI email assistant) that protects itself with BitHawk Shield through the public API `/api/v1/shield/*`. Start with `npm run dev:demo`; see `docs/mail-lab.md`. It reaches models only through the AI server.
 - Docker: MySQL :3306, phpMyAdmin :8080, Redis :6379.
 
 ## Setup (if the project is freshly cloned or something is missing)
