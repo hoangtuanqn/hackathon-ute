@@ -68,7 +68,7 @@ function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Button size="md" href="#demo" className="hidden sm:inline-flex">Try live demo</Button>
+          <Button size="md" href="/login" className="hidden sm:inline-flex">Sign in</Button>
           <button
             type="button"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -103,7 +103,7 @@ function Header() {
             ))}
           </ul>
           <div className="mt-4 pt-3 border-t border-line">
-            <Button size="block" href="#demo" onClick={() => dispatch(setMobileNavOpen(false))}>Try live demo</Button>
+            <Button size="block" href="/login" onClick={() => dispatch(setMobileNavOpen(false))}>Sign in</Button>
           </div>
         </nav>
       )}

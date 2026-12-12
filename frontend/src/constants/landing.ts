@@ -211,7 +211,7 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly FooterLin
       { label: 'Architecture', href: '#architecture' },
       { label: 'Observability', href: '#observability' },
       { label: 'Rollout', href: '#rollout' },
-      { label: 'Get started', href: '#cta' },
+      { label: 'Get started', href: '/login' },
     ],
   },
 ];

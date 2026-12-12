@@ -42,7 +42,7 @@ export default function Pricing() {
                     </li>
                   ))}
                 </ul>
-                <Button size="block" variant={p.highlight ? 'light' : 'outline'} href="#cta" className="mt-8">{p.cta}</Button>
+                <Button size="block" variant={p.highlight ? 'light' : 'outline'} href={p.monthly === null ? '#cta' : '/login'} className="mt-8">{p.cta}</Button>
               </Reveal>
             );
           })}
