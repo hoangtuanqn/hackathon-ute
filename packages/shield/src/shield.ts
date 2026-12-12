@@ -216,6 +216,11 @@ export class Shield {
     return { text: o.restore === false ? masked : this.vault.restore(sessionId, masked, !o.restoreExternal), blocked: false, findings };
   }
 
+  /** Real values behind this session's tokens, for a caller that runs the tool itself. */
+  restoreArgs(args: unknown, { sessionId }: Ctx): unknown {
+    return this.vault.restoreDeep(sessionId, args);
+  }
+
   /** Decide on one tool call without running it. */
   evaluate(tool: string, args: unknown, { sessionId }: Ctx): ToolDecision {
     let risk = riskOf(this.policy, tool);

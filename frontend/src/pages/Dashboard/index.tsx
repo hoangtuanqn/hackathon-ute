@@ -10,7 +10,7 @@ import { describeEvent, isUnprotectedToolCall } from '@/utils/events';
 import { localizeEvalScope } from '@/utils/localize';
 import { timeAgo } from '@/utils/time';
 import DecisionBar from './DecisionBar';
-import RankedBars from './RankedBars';
+import RankedBars from '@/components/ui/RankedBars';
 
 const DOT: Record<string, string> = { allow: 'bg-emerald-500', ask: 'bg-amber-500', block: 'bg-red' };
 const DECISION_LABEL: Record<string, string> = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Đã chặn' };

@@ -7,6 +7,7 @@ import RequireAuth from '@/layout/RequireAuth';
 import AppLayout from '@/layout/AppLayout';
 import Billing from '@/pages/Billing';
 import Activity from '@/pages/Activity';
+import ApiKeys from '@/pages/ApiKeys';
 import Settings from '@/pages/Settings';
 import Dashboard from '@/pages/Dashboard';
 import Docs from '@/pages/Docs';
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="activity" element={<Activity />} />
           <Route path="risk-check" element={<RiskCheck />} />
           <Route path="guard" element={<Guard />} />
+          <Route path="api-keys" element={<ApiKeys />} />
           <Route path="docs" element={<Docs />} />
           <Route path="billing" element={<Billing />} />
           <Route path="settings" element={<Settings />} />

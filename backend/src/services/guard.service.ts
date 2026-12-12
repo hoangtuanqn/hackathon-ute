@@ -7,8 +7,6 @@ import { AppError } from '../utils/appError.js';
 import { checkBody, maskResponse, matchRoute, ownedBy, suggestRoute } from './guard/rules.js';
 import { callUpstream, isAllowedBaseUrl } from './guard/upstream.js';
 
-export const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
-
 // the customer's JWT secret is encrypted at rest, so a database dump alone does not forge their users
 const vaultKey = createHash('sha256').update(`guard:${env.JWT_SECRET}`).digest();
 function seal(text: string): string {
@@ -27,9 +25,9 @@ export interface GuardResult { status: number; rule: string; body: unknown }
 const deny = (status: number, rule: string, message: string, details?: unknown): GuardResult => ({ status, rule, body: { error: { message, details: { rule, ...(details ? { fields: details } : {}) } } } });
 
 export interface ProxyInput { method: string; path: string; hasQuery: boolean; authorization?: string | undefined; body: unknown }
-type Api = NonNullable<Awaited<ReturnType<typeof guardRepository.findByKeyHash>>>;
+type Api = NonNullable<Awaited<ReturnType<typeof guardRepository.findOwned>>>;
 
-/** API key is already checked. Order: route, input, identity, ownership, call, ownership again, mask. Anything unsure is refused. */
+/** The caller is already known. Order: route, input, identity, ownership, call, ownership again, mask. Anything unsure is refused. */
 async function run(api: Api, i: ProxyInput): Promise<GuardResult> {
   const route = matchRoute(routeSchema.array().parse(api.routes), i.method, i.path);
   if (!route) return deny(404, 'unknown-route', 'Endpoint này chưa được khai báo trong Guard');
@@ -79,9 +77,7 @@ export const guardService = {
     const routes: GuardRoute[] = b.samples.map(suggestRoute);
     // ownership can only be enforced when we can verify who is calling
     if (!b.jwtSecret) for (const r of routes) r.ownerField = undefined;
-    const apiKey = `gk_${randomBytes(24).toString('base64url')}`;
-    const api = await guardRepository.create({ userId, name: b.name, baseUrl: b.baseUrl, keyHash: hashKey(apiKey), secret: b.jwtSecret ? seal(b.jwtSecret) : null, routes });
-    return { ...api, apiKey }; // shown once; only the hash is stored
+    return guardRepository.create({ userId, name: b.name, baseUrl: b.baseUrl, secret: b.jwtSecret ? seal(b.jwtSecret) : null, routes });
   },
 
   list: (userId: string) => guardRepository.list(userId),
@@ -96,9 +92,9 @@ export const guardService = {
     return { ok: true };
   },
 
-  async proxy(apiKey: string, i: ProxyInput): Promise<GuardResult> {
-    const api = apiKey ? await guardRepository.findByKeyHash(hashKey(apiKey)) : null;
-    if (!api) return deny(401, 'bad-key', 'Thiếu hoặc sai x-guard-key');
+  async proxy(userId: string, apiId: string, i: ProxyInput): Promise<GuardResult> {
+    const api = await guardRepository.findOwned(apiId, userId);
+    if (!api) throw new AppError(404, 'API not found');
     let result: GuardResult;
     try {
       result = await run(api, i);
