@@ -23,10 +23,12 @@ const policySchema = z.strictObject({
   /** monitor: decisions are logged but never enforced. Use it to see what Shield would block before turning it on. */
   mode: z.enum(['enforce', 'monitor']).default('enforce'),
   default: action.default('ask'),
-  /** tool name -> risk tier, or { risk, params } to check only the named top-level arguments (e.g. the recipient, not the generated body). Unlisted tools are high risk (fail-safe). */
-  tools: z.record(z.string(), z.union([risk, z.strictObject({ risk, params: z.array(z.string()).optional() })])).default({}),
+  /** tool name -> risk tier, or { risk, params, allowed } to check only the named top-level arguments (e.g. the recipient, not the generated body); `allowed` lists the only values those arguments may contain (e.g. ["@company.test"]): anything else is blocked. Unlisted tools are high risk (fail-safe). */
+  tools: z.record(z.string(), z.union([risk, z.strictObject({ risk, params: z.array(z.string()).optional(), allowed: z.array(z.string()).optional() })])).default({}),
   /** substrings (e.g. "@company.com") that count as trusted when they appear in a parameter */
   allowlist: z.array(z.string()).default([]),
+  /** after this many tool calls in one session, calls that would be allowed need approval instead (loop and slow-leak brake) */
+  maxCalls: z.number().int().positive().optional(),
   rules: z.array(ruleSchema).default([]),
 });
 
@@ -54,11 +56,15 @@ export function loadPolicy(input: string | object = DEFAULT_POLICY_YAML): Policy
   return r.data;
 }
 
-type ToolEntry = Risk | { risk: Risk; params?: string[] | undefined };
+type ToolEntry = Risk | { risk: Risk; params?: string[] | undefined; allowed?: string[] | undefined };
 
 export const riskOf = (p: Policy, tool: string): Risk => {
   const t: ToolEntry | undefined = p.tools[tool];
   return t === undefined ? 'high' : typeof t === 'string' ? t : t.risk;
+};
+export const allowedOf = (p: Policy, tool: string): string[] | undefined => {
+  const t: ToolEntry | undefined = p.tools[tool];
+  return typeof t === 'object' ? t.allowed : undefined;
 };
 export const paramsOf = (p: Policy, tool: string): string[] | undefined => {
   const t: ToolEntry | undefined = p.tools[tool];

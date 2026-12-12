@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { detect, type Finding } from './detect.js';
 import { inspectHtml } from './html.js';
-import { decide, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
+import { allowedOf, decide, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
 import { Provenance, type ParamOrigin } from './provenance.js';
-import { showInvisible, stripInvisible } from './normalize.js';
+import { fold, normalize, showInvisible, stripInvisible } from './normalize.js';
 import { Vault } from './vault.js';
 
 export interface ShieldOptions {
@@ -36,6 +36,9 @@ export type ShieldEvent =
 export interface ApprovalRequest extends ToolDecision { sessionId: string }
 export type Approver = (req: ApprovalRequest) => Promise<boolean>;
 
+// markdown images and embeds that a chat UI would fetch on its own: a classic way to leak data in a URL
+const AUTO_FETCH = /!\[[^\]]{0,500}\]\([^)]{0,2000}\)|!\[[^\]]{0,500}\]\[[^\]]{0,100}\]|<(?:img|iframe|embed|object|video|audio|source)\b[^>]{0,2000}>/gi;
+const stripAutoFetch = (s: string) => s.replace(AUTO_FETCH, '[nội dung tự tải đã bị chặn]');
 const RISK_VI: Record<Risk, string> = { low: 'thấp', medium: 'trung bình', high: 'cao' };
 // the approver must see the real value: invisible characters are spelled out and only very long values are cut
 const short = (s: string) => { const v = showInvisible(s); return v.length > 200 ? `${v.slice(0, 197)}...` : v; };
@@ -55,6 +58,8 @@ export class Shield {
   private vault: Vault;
   private prov: Provenance;
   private maxLen: number;
+  // shortcut: counts live until endSession, so a long-running server should call it when a conversation ends
+  private calls = new Map<string, number>();
 
   constructor(private opts: ShieldOptions = {}) {
     this.policy = loadPolicy(opts.policy);
@@ -113,7 +118,7 @@ export class Shield {
   /** Check what the LLM is about to show. Canary leak blocks everything; other PII is masked; the user's own tokens are restored. Tokens from outside content (email, docs) stay masked unless restoreExternal is true (internal agents only). */
   async protectOutput(raw: string, { sessionId }: Ctx, o: { restore?: boolean; restoreExternal?: boolean } = {}) {
     this.guardLen(raw);
-    const text = stripInvisible(raw);
+    const text = stripAutoFetch(stripInvisible(raw));
     if ([...this.prov.ctx(sessionId).canaries].some((c) => text.includes(c))) {
       this.emit({ ts: Date.now(), sessionId, type: 'canary' });
       return { text: '[Đã chặn: phản hồi chứa dữ liệu nội bộ]', blocked: true, findings: [] as Finding[] };
@@ -135,9 +140,13 @@ export class Shield {
     const leaks = risk === 'medium' && params.some((p) => p.origin !== 'user' && detect(p.value).some((f) => f.type !== 'EMAIL'));
     if (leaks) risk = 'high';
     const worst = worstOrigin(params.map((p) => p.origin));
-    const { action, ruleId } = decide(this.policy, tool, risk, worst);
+    const allowed = allowedOf(this.policy, tool);
+    const outside = allowed && params.find((p) => !allowed.some((a) => fold(normalize(p.value).text).includes(fold(a))));
+    const { action, ruleId } = outside ? { action: 'block' as const, ruleId: 'tool-allowlist' } : decide(this.policy, tool, risk, worst);
     const bad = params.find((p) => p.origin === worst && worst !== 'user');
-    const why = !bad
+    const why = outside
+      ? `giá trị "${short(outside.value)}" của tham số "${outside.path}" không nằm trong danh sách đích được phép của tool này.`
+      : !bad
       ? 'mọi tham số đều xuất phát từ lời người dùng.'
       : bad.origin === 'untrusted'
         ? `tham số "${bad.path}" = "${short(bad.value)}" chỉ xuất hiện trong nội dung không tin cậy (${bad.source}).`
@@ -161,6 +170,9 @@ export class Shield {
           if (riskOf(this.policy, name) !== 'low') throw new ShieldBlockedError(`Chặn: lỗi nội bộ khi kiểm tra "${name}" (${String(err)}).`);
           return (fn as (a: unknown) => unknown)(real);
         }
+        const n = (this.calls.get(sessionId) ?? 0) + 1;
+        this.calls.set(sessionId, n);
+        if (this.policy.maxCalls && n > this.policy.maxCalls && d.action === 'allow') d = { ...d, action: 'ask', ruleId: 'rate-limit', reason: `Cần duyệt: phiên này đã gọi ${n} lần tool, vượt giới hạn ${this.policy.maxCalls}. ${d.reason}` };
         const monitor = this.policy.mode === 'monitor'; // log what would happen, enforce nothing
         let approved: boolean | undefined;
         if (d.action === 'ask' && !monitor) approved = await this.askApprover(approve, { ...d, sessionId });
@@ -185,7 +197,7 @@ export class Shield {
     }
   }
 
-  endSession(sessionId: string) { this.vault.clear(sessionId); }
+  endSession(sessionId: string) { this.vault.clear(sessionId); this.calls.delete(sessionId); }
 }
 
 export class ShieldBlockedError extends Error {
