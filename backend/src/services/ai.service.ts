@@ -1,4 +1,5 @@
 import { env } from '../configs/env.js';
+import type { Block } from './playground/agent.service.js';
 
 // Cửa duy nhất để backend gọi AI server (Python).
 async function callAI<T>(path: string, body: unknown): Promise<T> {
@@ -14,4 +15,5 @@ async function callAI<T>(path: string, body: unknown): Promise<T> {
 
 export const aiService = {
   chat: (message: string) => callAI<{ reply: string }>('/chat', { message }),
+  agentStep: (i: { system: string; messages: unknown[]; tools: unknown[] }) => callAI<{ content: Block[] }>('/agent/step', i),
 };
