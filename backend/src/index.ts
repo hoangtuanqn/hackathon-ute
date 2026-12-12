@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -6,7 +7,7 @@ import { errorHandler } from './middlewares/error.middlewares.js';
 import { rootRouter } from './routes/root.routes.js';
 
 const app = express();
-app.use(helmet(), cors(), express.json());
+app.use(helmet(), cors(), express.json(), cookieParser());
 app.use('/api/v1', rootRouter);
 app.use(errorHandler);
 
