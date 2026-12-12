@@ -5,7 +5,7 @@ import type { Block } from './playground/agent.service.js';
 async function callAI<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${env.AI_URL}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(env.AI_INTERNAL_KEY && { 'x-internal-key': env.AI_INTERNAL_KEY }) },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
