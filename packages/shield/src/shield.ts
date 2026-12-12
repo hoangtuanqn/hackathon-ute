@@ -3,7 +3,7 @@ import { hashToolArgs } from './canonical.js';
 import { CATEGORY, detect, type EntityType, type Finding } from './detect.js';
 import { generalize } from './generalize.js';
 import { inspectHtml, stripHidden } from './html.js';
-import { inferFallbackIntent, IntentStore, normalizeEffects, type IntentClassification, type ToolEffect } from './intent.js';
+import { inferFallbackIntent, IntentStore, normalizeEffects, type IntentCapsule, type IntentClassification, type ToolEffect } from './intent.js';
 import { fold, normalize, showInvisible, stripInvisible } from './normalize.js';
 import { sanitizeMarkdownExfil } from './output.js';
 import { allowedOf, decide, effectOf, loadPolicy, paramsOf, riskOf, worstOrigin, type Action, type Origin, type Policy, type Risk } from './policy.js';
@@ -60,7 +60,7 @@ export interface ToolDecision {
 
 export type ShieldEvent =
   | { ts: number; sessionId: string; type: 'pii'; direction: 'input' | 'output'; found: { type: string; category: string }[] }
-  | { ts: number; sessionId: string; type: 'intent'; declaredIntent: string; allowedEffects: ToolEffect[]; source: 'llm' | 'fallback' }
+  | { ts: number; sessionId: string; type: 'intent'; capsuleId: string; declaredIntent: string; allowedEffects: ToolEffect[]; deniedEffects: ToolEffect[]; source: 'llm' | 'fallback'; signature: string }
   | { ts: number; sessionId: string; type: 'output_guard'; kind: 'markdown_exfil'; count: number }
   | { ts: number; sessionId: string; type: 'tool_call'; tool: string; risk: Risk; action: Action; ruleId: string; reason: string; origins: { path: string; origin: Origin; source?: string }[]; approved?: boolean; monitor?: boolean }
   | { ts: number; sessionId: string; type: 'canary' };
@@ -196,13 +196,23 @@ export class Shield {
       } else {
         classification = inferFallbackIntent(text);
       }
-      const capsule = this.intents.setIfAbsent(sessionId, {
+      const capsule = this.intents.createAndLock(sessionId, {
         ...classification,
         userPrompt: this.redact(text),
         source,
         createdAt: Date.now(),
       });
-      this.emit({ ts: Date.now(), sessionId, type: 'intent', declaredIntent: capsule.declaredIntent, allowedEffects: capsule.allowedEffects, source: capsule.source });
+      this.emit({
+        ts: Date.now(),
+        sessionId,
+        type: 'intent',
+        capsuleId: capsule.capsuleId,
+        declaredIntent: capsule.declaredIntent,
+        allowedEffects: capsule.allowedEffects,
+        deniedEffects: capsule.deniedEffects,
+        source: capsule.source,
+        signature: capsule.signature,
+      });
     }
 
     return { text: maskedText, findings };
@@ -265,6 +275,16 @@ export class Shield {
     return this.vault.restoreDeep(sessionId, args);
   }
 
+  /** Read-only access to the locked Turn-0 Intent Capsule for a session. */
+  getIntentCapsule(sessionId: string): IntentCapsule | undefined {
+    return this.intents.get(sessionId);
+  }
+
+  /** Verify the HMAC-SHA256 integrity signature of an Intent Capsule. */
+  verifyIntentCapsule(capsule: IntentCapsule): boolean {
+    return this.intents.verify(capsule);
+  }
+
   /** Decide on one tool call without running it. */
   evaluate(tool: string, args: unknown, { sessionId }: Ctx): ToolDecision {
     let risk = riskOf(this.policy, tool);
@@ -288,14 +308,16 @@ export class Shield {
         allParams.some((p) => detect(p.value).some((f) => f.type !== 'EMAIL' && this.prov.originOf(sessionId, p.value.slice(f.start, f.end)).origin !== 'user')),
     );
 
-    const capsule = this.intents.get(sessionId);
+    const { capsule, tampered } = this.intents.getVerified(sessionId);
     const toolEffect = effectOf(this.policy, tool);
     const intentDrift = Boolean(capsule && toolEffect !== 'read' && !capsule.allowedEffects.includes(toolEffect));
     const toolChaining = this.taintedSessions.has(sessionId) && (toolEffect === 'external' || toolEffect === 'financial');
 
-    let { action, ruleId } = outside
-      ? { action: 'block' as const, ruleId: 'tool-allowlist' }
-      : decide(this.policy, { tool, risk, effect: toolEffect, worst, toolChaining, intentDrift, sensitivePayload: carried });
+    let { action, ruleId } = tampered && toolEffect !== 'read'
+      ? { action: 'block' as const, ruleId: 'intent-tampered' }
+      : outside
+        ? { action: 'block' as const, ruleId: 'tool-allowlist' }
+        : decide(this.policy, { tool, risk, effect: toolEffect, worst, toolChaining, intentDrift, sensitivePayload: carried });
     if (carried && action === 'allow') ({ action, ruleId } = { action: 'ask', ruleId: 'sensitive-content' });
     if (intentDrift && action === 'allow') {
       action = 'ask';
@@ -303,7 +325,9 @@ export class Shield {
     }
 
     const bad = params.find((p) => p.origin === worst && worst !== 'user');
-    const why = ruleId === 'lethal-trifecta-block'
+    const why = ruleId === 'intent-tampered'
+      ? 'phát hiện Intent Capsule bị sửa đổi trái phép (sai chữ ký HMAC-SHA256).'
+      : ruleId === 'lethal-trifecta-block'
       ? `phát hiện Lethal Trifecta (đọc nguồn ngoài rồi nối chuỗi "${tool}" mang dữ liệu nhạy cảm ra đích không tin cậy${bad?.source ? `: ${bad.source}` : ''}).`
       : ruleId === 'sensitive-content'
         ? 'nội dung gửi đi chứa dữ liệu nhạy cảm mà người dùng không nhập.'
