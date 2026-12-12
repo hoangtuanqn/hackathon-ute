@@ -106,7 +106,7 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
 
   let finalText = reply;
   let blocked = false;
-  if (shieldOn) ({ text: finalText, blocked } = await shield.protectOutput(reply, ctx));
+  if (shieldOn) ({ text: finalText, blocked } = await shield.protectOutput(reply, ctx, { restoreExternal: true })); // internal support agent: staff may see the customer data it looked up
   await Promise.all(pending);
   await d.record({ type: 'assistant', detail: { text: finalText, blocked } });
   return finalText;
