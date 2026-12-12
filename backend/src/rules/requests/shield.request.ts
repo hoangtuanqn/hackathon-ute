@@ -15,5 +15,5 @@ export type TextBody = z.infer<typeof textBody>;
 export const externalBody = z.object({ source: z.string().min(1).max(200), content: text });
 export type ExternalBody = z.infer<typeof externalBody>;
 
-export const toolCheckBody = z.object({ tool: z.string().min(1).max(64), args: z.record(z.string(), z.unknown()) });
+export const toolCheckBody = z.object({ tool: z.string().min(1).max(64), args: z.record(z.string(), z.unknown()).refine((a) => JSON.stringify(a).length <= 16_000, 'At most 16,000 characters') });
 export type ToolCheckBody = z.infer<typeof toolCheckBody>;

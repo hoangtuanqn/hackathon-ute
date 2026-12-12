@@ -209,7 +209,7 @@ Tạo key ở trang **API Keys** (tối đa 10 key, chỉ hiện một lần) v�
 
 ### Endpoint Shield
 
-Mỗi cuộc hội thoại là một session. Session sống 1 giờ từ lần dùng cuối, tối đa 100 session mỗi tài khoản, và mất khi server khởi động lại: gặp 404 thì tạo session mới. Mỗi trường văn bản tối đa 200.000 ký tự.
+Mỗi cuộc hội thoại là một session. Session sống 1 giờ từ lần dùng cuối, tối đa 100 session mỗi tài khoản, và mất khi server khởi động lại: gặp 404 thì tạo session mới. Mỗi trường văn bản tối đa 200.000 ký tự; `args` của `tool-check` tối đa 16.000 ký tự. Một session giữ tối đa 1 triệu ký tự (`input` và `external` cộng lại), mỗi tài khoản 10 triệu; vượt thì trả 413.
 
 | Method, path | Gửi | Nhận |
 |---|---|---|
@@ -255,7 +255,7 @@ Mọi response có header `request-id`. Lỗi có dạng:
 | 402 | `billing_error` | Hết hạn mức tháng |
 | 403 | `permission_error` | Gói không còn hạn, hoặc Guard chặn |
 | 404 | `not_found_error` | Session hoặc API không tồn tại, hoặc không phải của bạn |
-| 413 | `request_too_large` | Body lớn hơn 1MB |
+| 413 | `request_too_large` | Body lớn hơn 1MB, hoặc session đã đầy |
 | 429 | `rate_limit_error` | Quá tốc độ |
 | 500 | `api_error` | Lỗi phía BitHawk |
 

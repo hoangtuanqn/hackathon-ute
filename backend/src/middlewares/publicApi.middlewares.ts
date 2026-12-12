@@ -76,10 +76,10 @@ export function createPublicGate(store: GateStore, { perMinute = 60 }: { perMinu
     const { quota, userId, apiKeyId, requestId: id } = res.locals as { quota: { limit: number; used: number }; userId: string; apiKeyId: string; requestId: string };
     if (quota.used >= quota.limit) return fail(res, 402, 'Monthly API request limit reached.');
     const endpoint = `${req.method} ${req.originalUrl.split('?')[0]}`.slice(0, 200);
-    // 'close' fires even when the client hangs up before the reply
-    res.on('close', () => {
-      store.record({ id, userId, apiKeyId, endpoint, status: res.statusCode }).catch((err) => console.error('api request log failed', err));
-    });
+    const record = () => void store.record({ id, userId, apiKeyId, endpoint, status: res.statusCode }).catch((err) => console.error('api request log failed', err));
+    // 'close' fires even when the client hangs up before the reply, but not again if it did so during the key lookup
+    if (res.destroyed || req.socket.destroyed) record();
+    else res.on('close', record);
     next();
   };
 

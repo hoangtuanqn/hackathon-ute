@@ -4,10 +4,11 @@ import { Shield } from '@bithawk/shield';
 import type { ToolsPolicy } from '../rules/requests/shield.request.js';
 import { AppError } from '../utils/appError.js';
 
-interface Session { userId: string; shield: Shield; expiresAt: number }
+interface Session { userId: string; shield: Shield; expiresAt: number; chars: number }
 
 // shortcut: in memory, one instance; move to Redis to scale out
-export function createShieldSessions({ ttlMs = 3_600_000, max = 100, now = Date.now }: { ttlMs?: number; max?: number; now?: () => number } = {}) {
+// every stored text is rescanned on each tool check, so its size bounds both memory and CPU
+export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChars = 1_000_000, accountChars = 10_000_000, now = Date.now }: { ttlMs?: number; max?: number; sessionChars?: number; accountChars?: number; now?: () => number } = {}) {
   const sessions = new Map<string, Session>();
 
   const own = (userId: string, id: string) => {
@@ -26,12 +27,20 @@ export function createShieldSessions({ ttlMs = 3_600_000, max = 100, now = Date.
       if (open >= max) throw new AppError(429, `At most ${max} open sessions. Delete some first.`);
       const id = `sess_${randomBytes(16).toString('hex')}`;
       const expiresAt = now() + ttlMs;
-      sessions.set(id, { userId, shield: new Shield({ policy: { tools } }), expiresAt });
+      // the session owns the lifetime: tokens must not die while it is still in use
+      sessions.set(id, { userId, shield: new Shield({ policy: { tools }, vaultTtlMs: Infinity }), expiresAt, chars: 0 });
       return { id, expiresAt: new Date(expiresAt) };
     },
-    /** Using a session keeps it alive. */
-    get(userId: string, id: string) {
+    /** Using a session keeps it alive. `chars` is how much new text the session is about to keep. */
+    get(userId: string, id: string, chars = 0) {
       const s = own(userId, id);
+      if (chars) {
+        let total = 0;
+        for (const x of sessions.values()) if (x.userId === userId && x.expiresAt > now()) total += x.chars;
+        if (s.chars + chars > sessionChars) throw new AppError(413, 'Session is full. Create a new session.');
+        if (total + chars > accountChars) throw new AppError(413, 'Your open sessions hold too much text. Delete some first.');
+        s.chars += chars;
+      }
       s.expiresAt = now() + ttlMs;
       return s.shield;
     },

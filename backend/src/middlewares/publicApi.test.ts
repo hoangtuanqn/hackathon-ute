@@ -9,7 +9,7 @@ import { createPublicGate, requestId, PUBLIC_PATHS, publicBody, publicErrorHandl
 type Row = Parameters<GateStore['record']>[0];
 type Body = { type: string; error: { type: string; message: string }; request_id: string };
 
-async function setup(o: { limit?: number; used?: number } = {}) {
+async function setup(o: { limit?: number; used?: number; lookupMs?: number } = {}) {
   const records: Row[] = [];
   const keys = new Map<string, { id: string; userId: string; status: string; expiresAt: Date | null }>();
   const addKey = (userId: string, over: { status?: string; expiresAt?: Date } = {}) => {
@@ -18,7 +18,10 @@ async function setup(o: { limit?: number; used?: number } = {}) {
     return key;
   };
   const store: GateStore = {
-    findKey: async (hash) => keys.get(hash) ?? null,
+    findKey: async (hash) => {
+      if (o.lookupMs) await new Promise((r) => setTimeout(r, o.lookupMs));
+      return keys.get(hash) ?? null;
+    },
     quota: async () => ({ limit: o.limit ?? 10, used: o.used ?? 0 }),
     record: async (row) => void records.push(row),
   };
@@ -169,4 +172,17 @@ test('the per-IP floor also answers public requests in the public shape', async 
     assert.equal(over.status, 429);
     assert.equal(await type(over), 'rate_limit_error');
   } finally { server.close(); }
+});
+
+test('a client that hangs up during the key lookup is still counted', async () => {
+  const s = await setup({ lookupMs: 100 });
+  try {
+    const stop = new AbortController();
+    const pending = s.hit('/x', { 'x-api-key': s.addKey('a') }, '{}', stop.signal).catch(() => 'aborted');
+    await new Promise((r) => setTimeout(r, 30));
+    stop.abort();
+    assert.equal(await pending, 'aborted');
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(s.records.length, 1);
+  } finally { s.close(); }
 });
