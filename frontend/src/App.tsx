@@ -9,6 +9,7 @@ import Billing from '@/pages/Billing';
 import Activity from '@/pages/Activity';
 import Settings from '@/pages/Settings';
 import Dashboard from '@/pages/Dashboard';
+import Docs from '@/pages/Docs';
 import Home from '@/pages/Home';
 import Login from '@/pages/Login';
 import Playground from '@/pages/Playground';
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="playground" element={<Playground />} />
           <Route path="activity" element={<Activity />} />
+          <Route path="docs" element={<Docs />} />
           <Route path="billing" element={<Billing />} />
           <Route path="settings" element={<Settings />} />
         </Route>
