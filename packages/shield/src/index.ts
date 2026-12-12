@@ -1,3 +1,4 @@
+export { canonicalizeArgs, canonicalJson, hashToolArgs } from './canonical.js';
 export { Shield, ShieldBlockedError } from './shield.js';
 export type { ApprovalRequest, Approver, Ctx, PreviewParam, ShieldEvent, ShieldOptions, ToolDecision } from './shield.js';
 export { DEFAULT_POLICY_YAML, loadPolicy } from './policy.js';

@@ -1,4 +1,5 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { hashToolArgs } from './canonical.js';
 import { CATEGORY, detect, type EntityType, type Finding } from './detect.js';
 import { generalize } from './generalize.js';
 import { inspectHtml, stripHidden } from './html.js';
@@ -316,7 +317,7 @@ export class Shield {
                 ? `tham số "${bad.path}" = "${short(bad.value)}" chỉ xuất hiện trong nội dung không tin cậy (${bad.source}).`
                 : `không xác định được nguồn của tham số "${bad.path}" = "${short(bad.value)}".`;
     const verb = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Chặn' }[action];
-    const argsHash = createHash('sha256').update(`${tool}:${JSON.stringify(args ?? null)}`).digest('hex').slice(0, 16);
+    const argsHash = hashToolArgs(tool, args);
     const previewParams: PreviewParam[] = allParams.map((p) => ({
       path: p.path || '(value)',
       value: short(this.redact(p.value)),
