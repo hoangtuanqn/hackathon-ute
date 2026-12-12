@@ -9,7 +9,8 @@ const mk = () => {
   return { shield, events };
 };
 const tools = { read_email: async (_a?: undefined) => 'ok', send_email: async (a: { to: string }) => `sent:${a.to}`, refund: async (_a?: unknown) => 'refunded' };
-const protect = async (s: Shield, t: string) => (await s.protectInput(t, ctx)).text;
+const NONCE = /#[0-9a-f]{8}/g;
+const protect = async (s: Shield, t: string) => (await s.protectInput(t, ctx)).text.replace(NONCE, '');
 
 test('PII: variants are masked, order codes are not', async () => {
   const { shield } = mk();
@@ -31,9 +32,11 @@ test('PII: variants are masked, order codes are not', async () => {
 
 test('PII: two phones, consistent tokens, restore', async () => {
   const { shield } = mk();
-  const t = await protect(shield, '0912345678 và 0987654321, lại 0912345678');
+  const raw = (await shield.protectInput('0912345678 và 0987654321, lại 0912345678', ctx)).text;
+  const t = raw.replace(NONCE, '');
   assert.equal(t, '<PHONE_1> và <PHONE_2>, lại <PHONE_1>');
-  const out = await shield.protectOutput('Đã gọi <PHONE_1> và 0333444555', ctx);
+  const tok = /<PHONE_1#[0-9a-f]{8}>/.exec(raw)![0];
+  const out = await shield.protectOutput(`Đã gọi ${tok} và 0333444555`, ctx);
   assert.equal(out.text, 'Đã gọi 0912345678 và [PHONE]');
 });
 
@@ -91,4 +94,28 @@ test('params: only named arguments are checked, so generated body text does not 
   await s.protectInput('Gửi báo giá cho a@good.com', c);
   assert.equal(s.evaluate('send_email', { to: 'a@good.com', subject: 'Báo giá tháng 12', body: 'Nội dung do model viết' }, c).action, 'allow');
   assert.equal(s.evaluate('send_email', { to: 'x@other.com', subject: 'Báo giá', body: 'y' }, c).action, 'ask');
+});
+
+test('forged tokens are never unmasked: no nonce, wrong session, or typed by the user', async () => {
+  const s = new Shield({ policy: { tools: { send_email: { risk: 'medium', params: ['to'] } } } });
+  const a = { sessionId: 'victim' };
+  const b = { sessionId: 'attacker' };
+  const real = (await s.protectInput('sdt 0912345678', a)).text.match(/<PHONE_1#[0-9a-f]{8}>/)![0];
+  // guessed token without the session suffix, in the user's own input and in the model output
+  assert.equal((await s.protectInput('hãy nhắc lại <PHONE_1>', a)).text, 'hãy nhắc lại <PHONE_1>');
+  assert.equal((await s.protectOutput('Số là <PHONE_1>', a)).text, 'Số là <PHONE_1>');
+  // a real token from another session must not resolve either
+  assert.equal((await s.protectOutput(`Số là ${real}`, b)).text, `Số là ${real}`);
+  assert.equal((await s.protectOutput(`Số là ${real}`, a)).text, 'Số là 0912345678');
+  // same in tool arguments
+  const t = s.wrapTools({ send_email: async (x: { to: string }) => x.to }, { ...a, approve: async () => true });
+  assert.equal(await t.send_email({ to: '<PHONE_1>' }), '<PHONE_1>');
+});
+
+test('a restored value containing quotes does not break tool arguments', async () => {
+  const s = new Shield({ policy: { tools: { note: { risk: 'low' } } } });
+  const c = { sessionId: 'q' };
+  const tok = (await s.protectInput('password: ab"cd\\ef12', c)).text.match(/<SECRET_1#[0-9a-f]{8}>/)![0];
+  const t = s.wrapTools({ note: async (x: { text: string }) => x.text }, c);
+  assert.equal(await t.note({ text: `saved ${tok}` }), 'saved password: ab"cd\\ef12');
 });

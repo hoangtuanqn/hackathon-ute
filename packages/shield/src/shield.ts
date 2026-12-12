@@ -144,7 +144,7 @@ export class Shield {
     for (const [name, fn] of Object.entries(tools)) {
       wrapped[name] = async (args: unknown) => {
         // restore the user's own tokens first so provenance is compared on real values
-        const real = JSON.parse(this.vault.restore(sessionId, JSON.stringify(args ?? null))) as unknown;
+        const real = this.vault.restoreDeep(sessionId, args ?? null);
         let d: ToolDecision;
         try {
           d = this.evaluate(name, real, { sessionId });

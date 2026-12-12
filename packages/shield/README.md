@@ -26,7 +26,7 @@ A blocked or denied call throws `ShieldBlockedError`; `error.decision` has the r
 
 | Layer | How |
 |---|---|
-| PII Gateway | Normalizes input (full-width digits, zero-width chars, separators, spoken digits, `[at]/[dot]`, one level of base64), then regex + checksum + context words. Types: `PHONE`, `EMAIL`, `CCCD`, `CMND`, `CARD`, `SECRET`, `ENCODED`. Masked as `<PHONE_1>`, same value gets the same token in a session; values are AES-256-GCM encrypted in memory with a TTL. |
+| PII Gateway | Normalizes input (full-width digits, zero-width chars, separators, spoken digits, `[at]/[dot]`, one level of base64), then regex + checksum + context words. Types: `PHONE`, `EMAIL`, `CCCD`, `CMND`, `CARD`, `SECRET`, `ENCODED`. Masked as `<PHONE_1#a9f3c2d1>`: same value, same token within a session. The suffix is a random per-session secret, so a typed `<PHONE_1>` is never unmasked. Values are AES-256-GCM encrypted in memory with a TTL. |
 | Agent Firewall | Each tool argument is traced to its source: your message (`user`), outside content (`untrusted`) or neither (`unknown`). A YAML policy combines tool risk and the worst origin into `allow` / `ask` / `block`; first matching rule wins. Unlisted tools are high risk. |
 | Output Guard | `canary()` makes a token to plant in a system prompt; if it appears in output the whole reply is blocked. Other PII in output is masked. |
 | Approval | `ask` calls go to your `approve` callback. No callback, an error, or a timeout means **rejected**. |

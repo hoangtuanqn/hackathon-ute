@@ -7,16 +7,20 @@ interface Entry { iv: Buffer; tag: Buffer; data: Buffer; expires: number }
 export class Vault {
   private key = randomBytes(32);
   private salt = randomBytes(16);
-  private sessions = new Map<string, { byToken: Map<string, Entry>; byHash: Map<string, string>; counts: Map<string, number> }>();
+  private sessions = new Map<string, { byToken: Map<string, Entry>; byHash: Map<string, string>; counts: Map<string, number>; nonce: string }>();
   constructor(private ttlMs: number) {}
 
   private session(id: string) {
     let s = this.sessions.get(id);
-    if (!s) this.sessions.set(id, (s = { byToken: new Map(), byHash: new Map(), counts: new Map() }));
+    if (!s) this.sessions.set(id, (s = { byToken: new Map(), byHash: new Map(), counts: new Map(), nonce: randomBytes(4).toString('hex') }));
     return s;
   }
 
-  /** Same value in the same session always gets the same token, e.g. <PHONE_1>. */
+  /**
+   * Same value in the same session always gets the same token, e.g. <PHONE_1#a9f3c2d1>.
+   * The random suffix is per session and never shown to the user, so text a person or an attacker
+   * types (<PHONE_1>) can never be mistaken for a real token and unmasked.
+   */
   tokenFor(sessionId: string, type: string, value: string): string {
     const s = this.session(sessionId);
     const norm = normalize(value).text;
@@ -25,7 +29,7 @@ export class Vault {
     if (known) return known;
     const n = (s.counts.get(type) ?? 0) + 1;
     s.counts.set(type, n);
-    const token = `<${type}_${n}>`;
+    const token = `<${type}_${n}#${s.nonce}>`;
     const iv = randomBytes(12);
     const c = createCipheriv('aes-256-gcm', this.key, iv);
     const data = Buffer.concat([c.update(value, 'utf8'), c.final()]);
@@ -38,12 +42,21 @@ export class Vault {
   restore(sessionId: string, text: string): string {
     const s = this.sessions.get(sessionId);
     if (!s) return text;
-    return text.replace(/<[A-Z]+_\d+>/g, (t) => {
+    return text.replace(/<[A-Z]+_\d+#[0-9a-f]{8}>/g, (t) => {
       const e = s.byToken.get(t);
       if (!e || e.expires < Date.now()) return t;
       const d = createDecipheriv('aes-256-gcm', this.key, e.iv).setAuthTag(e.tag);
       return Buffer.concat([d.update(e.data), d.final()]).toString('utf8');
     });
+  }
+
+  /** Restore tokens inside every string of a JSON-like value. Done per string, so a restored value with quotes cannot break the structure. */
+  restoreDeep(sessionId: string, v: unknown, depth = 0): unknown {
+    if (typeof v === 'string') return this.restore(sessionId, v);
+    if (depth > 8) return v; // shortcut: deeper nesting is passed through as is
+    if (Array.isArray(v)) return v.map((x) => this.restoreDeep(sessionId, x, depth + 1));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, this.restoreDeep(sessionId, x, depth + 1)]));
+    return v;
   }
 
   clear(sessionId: string) {
