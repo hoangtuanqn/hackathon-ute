@@ -14,20 +14,20 @@ export default function Hero() {
           className="animate-rise mx-auto inline-flex items-center gap-2 rounded-full border border-line bg-paper/90 px-3.5 py-1.5 text-[13px] font-medium text-sub shadow-[0_1px_2px_rgba(15,23,42,.05)]"
         >
           <span className="h-2 w-2 rounded-full bg-blue" aria-hidden="true" />
-          <span>Runtime Security Gateway · APIs &amp; AI Agents</span>
+          <span>Gateway bảo mật Runtime · API &amp; AI Agent</span>
         </div>
         <h1 style={{ animationDelay: '.06s' }} className="animate-rise mx-auto mt-6 max-w-4xl text-balance font-display text-4xl font-semibold leading-[1.12] tracking-[-0.02em] sm:text-6xl lg:text-[4.25rem]">
-          Stop attacks on your APIs and AI agents <em className="not-italic text-blue">at the gate.</em>
+          Chặn đứng tấn công vào API và AI Agent <em className="not-italic text-blue">ngay tại cổng.</em>
         </h1>
         <p style={{ animationDelay: '.12s' }} className="animate-rise mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-sub sm:text-[1.15rem]">
-          BitHawk inspects every request and every tool call before it executes. It blocks broken access, prompt injection and data exfiltration, and records a plain-language reason for each decision.
+          BitHawk kiểm tra mọi yêu cầu và mọi lệnh gọi tool trước khi thực thi. Ngăn chặn lỗi phân quyền, Prompt Injection và rò rỉ dữ liệu, kèm lý do rõ ràng cho từng quyết định.
         </p>
         <div style={{ animationDelay: '.18s' }} className="animate-rise mt-9 flex flex-wrap justify-center gap-3">
           <Button to="/login">
-            Start for free
+            Bắt đầu miễn phí
             <svg className="h-4 w-4 transition group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </Button>
-          <Button variant="outline" href="#demo">Watch the demo</Button>
+          <Button variant="outline" href="#demo">Xem demo trực tiếp</Button>
         </div>
         <LiveConsole />
       </div>
