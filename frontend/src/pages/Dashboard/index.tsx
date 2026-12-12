@@ -185,7 +185,7 @@ export default function Dashboard() {
                   <Row label="Văn bản vô hại bị che nhầm" note={`${report.pii.negatives} mẫu`} value={`${report.pii.negativesFlagged}/${report.pii.negatives}`} />
                   {report.outputGuard && (
                     <Row
-                      label="Output Guard (MARKDOWN_1)"
+                      label="Bảo vệ đầu ra (MARKDOWN_1)"
                       note={`${report.outputGuard.attacks} tấn công · ${report.outputGuard.falsePositives} báo nhầm`}
                       value={`${report.outputGuard.blocked}/${report.outputGuard.attacks} đã chặn`}
                     />

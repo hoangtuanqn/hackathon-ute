@@ -7,6 +7,28 @@ import { DECISION_META, isUnprotectedToolCall, ORIGIN_META, RISK_VI, SOURCE_VI, 
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
+const EFFECT_VI: Record<string, string> = {
+  read: 'Chỉ đọc',
+  write: 'Ghi dữ liệu',
+  external: 'Gửi ra ngoài',
+  financial: 'Tài chính',
+};
+
+const INTENT_SOURCE_VI: Record<string, string> = {
+  llm: 'bộ phân loại LLM',
+  fallback: 'quy tắc cục bộ',
+};
+
+function formatDeclaredIntent(raw: string): string {
+  if (!raw) return '—';
+  if (raw === 'read_only') return 'Chỉ đọc dữ liệu';
+  if (raw.startsWith('allow_')) {
+    const parts = raw.slice('allow_'.length).split('_').map((p) => EFFECT_VI[p] ?? p);
+    return `Cho phép: ${parts.join(', ')}`;
+  }
+  return raw;
+}
+
 interface PreviewParamView {
   path: string;
   value: string;
@@ -14,9 +36,9 @@ interface PreviewParamView {
   source?: string;
 }
 
-function Badge({ className, mono, children }: { className?: string; mono?: boolean; children: string }) {
+function Badge({ className, mono, title, children }: { className?: string; mono?: boolean; title?: string; children: string }) {
   return (
-    <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', mono && 'font-mono font-medium', className)}>
+    <span title={title} className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', mono && 'font-mono font-medium', className)}>
       {children}
     </span>
   );
@@ -168,15 +190,19 @@ function EventItem({
       return <Card title="Người dùng">{str(d.text)}</Card>;
     case 'intent': {
       const effects = (d.allowedEffects as string[] | undefined) ?? [];
+      const rawSource = str(d.source) || 'fallback';
+      const rawIntent = str(d.declaredIntent);
       return (
         <Card title="Intent Capsule (Khóa mục tiêu Turn 0)" tone="ok">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge mono className="bg-blue/10 text-blue">{`nguồn: ${str(d.source) || 'fallback'}`}</Badge>
+            <Badge title={rawSource} className="bg-blue/10 text-blue">{`Nguồn: ${INTENT_SOURCE_VI[rawSource] ?? rawSource}`}</Badge>
             {effects.map((eff) => (
-              <Badge key={eff} mono className="bg-emerald-200/70 text-emerald-900">{eff}</Badge>
+              <Badge key={eff} title={eff} className="bg-emerald-200/70 text-emerald-900">{EFFECT_VI[eff] ?? eff}</Badge>
             ))}
           </div>
-          <p className="mt-1.5 text-xs text-ink">{`Mục tiêu khai báo: ${str(d.declaredIntent)}`}</p>
+          <p className="mt-1.5 text-[13px] text-ink" title={rawIntent || undefined}>
+            {`Mục tiêu khai báo: ${formatDeclaredIntent(rawIntent)}`}
+          </p>
         </Card>
       );
     }
@@ -256,7 +282,7 @@ function EventItem({
                 {allowedEffects.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-1">
                     {allowedEffects.map((eff) => (
-                      <Badge key={eff} mono className="bg-emerald-100 text-emerald-800">{eff}</Badge>
+                      <Badge key={eff} title={eff} className="bg-emerald-100 text-emerald-800">{EFFECT_VI[eff] ?? eff}</Badge>
                     ))}
                   </div>
                 )}
@@ -322,13 +348,19 @@ function EventItem({
       );
     case 'output_guard':
       return (
-        <Card title="Output Guard (LLM10 / MARKDOWN_1): đã chặn rò rỉ qua URL/ảnh" tone="danger">
+        <Card title="Bảo vệ đầu ra (LLM10 / MARKDOWN_1): đã chặn rò rỉ qua URL/ảnh" tone="danger">
+          <div className="mb-1.5 flex flex-wrap gap-1.5">
+            <OwaspTags ids={EVENT_OWASP.output_guard} />
+          </div>
           {`Đã vô hiệu hóa ${String(d.count ?? 1)} liên kết/ảnh Markdown ngoại lai trước khi hiển thị.`}
         </Card>
       );
     case 'circuit_breaker':
       return (
-        <Card title={`Circuit Breaker (${e.ruleId ?? 'ASI08'}): đã ngắt phiên`} tone="danger">
+        <Card title={`Ngắt mạch Agent (${e.ruleId ?? 'ASI08'}): đã ngắt phiên`} tone="danger">
+          <div className="mb-1.5 flex flex-wrap gap-1.5">
+            <OwaspTags ids={EVENT_OWASP.circuit_breaker} />
+          </div>
           {str(d.reason)}
         </Card>
       );
