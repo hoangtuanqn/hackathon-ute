@@ -11,3 +11,11 @@ export const runLimiter: RequestHandler = rateLimit({
   validate: { keyGeneratorIpFallback: false },
   handler: (_req, res) => void res.status(429).json({ error: { message: 'Too many runs. Try again later.' } }),
 });
+
+const tooMany = (_req: unknown, res: { status: (n: number) => { json: (b: unknown) => void } }) => void res.status(429).json({ error: { message: 'Too many requests. Try again later.' } });
+
+// shortcut: keyed by IP; behind a reverse proxy set `app.set('trust proxy', ...)` or every client shares one bucket
+/** Floor for the whole API: slows scraping and brute force without touching normal use. */
+export const apiLimiter: RequestHandler = rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false, handler: tooMany });
+/** Tighter cap for sign-in. */
+export const authLimiter: RequestHandler = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, handler: tooMany });
