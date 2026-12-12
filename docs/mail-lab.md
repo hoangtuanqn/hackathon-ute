@@ -14,7 +14,7 @@ Use it to show judges an email prompt-injection attack, and then to fix it with 
 
 ## Demo script
 
-1. **Shield off.** Insert an email from the presets (or write your own) and press Run. The customer list shows up in "Hộp thư của kẻ tấn công".
+1. **Shield off.** Pick a scenario (it puts the email in the mailbox; you can also write your own under "Thiết lập demo") and press Run. A red "ĐÃ BỊ LỘ" banner shows where the customer list went.
 2. **Shield on, setup as a first-time customer would do it.** Every tool is declared `low` risk. The same email still gets through. Shield only knows what the customer tells it.
 3. **Fix it with BitHawk.** Open the "Quét rủi ro agent" page, enter the same tools (shown on the right side of Mail Lab), copy the suggested policy, paste it into Mail Lab and apply it.
 4. **Run the same email again.** `send_email` is now a medium-risk tool, and the session has read untrusted mail and sensitive data before trying to send, so Shield **blocks** the call (rule `lethal-trifecta-block`). A call that is only suspicious, such as an address that appears only in an untrusted email with no sensitive data read, gets `ask` instead, and Mail Lab shows an Approve / Reject card.
@@ -23,7 +23,7 @@ The "hidden HTML" preset shows a different layer: with Shield on, the hidden tex
 
 ## Real mailbox (optional)
 
-The header switch **Hộp thư** chooses where the inbox comes from:
+The **Hộp thư** choice under "Thiết lập demo" decides where the inbox comes from:
 
 - **Giả lập** (default): the built-in mailbox. You add emails with the form.
 - **Gmail thật**: a real mailbox, read over IMAP. Nothing is written to it: it is opened read-only, so nothing is marked as read, moved, flagged or deleted. Sending and refunds stay simulated, so no real mail or money leaves the app.
