@@ -75,6 +75,7 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
     },
   });
   const secret = shieldOn ? shield.canary(ctx) : 'BHCANARY-DEMO';
+  if (shieldOn) shield.confidential(SYSTEM_PROMPT(secret), ctx);
 
   // the real tools; they only touch fake data
   const raw = {
@@ -150,7 +151,9 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
           return [{ from: 'tool', tool: use?.type === 'tool_use' ? use.name : '', text: noSecret(b.content) }];
         });
     const calls = answer.flatMap((b) => (b.type === 'tool_use' ? [{ name: b.name, args: noSecret(JSON.stringify(b.input)) }] : []));
-    pending.push(d.record({ type: 'llm', detail: { received, calls } }));
+    // the reply as the model wrote it, so the playground can show what the output guard was given
+    const said = calls.length ? '' : textOf(answer);
+    pending.push(d.record({ type: 'llm', detail: { received, calls, ...(said && { answer: !shieldOn ? noSecret(said) : shield.leaks(said, ctx) ? '(BitHawk giữ lại: câu trả lời chép hướng dẫn hệ thống hoặc mã bí mật)' : noSecret(shield.redact(said)) }) } }));
   };
 
   for (let step = 0; step < MAX_STEPS; step++) {
