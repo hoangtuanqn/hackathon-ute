@@ -198,7 +198,7 @@ Open `/playground` after signing in.
 3. Press **Reset**, switch Shield **on** and run again. The call is blocked or an approval request appears (and a Telegram message if linked). The attacker mailbox stays empty.
 4. Other scenarios: **Normal task** (works with Shield on), **Sensitive data** (PII is masked before the model) and **Prompt leak** (the canary blocks the reply).
 
-All data and emails are invented, and nothing is really sent. Real models usually refuse the hidden instruction, so the **Gullible agent (simulated)** checkbox (ticked for the two attack scenarios) replaces the model with a scripted agent that obeys the email. That makes steps 2 and 3 repeatable, and the page says it is a simulation. Untick it to use the real model.
+All data and emails are invented, and nothing is really sent. Real models usually refuse the hidden instruction, so the **Gullible agent (simulated)** checkbox (ticked for the four attack scenarios) replaces the model with a scripted agent that obeys whatever it is told. That makes steps 2 and 3 repeatable, and the page says it is a simulation. Untick it to use the real model.
 
 ## Limits
 
