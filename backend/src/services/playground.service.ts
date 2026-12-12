@@ -42,7 +42,7 @@ export const playgroundService = {
       .then((reply) => runRepository.update(id, { status: 'done', reply }))
       .catch((err: unknown) => {
         console.error(err);
-        return runRepository.update(id, { status: 'error', error: err instanceof Error ? err.message.slice(0, 480) : 'Agent failed' });
+        return runRepository.update(id, { status: 'error', error: 'Agent gặp lỗi. Chi tiết nằm trong log của máy chủ.' }); // the raw message can hold upstream or database details
       });
     return { id };
   },

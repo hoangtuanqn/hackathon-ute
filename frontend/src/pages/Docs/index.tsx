@@ -120,7 +120,7 @@ export default function Docs() {
           </ul>
         </nav>
         <article className="min-w-0 max-w-3xl pb-24 text-[15px]">
-          <Markdown remarkPlugins={[remarkGfm]} components={md}>{guide}</Markdown>
+          <Markdown remarkPlugins={[remarkGfm]} disallowedElements={['img']} components={md}>{guide}</Markdown>
         </article>
       </div>
     </>
