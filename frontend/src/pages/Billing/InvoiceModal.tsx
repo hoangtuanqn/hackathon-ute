@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { invoiceRequest } from '@/api-requests/billing.requests';
 import Button from '@/components/ui/Button';
+import Icon from '@/components/ui/Icon';
 import Modal from '@/components/ui/Modal';
 import { fetchAccount } from '@/features/account/accountSlice';
 import { useAppDispatch } from '@/hooks/useRedux';
 import { vnd } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import type { Invoice } from '@/types/billing';
 
 function Line({ label, value, copy }: { label: string; value: string; copy?: string }) {
@@ -19,16 +21,22 @@ function Line({ label, value, copy }: { label: string; value: string; copy?: str
   return (
     <div className="flex items-center justify-between gap-3 py-2">
       <dt>{label}</dt>
-      <dd className="flex items-center gap-2 text-right font-semibold tabular-nums text-ink">
-        {value}
+      <dd className="flex items-center gap-1.5 text-right font-semibold tabular-nums text-ink">
+        <span>{value}</span>
         {copy && (
           <button
             type="button"
             onClick={() => void navigator.clipboard.writeText(copy).then(() => setCopied(true)).catch(() => {})}
-            className="text-xs font-semibold text-blue hover:underline"
-            aria-label={`Sao chép ${label.toLowerCase()}`}
+            className={cn(
+              'inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/30',
+              copied
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-600'
+                : 'border-transparent text-sub hover:border-line hover:bg-cream hover:text-blue',
+            )}
+            aria-label={copied ? `Đã sao chép ${label.toLowerCase()}` : `Sao chép ${label.toLowerCase()}`}
+            title={copied ? 'Đã sao chép' : 'Sao chép'}
           >
-            {copied ? 'Đã chép' : 'Chép'}
+            <Icon name={copied ? 'check' : 'copy'} className="h-4 w-4" />
           </button>
         )}
       </dd>
