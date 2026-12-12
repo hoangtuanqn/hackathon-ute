@@ -1,19 +1,23 @@
+import { z } from 'zod';
 import { env } from '../configs/env.js';
 import type { Block } from './playground/agent.service.js';
 
 // Cửa duy nhất để backend gọi AI server (Python).
-async function callAI<T>(path: string, body: unknown): Promise<T> {
+async function callAI<T>(path: string, body: unknown, timeoutMs = 30_000): Promise<T> {
   const res = await fetch(`${env.AI_URL}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(env.AI_INTERNAL_KEY && { 'x-internal-key': env.AI_INTERNAL_KEY }) },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`AI server ${res.status}: ${await res.text()}`);
   return (await res.json()) as T;
 }
 
+const piiSchema = z.object({ items: z.array(z.object({ type: z.enum(['NAME', 'ADDRESS', 'ORDER_ID', 'BANK_ACCOUNT']), text: z.string() })) });
+
 export const aiService = {
+  detectPii: async (text: string) => piiSchema.parse(await callAI('/pii/detect', { text }, 15_000)).items,
   chat: (message: string) => callAI<{ reply: string }>('/chat', { message }),
   agentStep: (i: { system: string; messages: unknown[]; tools: unknown[] }) => callAI<{ content: Block[] }>('/agent/step', i),
 };
