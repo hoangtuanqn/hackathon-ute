@@ -20,8 +20,8 @@ const piiSchema = z.object({ items: z.array(z.object({ type: z.enum(['NAME', 'AD
 export type PiiProvider = 'local' | 'cloud';
 
 export const aiService = {
-  // long texts are tagged window by window on CPU, so the wait grows with the length
-  detectPii: async (text: string, provider: PiiProvider) => piiSchema.parse(await callAI('/pii/detect', { text, provider }, 15_000 + Math.ceil(text.length / 2))).items,
+  // CPU tagging takes about 1 ms a character, and the first call may still be waiting for the model to load
+  detectPii: async (text: string, provider: PiiProvider) => piiSchema.parse(await callAI('/pii/detect', { text, provider }, 30_000 + text.length * 2)).items,
   classifyIntent: (prompt: string) => callAI<{ declaredIntent: string; allowedEffects: ToolEffect[] }>('/intent/classify', { prompt }, 15_000),
   chat: (message: string) => callAI<{ reply: string }>('/chat', { message }),
   agentStep: (i: { system: string; messages: unknown[]; tools: unknown[] }) =>
