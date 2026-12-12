@@ -50,7 +50,7 @@ def agent_step(body: AgentStepIn):
         raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
     try:
         r = Anthropic(timeout=25).messages.create(
-            model=MODEL, max_tokens=1024, temperature=0,
+            model=MODEL, max_tokens=1024,
             system=body.system, messages=body.messages, tools=body.tools,
         )
     except Exception as e:  # model/network failure -> 502 so the backend can mark the run failed
