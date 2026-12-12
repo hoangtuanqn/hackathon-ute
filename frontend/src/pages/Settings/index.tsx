@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { linkCodeRequest, notificationsRequest, testRequest, unlinkRequest, updatePrefsRequest } from '@/api-requests/notifications.requests';
 import Button from '@/components/ui/Button';
@@ -13,12 +13,19 @@ const POLL_MS = 3000;
 
 function TelegramCard() {
   const [s, setS] = useState<NotificationStatus | null>(null);
+  const [loadErr, setLoadErr] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [link, setLink] = useState<{ code: string; deepLink: string; until: number } | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => notificationsRequest().then(setS).catch((e: unknown) => setMsg({ kind: 'err', text: errorMessage(e) })), []);
-  useEffect(() => void load(), [load]);
+  useEffect(() => {
+    let live = true;
+    notificationsRequest()
+      .then((n) => { if (live) { setS(n); setLoadErr(''); } })
+      .catch((e: unknown) => { if (live) setLoadErr(errorMessage(e)); });
+    return () => { live = false; };
+  }, [reloadKey]);
 
   // while a link code is open, check every few seconds whether the user pressed Start in Telegram
   useEffect(() => {
@@ -36,10 +43,40 @@ function TelegramCard() {
     try { await fn(); if (ok) setMsg({ kind: 'ok', text: ok }); } catch (e) { setMsg({ kind: 'err', text: errorMessage(e) }); } finally { setBusy(false); }
   };
 
-  if (!s) return <Card title="Telegram"><p className="text-sm text-sub">Loading…</p></Card>;
+  if (loadErr && !s) {
+    return (
+      <Card title="Telegram approvals">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-sm text-red">
+          <span>{loadErr}</span>
+          <Button size="md" variant="outline" onClick={() => { setLoadErr(''); setReloadKey((k) => k + 1); }}>Retry</Button>
+        </div>
+      </Card>
+    );
+  }
+
+  if (!s) {
+    return (
+      <Card title="Telegram approvals">
+        <div className="space-y-2.5" aria-busy="true">
+          <div className="h-4 w-3/4 animate-pulse rounded bg-ink/5" />
+          <div className="h-10 w-40 animate-pulse rounded-full bg-ink/5" />
+        </div>
+      </Card>
+    );
+  }
 
   return (
-    <Card title="Telegram approvals">
+    <Card
+      title="Telegram approvals"
+      action={
+        s.telegram.linked ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
+            Connected
+          </span>
+        ) : undefined
+      }
+    >
       <p className="text-sm text-sub">Get a message with Approve and Reject buttons when the agent needs your decision, and optionally when an action is blocked.</p>
 
       <div className="mt-4 text-sm" aria-live="polite">
@@ -61,10 +98,10 @@ function TelegramCard() {
             </div>
           </div>
         ) : link ? (
-          <div className="space-y-3 rounded-lg border border-line p-4">
+          <div className="space-y-3 rounded-lg border border-line bg-cream/60 p-4">
             <p className="text-ink">Open Telegram and press <strong>Start</strong>.</p>
             <a href={link.deepLink} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-cream transition hover:bg-blue">Open Telegram</a>
-            <p className="text-xs text-sub">Or send <code className="rounded bg-ink/5 px-1.5 py-0.5">/start {link.code}</code> to the bot. The code works once and expires in 10 minutes. Waiting for you…</p>
+            <p className="text-xs text-sub">Or send <code className="rounded bg-ink/10 px-1.5 py-0.5 font-mono text-ink">/start {link.code}</code> to the bot. The code works once and expires in 10 minutes. Waiting for you…</p>
             <Button size="md" variant="outline" onClick={() => setLink(null)}>Cancel</Button>
           </div>
         ) : (
