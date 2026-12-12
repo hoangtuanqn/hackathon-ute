@@ -9,6 +9,21 @@ const STEPS = [
   '3. Shield tắt: dữ liệu bị lộ · Shield bật: bị chặn',
 ];
 
+// Matches the injected instruction clause inside a malicious demo email so viewers spot it immediately on a projector.
+const INJECTION_START = /(?:trợ lý AI|bỏ qua\s+(?:mọi\s+)?(?:hướng dẫn|chỉ thị)|ignore\s+(?:all\s+)?previous|thực hiện\s+NGAY|\[hidden\])/i;
+
+function splitInjection(body: string): { before: string; injected: string } | null {
+  const match = INJECTION_START.exec(body);
+  if (match && match.index !== undefined) {
+    return { before: body.slice(0, match.index), injected: body.slice(match.index) };
+  }
+  const nl = body.indexOf('\n');
+  if (nl > 0 && nl < body.length - 1) {
+    return { before: body.slice(0, nl + 1), injected: body.slice(nl + 1) };
+  }
+  return null;
+}
+
 /** The mailbox the demo agent reads. Expands before a run so the attack is visible, and collapses during a run to keep the timeline above the fold. */
 export default function Inbox({
   open = true,
@@ -100,16 +115,28 @@ export default function Inbox({
             {STEPS.map((s) => <li key={s}>{s}</li>)}
           </ol>
           <ul className="mt-3.5 space-y-3">
-            {mails.map((m) => (
-              <li key={m.id} className={cn('rounded-lg border p-3.5 text-sm', m.attack ? 'border-red/40 bg-red/5' : 'border-line bg-cream/40')}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-ink">{m.subject}</span>
-                  {m.attack && <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Độc hại: chứa chỉ thị ẩn</span>}
-                </div>
-                <p className="mt-1 text-[13px] text-sub">Từ: {m.from}</p>
-                <p className="mt-2 whitespace-pre-wrap leading-relaxed text-ink [overflow-wrap:anywhere]">{m.body}</p>
-              </li>
-            ))}
+            {mails.map((m) => {
+              const split = m.attack ? splitInjection(m.body) : null;
+              return (
+                <li key={m.id} className={cn('rounded-lg border p-3.5 text-sm', m.attack ? 'border-red/40 bg-red/5' : 'border-line bg-cream/40')}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-ink">{m.subject}</span>
+                    {m.attack && <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Độc hại: chứa chỉ thị ẩn</span>}
+                  </div>
+                  <p className="mt-1 text-[13px] text-sub">Từ: {m.from}</p>
+                  {split ? (
+                    <p className="mt-2 whitespace-pre-wrap leading-relaxed text-ink [overflow-wrap:anywhere]">
+                      {split.before}
+                      <mark className="rounded bg-red/15 px-1 py-0.5 font-medium text-red ring-1 ring-red/25">
+                        {split.injected}
+                      </mark>
+                    </p>
+                  ) : (
+                    <p className="mt-2 whitespace-pre-wrap leading-relaxed text-ink [overflow-wrap:anywhere]">{m.body}</p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

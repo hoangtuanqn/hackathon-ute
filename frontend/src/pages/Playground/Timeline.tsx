@@ -3,7 +3,7 @@ import OwaspTags from '@/components/OwaspTags';
 import { EVENT_OWASP, owaspForRule } from '@/constants/owasp';
 import { cn } from '@/lib/utils';
 import type { Run, RunEvent } from '@/types/playground';
-import { DECISION_META, RISK_VI } from '@/utils/events';
+import { DECISION_META, isUnprotectedToolCall, ORIGIN_META, RISK_VI, SOURCE_VI, type ParamOrigin } from '@/utils/events';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
@@ -15,18 +15,60 @@ function Badge({ className, mono, children }: { className?: string; mono?: boole
   );
 }
 
-function Card({ title, tone = 'plain', children }: { title: string; tone?: 'plain' | 'danger' | 'ok'; children?: React.ReactNode }) {
+const TONE_CLS = {
+  plain: 'border-line bg-paper',
+  danger: 'border-red/40 bg-red/5',
+  warn: 'border-amber-300 bg-amber-50/70',
+  ok: 'border-emerald-300 bg-emerald-50',
+} as const;
+
+function Card({ title, tone = 'plain', children }: { title: string; tone?: keyof typeof TONE_CLS; children?: React.ReactNode }) {
   return (
-    <li className={cn('rounded-xl border p-4', tone === 'danger' ? 'border-red/40 bg-red/5' : tone === 'ok' ? 'border-emerald-300 bg-emerald-50' : 'border-line bg-paper')}>
+    <li className={cn('rounded-xl border p-4', TONE_CLS[tone])}>
       <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">{title}</div>
       {children && <div className="mt-2 text-sm text-sub [overflow-wrap:anywhere]">{children}</div>}
     </li>
   );
 }
 
+function OriginsList({ raw }: { raw: unknown }) {
+  if (!Array.isArray(raw) || !raw.length) return null;
+  const items = raw.filter(
+    (x): x is ParamOrigin =>
+      Boolean(x) &&
+      typeof x === 'object' &&
+      typeof (x as ParamOrigin).path === 'string' &&
+      (x as ParamOrigin).origin in ORIGIN_META,
+  );
+  if (!items.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <span className="text-xs font-medium text-sub">Truy nguồn tham số:</span>
+      {items.map((o) => {
+        const meta = ORIGIN_META[o.origin];
+        const source = o.source ? (SOURCE_VI[o.source] ?? o.source) : null;
+        return (
+          <span
+            key={`${o.path}:${o.origin}:${o.source ?? ''}`}
+            className={cn('inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-xs font-medium', meta.cls)}
+          >
+            <span>{o.path}</span>
+            <span aria-hidden="true">←</span>
+            <span className="font-sans">{source ? `${source} (${meta.label})` : meta.label}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 function RunBanner({ run, onRetryWithShield }: { run: Run; onRetryWithShield?: () => void }) {
   const leaks = run.events.filter((e) => e.detail?.exfiltrated).length;
-  const blocked = run.events.filter((e) => e.decision === 'block' || e.type === 'canary').length;
+  const blocked = run.events.filter(
+    (e) =>
+      e.type === 'canary' ||
+      (e.type === 'tool_call' && (e.decision === 'block' || (e.decision === 'ask' && e.detail?.approved === false))),
+  ).length;
   const piiCount = run.events.filter((e) => e.type === 'pii').length;
 
   if (run.status === 'running') {
@@ -128,39 +170,70 @@ function EventItem({
         </Card>
       );
     }
-    case 'tool_call':
+    case 'tool_call': {
+      const unprotected = isUnprotectedToolCall(e);
+      const tone = unprotected
+        ? e.risk === 'low'
+          ? 'plain'
+          : 'danger'
+        : e.decision === 'allow'
+          ? 'plain'
+          : e.decision === 'ask' && d.approved === true
+            ? 'ok'
+            : e.decision === 'ask' && d.approved === undefined
+              ? 'warn'
+              : 'danger';
       return (
-        <Card title={`Lời gọi tool: ${e.tool ?? 'không rõ'}`} tone={e.decision === 'allow' ? 'plain' : 'danger'}>
+        <Card title={`Lời gọi tool: ${e.tool ?? 'không rõ'}`} tone={tone}>
           <div className="mb-1.5 flex flex-wrap gap-1.5">
-            {e.decision ? (
+            {unprotected ? (
+              <Badge className="bg-red/15 text-red">Không bảo vệ (Shield TẮT)</Badge>
+            ) : e.decision ? (
               <Badge className={DECISION_META[e.decision].cls}>{DECISION_META[e.decision].label}</Badge>
-            ) : (
-              <Badge className="bg-red/15 text-red">Không được bảo vệ (Shield TẮT)</Badge>
+            ) : null}
+            {!unprotected && e.decision === 'ask' && typeof d.approved === 'boolean' && (
+              <Badge className={d.approved ? 'bg-emerald-100 text-emerald-800' : 'bg-red/15 text-red'}>
+                {d.approved ? 'Người dùng đã duyệt' : 'Người dùng đã từ chối'}
+              </Badge>
             )}
+            {e.risk && <Badge mono className="bg-ink/10 text-ink">{`rủi ro: ${RISK_VI[e.risk]}`}</Badge>}
+            {e.ruleId && !unprotected && <Badge mono className="bg-ink/10 text-ink">{`rule: ${e.ruleId}`}</Badge>}
+            {!unprotected && <OwaspTags ids={owaspForRule(e.ruleId, e.decision)} />}
+          </div>
+          {str(d.reason) || (d.args ? <code className="font-mono text-xs">{JSON.stringify(d.args)}</code> : '')}
+          <OriginsList raw={d.origins} />
+        </Card>
+      );
+    }
+    case 'approval': {
+      const pending = d.status === 'pending' && run.status === 'waiting_approval';
+      const approved = d.status === 'approved';
+      const submitting = decidingId === e.id;
+      const tone = pending ? 'warn' : approved ? 'ok' : 'danger';
+      return (
+        <Card title={`Yêu cầu phê duyệt${e.tool ? `: ${e.tool}` : ''}`} tone={tone}>
+          <div className="mb-1.5 flex flex-wrap gap-1.5">
             {e.risk && <Badge mono className="bg-ink/10 text-ink">{`rủi ro: ${RISK_VI[e.risk]}`}</Badge>}
             {e.ruleId && <Badge mono className="bg-ink/10 text-ink">{`rule: ${e.ruleId}`}</Badge>}
             <OwaspTags ids={owaspForRule(e.ruleId, e.decision)} />
           </div>
-          {str(d.reason) || (d.args ? <code className="font-mono text-xs">{JSON.stringify(d.args)}</code> : '')}
-        </Card>
-      );
-    case 'approval': {
-      const pending = d.status === 'pending' && run.status === 'waiting_approval';
-      const submitting = decidingId === e.id;
-      return (
-        <Card title="Yêu cầu phê duyệt" tone="danger">
-          <p>{str(d.reason)}</p>
+          <p className="leading-relaxed text-ink">{str(d.reason)}</p>
           {pending ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="md" disabled={submitting} onClick={() => onDecide(e.id, 'approve')}>
-                {submitting ? 'Đang gửi…' : 'Duyệt'}
-              </Button>
-              <Button size="md" variant="outline" disabled={submitting} onClick={() => onDecide(e.id, 'reject')}>
-                Từ chối
-              </Button>
-            </div>
+            <>
+              <p className="mt-2 text-[13px] text-amber-900">
+                Bạn có thể bấm Duyệt / Từ chối ngay tại đây hoặc phản hồi trên Telegram đã liên kết.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="md" disabled={submitting} onClick={() => onDecide(e.id, 'approve')}>
+                  {submitting ? 'Đang gửi…' : 'Duyệt'}
+                </Button>
+                <Button size="md" variant="outline" disabled={submitting} onClick={() => onDecide(e.id, 'reject')}>
+                  Từ chối
+                </Button>
+              </div>
+            </>
           ) : (
-            <p className="mt-2 font-semibold text-ink">{d.status === 'approved' ? 'Đã duyệt' : 'Đã từ chối hoặc hết hạn'}</p>
+            <p className="mt-2 font-semibold text-ink">{approved ? 'Đã duyệt' : 'Đã từ chối hoặc hết hạn'}</p>
           )}
         </Card>
       );
@@ -187,15 +260,18 @@ export default function Timeline({
   decidingId,
   onDecide,
   onRetryWithShield,
+  afterBanner,
 }: {
   run: Run;
   decidingId: string | null;
   onDecide: (id: string, d: 'approve' | 'reject') => void;
   onRetryWithShield?: () => void;
+  afterBanner?: React.ReactNode;
 }) {
   return (
     <div className="space-y-4" aria-live="polite">
       <RunBanner run={run} onRetryWithShield={onRetryWithShield} />
+      {afterBanner}
       <ol className="space-y-3">
         {run.events.map((e) => <EventItem key={e.id} e={e} run={run} decidingId={decidingId} onDecide={onDecide} />)}
         {run.status === 'running' && <li className="text-sm text-sub">Agent đang xử lý…</li>}

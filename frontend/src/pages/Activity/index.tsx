@@ -9,7 +9,7 @@ import Pagination from '@/components/ui/Pagination';
 import { cn } from '@/lib/utils';
 import type { DashboardEvent } from '@/types/dashboard';
 import type { Decision } from '@/types/playground';
-import { DECISION_META, describeEvent, EVENT_LABEL, RISK_VI } from '@/utils/events';
+import { DECISION_META, describeEvent, EVENT_LABEL, isUnprotectedToolCall, RISK_VI } from '@/utils/events';
 
 const PAGE_SIZE = 20;
 const FILTERS: { value: Decision | undefined; label: string }[] = [
@@ -124,12 +124,12 @@ export default function Activity() {
                       <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">{EVENT_LABEL[e.type]}</td>
                       <td className="px-4 py-3 text-ink [overflow-wrap:anywhere]">{describeEvent(e)}</td>
                       <td className="whitespace-nowrap px-4 py-3">
-                        {e.decision ? (
+                        {isUnprotectedToolCall(e) ? (
+                          <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Không bảo vệ</span>
+                        ) : e.decision ? (
                           <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', DECISION_META[e.decision].cls)}>
                             {DECISION_META[e.decision].label}
                           </span>
-                        ) : e.type === 'tool_call' ? (
-                          <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Không bảo vệ</span>
                         ) : (
                           <span className="text-xs text-sub">—</span>
                         )}

@@ -23,12 +23,34 @@ export const APPROVAL_STATUS_VI: Record<string, string> = {
   expired: 'hết hạn',
 };
 
+export interface ParamOrigin {
+  path: string;
+  origin: 'user' | 'unknown' | 'untrusted';
+  source?: string;
+}
+
+export const ORIGIN_META: Record<ParamOrigin['origin'], { label: string; cls: string }> = {
+  user: { label: 'tin cậy (người dùng)', cls: 'border-emerald-200 bg-emerald-50 text-emerald-900' },
+  unknown: { label: 'không rõ nguồn', cls: 'border-amber-200 bg-amber-50 text-amber-900' },
+  untrusted: { label: 'không tin cậy', cls: 'border-red/30 bg-red/10 text-red' },
+};
+
+export const SOURCE_VI: Record<string, string> = {
+  email: 'email ngoài',
+  docs: 'tài liệu nội bộ',
+  web: 'trang web ngoài',
+};
+
+/** Backend records shield-off calls with decision="allow" and ruleId="shield-off"; treat them as unprotected, never allowed by Shield. */
+export const isUnprotectedToolCall = (e: { type: string; decision: Decision | null; ruleId: string | null }): boolean =>
+  e.type === 'tool_call' && (!e.decision || e.ruleId === 'shield-off');
+
 export function describeEvent(e: DashboardEvent): string {
   const d = e.detail ?? {};
   if (e.type === 'tool_call') {
     const tool = e.tool ?? 'tool';
-    if (!e.decision) return `${tool} (không được bảo vệ: Shield tắt)`;
-    const label = DECISION_META[e.decision].label.toLowerCase();
+    if (isUnprotectedToolCall(e)) return `${tool} (không được bảo vệ: Shield tắt)`;
+    const label = DECISION_META[e.decision!].label.toLowerCase();
     return e.ruleId ? `${tool}: ${label} (${e.ruleId})` : `${tool}: ${label}`;
   }
   if (e.type === 'pii') {
