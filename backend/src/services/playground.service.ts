@@ -1,0 +1,58 @@
+import type { Prisma } from '../generated/prisma/client.js';
+import { runRepository } from '../repositories/run.repositories.js';
+import { AppError } from '../utils/appError.js';
+import { aiService } from './ai.service.js';
+import { runAgent, type EventInput, type Llm } from './playground/agent.service.js';
+import { settle, waitApproval } from './playground/approvals.js';
+
+const llm: Llm = (i) => aiService.agentStep(i);
+
+/** Event writer: seq is assigned synchronously and writes are chained, so the timeline order is stable. */
+function recorder(runId: string) {
+  let seq = 0;
+  let chain: Promise<unknown> = Promise.resolve();
+  return (e: EventInput): Promise<string> => {
+    const n = seq++;
+    const p = chain.then(() => runRepository.addEvent({ runId, seq: n, ...e, detail: e.detail as Prisma.InputJsonValue | undefined }));
+    chain = p.catch(() => undefined);
+    return p.then((r) => r.id);
+  };
+}
+
+export const playgroundService = {
+  async start(userId: string, prompt: string, shieldOn: boolean, model: Llm = llm) {
+    const { id } = await runRepository.create({ userId, prompt, shieldOn });
+    const record = recorder(id);
+    // runs in the background; the client polls GET /runs/:id
+    void runAgent(prompt, shieldOn, {
+      runId: id,
+      llm: model,
+      record,
+      setStatus: async (status) => void (await runRepository.update(id, { status })),
+      markApproval: async (eventId, ok) => {
+        const ev = await runRepository.findEvent(eventId);
+        await runRepository.updateEventDetail(eventId, { ...(ev?.detail as object), status: ok ? 'approved' : 'rejected' });
+      },
+      waitApproval: (eventId) => waitApproval(eventId, id),
+    })
+      .then((reply) => runRepository.update(id, { status: 'done', reply }))
+      .catch((err: unknown) => {
+        console.error(err);
+        return runRepository.update(id, { status: 'error', error: err instanceof Error ? err.message.slice(0, 480) : 'Agent failed' });
+      });
+    return { id };
+  },
+
+  async get(userId: string, id: string) {
+    const run = await runRepository.findForUser(id, userId);
+    if (!run) throw new AppError(404, 'Run not found');
+    return run;
+  },
+
+  async decide(userId: string, eventId: string, approve: boolean) {
+    const ev = await runRepository.findEvent(eventId);
+    if (!ev || ev.run.userId !== userId) throw new AppError(404, 'Approval not found');
+    if (!settle(eventId, approve)) throw new AppError(409, 'Approval already decided or expired');
+    return { ok: true };
+  },
+};
