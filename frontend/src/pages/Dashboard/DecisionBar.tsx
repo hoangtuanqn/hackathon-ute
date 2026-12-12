@@ -13,17 +13,15 @@ export default function DecisionBar({ counts }: { counts: Record<Decision, numbe
   const summary = PARTS.map((p) => `${counts[p.key]} ${p.label.toLowerCase()}`).join(', ');
   return (
     <div>
-      <div role="img" aria-label={`Quyết định cho lời gọi tool: ${summary}`} className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-ink/10">
+      <div role="img" aria-label={`Quyết định cho lời gọi tool: ${summary}`} className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-ink/10">
         {PARTS.map((p) => counts[p.key] > 0 && <span key={p.key} className={cn('first:rounded-l-full last:rounded-r-full', p.bar)} style={{ flexGrow: counts[p.key] }} />)}
       </div>
-      <dl className="mt-4 grid grid-cols-3 gap-4">
+      <dl className="mt-3 space-y-1.5">
         {PARTS.map((p) => (
-          <div key={p.key}>
-            <dt className="flex items-center gap-2 text-sm text-sub"><span className={cn('h-2.5 w-2.5 rounded-sm', p.dot)} aria-hidden="true" />{p.label}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">
-              {counts[p.key].toLocaleString('vi-VN')}
-              <span className="ml-1.5 text-sm font-normal text-sub">{total ? Math.round((counts[p.key] / total) * 100) : 0}%</span>
-            </dd>
+          <div key={p.key} className="flex items-center gap-2 text-[13px]">
+            <dt className="flex flex-1 items-center gap-2 text-sub"><span className={cn('h-2 w-2 rounded-full', p.dot)} aria-hidden="true" />{p.label}</dt>
+            <dd className="tabular-nums text-ink">{counts[p.key].toLocaleString('vi-VN')}</dd>
+            <dd className="w-9 text-right tabular-nums text-sub">{total ? Math.round((counts[p.key] / total) * 100) : 0}%</dd>
           </div>
         ))}
       </dl>
