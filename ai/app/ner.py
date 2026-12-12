@@ -9,8 +9,8 @@ SEAL_REPO = "flowops-vn/seal-pii"  # pretrained Vietnamese GLiNER, Apache-2.0
 SEAL_DIR = Path(__file__).resolve().parents[1] / "models" / "seal-pii"  # used when the files were downloaded by hand
 # the labels it was trained on; those mapped to None are asked for so they absorb amounts and phones, then dropped
 SEAL_LABELS = {
-    "person": "NAME", "street address": "ADDRESS", "bank account number": "BANK_ACCOUNT", "order code": "ORDER_ID",
-    **dict.fromkeys(["phone number", "national id number", "tax code", "vehicle license plate", "organization", "money amount", "email", "gps coordinates"]),
+    "person": "NAME", "street address": "ADDRESS", "bank account number": "BANK_ACCOUNT", "order code": "ORDER_ID", "tax code": "TAX_CODE",
+    **dict.fromkeys(["phone number", "national id number", "vehicle license plate", "organization", "money amount", "email", "gps coordinates"]),
 }
 WINDOW, OVERLAP = 180, 40  # words; the model silently ignores what is past its length limit
 _loading = threading.Lock()
