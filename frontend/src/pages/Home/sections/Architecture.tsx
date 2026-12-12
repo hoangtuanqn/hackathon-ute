@@ -15,12 +15,12 @@ export default function Architecture() {
         <div className="space-y-3">{['Web and mobile apps', 'Partner integrations', 'AI agents'].map((t, i) => <Reveal key={t} delay={i} className={lift}>{t}</Reveal>)}</div>
         <Arrow />
         <Reveal className="rounded-3xl bg-ink p-6 text-cream">
-          <p className="font-mono text-xs uppercase tracking-widest text-sky">BitHawk gateway</p>
-          <ol className="mt-5 space-y-2 text-sm">
+          <p className="font-mono text-[13px] font-medium uppercase tracking-widest text-sky">BitHawk gateway</p>
+          <ol className="mt-5 space-y-2 text-[15px]">
             {stages.map((t, i) => (
-              <li key={t} className="flex items-center gap-3 rounded-lg bg-white/5 px-4 py-2.5 transition-colors hover:bg-white/10"><span className="font-mono text-xs text-sky">0{i + 1}</span>{t}</li>
+              <li key={t} className="flex items-center gap-3 rounded-lg bg-white/5 px-4 py-2.5 transition-colors hover:bg-white/10"><span className="font-mono text-[13px] text-sky">0{i + 1}</span>{t}</li>
             ))}
-            <li className="flex items-center gap-3 rounded-lg bg-blue px-4 py-2.5 font-semibold"><span className="font-mono text-xs text-white/70">05</span>Allow · block · ask a human</li>
+            <li className="flex items-center gap-3 rounded-lg bg-blue px-4 py-2.5 font-semibold"><span className="font-mono text-[13px] text-white/75">05</span>Allow · block · ask a human</li>
           </ol>
         </Reveal>
         <Arrow />

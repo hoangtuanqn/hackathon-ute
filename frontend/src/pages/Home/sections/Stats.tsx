@@ -7,7 +7,7 @@ export default function Stats() {
   return (
     <>
       <div className="mt-16 overflow-hidden border-y border-line bg-paper py-4 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]" aria-label="Threats covered">
-        <div className="flex w-max animate-marquee gap-12 font-mono text-xs uppercase tracking-[.18em] text-sub hover:[animation-play-state:paused]">
+        <div className="flex w-max animate-marquee gap-12 font-mono text-[13px] font-medium uppercase tracking-[.16em] text-sub hover:[animation-play-state:paused]">
           {marquee.map((t, i) => (
             <span key={i} className="flex items-center gap-12">{t}<i className="h-1 w-1 rounded-full bg-blue/60" /></span>
           ))}
@@ -22,12 +22,12 @@ export default function Stats() {
             [<><CountUp end={100} />%</>, 'Of decisions come with a stated reason'],
           ].map(([value, caption], i) => (
             <div key={i} className="lg:px-8 lg:first:pl-0 lg:last:pr-0">
-              <p className="font-serif text-5xl font-medium tracking-tight">{value}</p>
-              <p className="mt-2 text-sm text-sub">{caption}</p>
+              <p className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{value}</p>
+              <p className="mt-2 text-[15px] text-sub">{caption}</p>
             </div>
           ))}
         </div>
-        <p className="mx-auto max-w-6xl px-6 pb-5 text-xs text-sub">Figures are design targets and will be replaced with measured results.</p>
+        <p className="mx-auto max-w-6xl px-6 pb-5 text-[13px] text-sub">Figures are design targets and will be replaced with measured results.</p>
       </section>
     </>
   );

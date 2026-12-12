@@ -65,7 +65,7 @@ function BlockedChart({ onSelect, activeIndex }: { onSelect: (i: number | null) 
       )}
       <g style={{ opacity: drawn ? 1 : 0, transition: 'opacity .4s 1s' }}>
         <circle cx="350" cy="40" r="6" fill="#C8321F" />
-        <text x="364" y="30" fontSize="12" fontFamily="JetBrains Mono" fill="#C8321F">attack wave 14:00</text>
+        <text x="364" y="30" fontSize="13" fontFamily="JetBrains Mono" fill="#C8321F">attack wave 14:00</text>
       </g>
       {POINTS.map((p, i) => {
         const isHot = activeIndex === i;
@@ -84,7 +84,7 @@ function BlockedChart({ onSelect, activeIndex }: { onSelect: (i: number | null) 
           </g>
         );
       })}
-      <g fontSize="11" fontFamily="JetBrains Mono" fill="#6A655A">
+      <g fontSize="12" fontFamily="JetBrains Mono" fill="#6A655A">
         {X_TICKS.map((p, i) => (
           <text
             key={p.time}
@@ -111,8 +111,8 @@ export default function Observability() {
         <div className="mt-12 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
           <Reveal as="figure" className="rounded-3xl border border-line bg-cream p-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold">Blocked requests per hour</p>
-              <span className="font-mono text-xs tabular-nums text-sub">
+              <p className="font-display text-base font-bold">Blocked requests per hour</p>
+              <span className="font-mono text-[13px] tabular-nums text-sub">
                 {active ? (
                   <span className={active.spike ? 'font-semibold text-red' : 'font-semibold text-blue'}>
                     {active.time} · {active.count} blocked
@@ -123,11 +123,11 @@ export default function Observability() {
               </span>
             </div>
             <BlockedChart activeIndex={activeIndex} onSelect={setActiveIndex} />
-            <figcaption className="mt-2 font-mono text-xs text-sub">Fig. 2 — Simulated data.</figcaption>
+            <figcaption className="mt-2 font-mono text-[13px] text-sub">Fig. 2 — Simulated data.</figcaption>
           </Reveal>
           <Reveal delay={1} className="rounded-3xl border border-line bg-cream p-7">
-            <p className="font-semibold">Block reasons</p>
-            <ul className="mt-6 space-y-5 text-sm">
+            <p className="font-display text-base font-bold">Block reasons</p>
+            <ul className="mt-6 space-y-5 text-[15px]">
               {BLOCK_REASONS.map((r, i) => (
                 <li key={r.label}>
                   <div className="flex justify-between"><span>{r.label}</span><span className="font-mono tabular-nums text-sub">{r.pct}%</span></div>

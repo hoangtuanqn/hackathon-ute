@@ -3,7 +3,7 @@ import Reveal from '@/components/ui/Reveal';
 import SectionHeading from '@/components/ui/SectionHeading';
 
 const tag = (tone: 'blue' | 'red', text: string) => (
-  <span className={`shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-medium ${tone === 'blue' ? 'bg-blue/10 text-blue' : 'bg-red/10 text-red'}`}>{text}</span>
+  <span className={`shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium ${tone === 'blue' ? 'bg-blue/10 text-blue' : 'bg-red/10 text-red'}`}>{text}</span>
 );
 const row = (path: string, badge: ReactNode) => (
   <div className="flex items-center justify-between gap-4"><span className="truncate">{path}</span>{badge}</div>
@@ -34,10 +34,10 @@ export default function Problem() {
       <div className="mt-12 grid gap-5 md:grid-cols-3">
         {cards.map((c, i) => (
           <Reveal key={c.n} delay={i} className="flex flex-col rounded-2xl border border-line bg-paper p-6 transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1 hover:border-blue/40 hover:shadow-[0_18px_40px_-22px_rgba(21,23,30,.3)]">
-            <div className="min-h-28 space-y-2 rounded-xl bg-cream p-4 font-mono text-[12px] leading-5 ring-1 ring-line">{c.visual}</div>
-            <p className="mt-6 font-mono text-xs font-semibold text-blue">{c.n}</p>
-            <h3 className="mt-1 font-serif text-2xl font-medium">{c.title}</h3>
-            <p className="mt-2 text-sub">{c.text}</p>
+            <div className="min-h-28 space-y-2 rounded-xl bg-cream p-4 font-mono text-[13px] leading-6 ring-1 ring-line">{c.visual}</div>
+            <p className="mt-6 font-mono text-[13px] font-semibold text-blue">{c.n}</p>
+            <h3 className="mt-1 font-display text-2xl font-bold tracking-tight">{c.title}</h3>
+            <p className="mt-2 text-[15px] leading-relaxed text-sub">{c.text}</p>
           </Reveal>
         ))}
       </div>

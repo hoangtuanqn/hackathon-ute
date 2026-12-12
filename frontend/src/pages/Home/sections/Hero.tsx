@@ -5,10 +5,10 @@ export default function Hero() {
   return (
     <section id="top" className="relative overflow-hidden">
       <div className="relative mx-auto max-w-6xl px-6 pb-8 pt-16 text-center lg:pt-24">
-        <h1 style={{ animationDelay: '0s' }} className="animate-rise mx-auto max-w-4xl text-balance font-serif text-5xl font-medium leading-[1.04] tracking-tight sm:text-6xl lg:text-[5.2rem]">
-          Stop attacks on your APIs and AI agents <em className="font-normal text-blue">at the gate.</em>
+        <h1 style={{ animationDelay: '0s' }} className="animate-rise mx-auto max-w-4xl text-balance font-display text-4xl font-bold leading-[1.08] tracking-[-0.03em] sm:text-6xl lg:text-[4.5rem]">
+          Stop attacks on your APIs and AI agents <em className="not-italic text-blue">at the gate.</em>
         </h1>
-        <p style={{ animationDelay: '.08s' }} className="animate-rise mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-sub">
+        <p style={{ animationDelay: '.08s' }} className="animate-rise mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-sub sm:text-[1.1875rem]">
           BitHawk inspects every request and every tool call before it executes. It blocks broken access, prompt injection and data exfiltration, and records a plain-language reason for each decision.
         </p>
         <div style={{ animationDelay: '.16s' }} className="animate-rise mt-10 flex flex-wrap justify-center gap-3">

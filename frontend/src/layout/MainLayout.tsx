@@ -55,7 +55,7 @@ function Header() {
     <header className={cn('sticky top-0 z-50 border-b border-line bg-cream/90 backdrop-blur transition-shadow duration-300', scrolled && 'shadow-[0_10px_30px_-18px_rgba(21,23,30,.35)]')}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <a href="#top" aria-label="BitHawk home" className="transition-transform duration-300 hover:scale-[1.03]"><Logo /></a>
-        <nav className="hidden items-center gap-9 text-sm font-medium text-sub md:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-9 text-[15px] font-medium text-sub md:flex" aria-label="Primary">
           {NAV_LINKS.map((l) => (
             <a
               key={l.id}
@@ -93,7 +93,7 @@ function Header() {
                   aria-current={active === l.id ? 'true' : undefined}
                   onClick={() => dispatch(setMobileNavOpen(false))}
                   className={cn(
-                    'block rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                    'block rounded-xl px-3 py-2.5 text-base font-medium transition-colors',
                     active === l.id ? 'bg-cream text-ink' : 'text-sub hover:bg-cream/60 hover:text-ink',
                   )}
                 >
