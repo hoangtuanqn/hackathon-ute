@@ -84,3 +84,11 @@ test('policy: bad YAML is rejected with a readable message; oversized input reje
   assert.throws(() => new Shield({ policy: 'rules: [{ id: x, action: nope }]' }), /Invalid BitHawk policy/);
   await assert.rejects(new Shield({ maxInputLength: 10 }).protectInput('x'.repeat(11), ctx), RangeError);
 });
+
+test('params: only named arguments are checked, so generated body text does not cause an approval', async () => {
+  const s = new Shield({ policy: { tools: { send_email: { risk: 'medium', params: ['to'] } } } });
+  const c = { sessionId: 'p1' };
+  await s.protectInput('Gửi báo giá cho a@good.com', c);
+  assert.equal(s.evaluate('send_email', { to: 'a@good.com', subject: 'Báo giá tháng 12', body: 'Nội dung do model viết' }, c).action, 'allow');
+  assert.equal(s.evaluate('send_email', { to: 'x@other.com', subject: 'Báo giá', body: 'y' }, c).action, 'ask');
+});
