@@ -112,7 +112,16 @@ export default function Billing() {
                 <h3 className="text-lg font-semibold text-ink">{p.name}</h3>
                 {current && <span className="whitespace-nowrap rounded-full bg-blue/10 px-2.5 py-0.5 text-xs font-semibold text-blue">Hiện tại</span>}
               </div>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{price(p)}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
+                {p.priceVnd ? (
+                  <>
+                    <span className="whitespace-nowrap">{vnd(p.priceVnd)}</span>
+                    <span className="ml-1 whitespace-nowrap text-sm font-normal text-sub">/ 30 ngày</span>
+                  </>
+                ) : (
+                  'Miễn phí'
+                )}
+              </p>
               <ul className="mt-4 space-y-2.5 text-sm text-sub">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2">
@@ -125,7 +134,7 @@ export default function Billing() {
                 {current ? (
                   <Button size="block" variant="outline" disabled>Gói của bạn</Button>
                 ) : (
-                  <Button size="block" disabled={busy} onClick={() => { setError(''); if (p.priceVnd) buy(p.id); else setLeaving(true); }}>
+                  <Button size="block" variant={p.priceVnd > plan.priceVnd ? 'primary' : 'outline'} disabled={busy} onClick={() => { setError(''); if (p.priceVnd) buy(p.id); else setLeaving(true); }}>
                     {p.priceVnd > plan.priceVnd ? `Nâng cấp lên ${p.name}` : `Chuyển sang ${p.name}`}
                   </Button>
                 )}
@@ -166,7 +175,7 @@ export default function Billing() {
                   <td className="whitespace-nowrap px-5 py-3 tabular-nums text-sub">{new Date(i.createdAt).toLocaleString('vi-VN')}</td>
                   <td className="px-5 py-3 text-ink">{planName(i.plan)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right font-semibold tabular-nums text-ink">{vnd(i.amountVnd)}</td>
-                  <td className={cn('whitespace-nowrap px-5 py-3', i.status === 'paid' ? 'font-semibold text-blue' : 'text-sub')}>{STATUS[i.status]}</td>
+                  <td className={cn('whitespace-nowrap px-5 py-3', i.status === 'paid' ? 'font-semibold text-emerald-700' : 'text-sub')}>{STATUS[i.status]}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right">
                     <button type="button" onClick={() => setInvoice(i)} className="text-sm font-semibold text-blue hover:underline">{i.status === 'pending' ? 'Thanh toán' : 'Xem'}</button>
                   </td>
@@ -177,7 +186,7 @@ export default function Billing() {
         ) : <p className="p-6 text-center text-sm text-sub">Chưa có hóa đơn nào.</p>}
       </Card>
 
-      {invoice && <InvoiceModal invoice={invoice} planName={planName(invoice.plan)} onClose={closeInvoice} />}
+      {invoice && <InvoiceModal key={invoice.id} invoice={invoice} planName={planName(invoice.plan)} onClose={closeInvoice} />}
 
       {leaving && (
         <Modal title="Chuyển sang gói Starter?" dismissible={!busy} onClose={() => { if (!busy) setLeaving(false); }}>

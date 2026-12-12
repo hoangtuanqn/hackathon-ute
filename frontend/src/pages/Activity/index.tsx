@@ -81,16 +81,18 @@ export default function Activity() {
             ))}
           </div>
         ) : items.length ? (
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-line bg-cream/70 text-xs font-medium text-sub">
-              <tr>
-                <th className="w-10 px-3 py-3" aria-label="Mở rộng" />
-                <th className="px-4 py-3 font-semibold">Thời gian</th>
-                <th className="px-4 py-3 font-semibold">Loại</th>
-                <th className="px-4 py-3 font-semibold">Chi tiết</th>
-                <th className="px-4 py-3 font-semibold">Quyết định</th>
-              </tr>
-            </thead>
+          <>
+            <p className="border-b border-line bg-cream/40 px-4 py-2 text-xs text-sub sm:hidden">Vuốt ngang bảng để xem đầy đủ chi tiết và quyết định →</p>
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-line bg-cream/70 text-xs font-medium text-sub">
+                <tr>
+                  <th className="w-10 px-2.5 py-3 sm:px-3" aria-label="Mở rộng" />
+                  <th className="px-3 py-3 font-semibold sm:px-4">Thời gian</th>
+                  <th className="px-3 py-3 font-semibold sm:px-4">Loại</th>
+                  <th className="px-3 py-3 font-semibold sm:px-4">Chi tiết</th>
+                  <th className="px-3 py-3 font-semibold sm:px-4">Quyết định</th>
+                </tr>
+              </thead>
             <tbody className="divide-y divide-line">
               {items.map((e) => {
                 const open = expandedId === e.id;
@@ -98,7 +100,7 @@ export default function Activity() {
                 return (
                   <Fragment key={e.id}>
                     <tr className={cn('transition-colors hover:bg-cream/60', open && 'bg-cream/50')}>
-                      <td className="px-3 py-3">
+                      <td className="px-2.5 py-3 sm:px-3">
                         <button
                           type="button"
                           aria-expanded={open}
@@ -120,10 +122,10 @@ export default function Activity() {
                           </svg>
                         </button>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-[13px] tabular-nums text-sub">{new Date(e.createdAt).toLocaleString('vi-VN')}</td>
-                      <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">{EVENT_LABEL[e.type]}</td>
-                      <td className="px-4 py-3 text-ink [overflow-wrap:anywhere]">{describeEvent(e)}</td>
-                      <td className="whitespace-nowrap px-4 py-3">
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[13px] tabular-nums text-sub sm:px-4">{new Date(e.createdAt).toLocaleString('vi-VN')}</td>
+                      <td className="whitespace-nowrap px-3 py-3 font-medium text-ink sm:px-4">{EVENT_LABEL[e.type]}</td>
+                      <td className="px-3 py-3 text-ink [overflow-wrap:anywhere] sm:px-4">{describeEvent(e)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4">
                         {isUnprotectedToolCall(e) ? (
                           <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Không bảo vệ</span>
                         ) : e.decision ? (
@@ -175,6 +177,7 @@ export default function Activity() {
               })}
             </tbody>
           </table>
+          </>
         ) : (
           <p className="p-6 text-center text-sm text-sub">Không có sự kiện nào khớp bộ lọc.</p>
         )}

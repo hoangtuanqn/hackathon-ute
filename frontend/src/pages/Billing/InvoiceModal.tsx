@@ -9,13 +9,25 @@ import type { Invoice } from '@/types/billing';
 
 function Line({ label, value, copy }: { label: string; value: string; copy?: string }) {
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+
   return (
     <div className="flex items-center justify-between gap-3 py-2">
       <dt>{label}</dt>
       <dd className="flex items-center gap-2 text-right font-semibold tabular-nums text-ink">
         {value}
         {copy && (
-          <button type="button" onClick={() => void navigator.clipboard.writeText(copy).then(() => setCopied(true))} className="text-xs font-semibold text-blue hover:underline" aria-label={`Sao chép ${label.toLowerCase()}`}>
+          <button
+            type="button"
+            onClick={() => void navigator.clipboard.writeText(copy).then(() => setCopied(true)).catch(() => {})}
+            className="text-xs font-semibold text-blue hover:underline"
+            aria-label={`Sao chép ${label.toLowerCase()}`}
+          >
             {copied ? 'Đã chép' : 'Chép'}
           </button>
         )}
@@ -30,24 +42,25 @@ export default function InvoiceModal({ invoice: initial, planName, onClose }: { 
   const [invoice, setInvoice] = useState(initial);
   const [now, setNow] = useState(Date.now);
   const paid = invoice.status === 'paid';
+  const left = Math.max(0, Math.floor((new Date(invoice.expiresAt).getTime() - now) / 1000));
+  const expired = invoice.status === 'expired' || (!paid && left === 0);
 
   useEffect(() => {
     if (paid) return void dispatch(fetchAccount());
+    if (expired) return;
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
     // a failed check is simply retried on the next tick
     const check = window.setInterval(() => void invoiceRequest(initial.id).then(setInvoice).catch(() => {}), 5000);
     return () => { window.clearInterval(clock); window.clearInterval(check); };
-  }, [paid, initial.id, dispatch]);
-
-  const left = Math.max(0, Math.floor((new Date(invoice.expiresAt).getTime() - now) / 1000));
+  }, [paid, expired, initial.id, dispatch]);
 
   return (
     <Modal title={`Hóa đơn ${invoice.code}`} onClose={onClose}>
       {paid ? (
-        <p role="status" className="rounded-lg border border-blue/30 bg-blue/5 p-4 text-ink">
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
           <strong>Thanh toán thành công.</strong> Gói {planName} đã được kích hoạt.
         </p>
-      ) : left ? (
+      ) : !expired ? (
         <img src={invoice.qrUrl} alt={`Mã QR chuyển khoản ${vnd(invoice.amountVnd)}, nội dung ${invoice.code}`} width="224" height="224" className="mx-auto h-56 w-56 border border-line object-contain" />
       ) : (
         <p role="alert" className="text-red">Hóa đơn đã hết hạn. Nếu bạn đã chuyển khoản, gói vẫn được kích hoạt khi tiền tới trong vòng 24 giờ.</p>
