@@ -55,7 +55,7 @@
 
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 5rem; overflow-x: clip; }
-  body { @apply bg-cream font-sans text-[15px] leading-relaxed text-ink selection:bg-blue/15 selection:text-ink; overflow-x: clip; }
+  body { @apply bg-cream font-sans text-[15px] leading-relaxed text-ink selection:bg-blue selection:text-white; overflow-x: clip; }
   button { cursor: pointer; }
   :is(a, button, [tabindex]):focus-visible {
     outline: 2px solid var(--color-blue);
