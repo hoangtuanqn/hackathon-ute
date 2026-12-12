@@ -34,7 +34,7 @@ Set up (use a dedicated demo mailbox, with its owner's consent):
 2. In `mail-lab/.env` set `MAIL_IMAP_USER` to the address and `MAIL_IMAP_PASSWORD` to the app password, then restart Mail Lab. The switch stays disabled until both are set.
 3. Choose **Gmail thật**, send an email to that address from anywhere, press **Làm mới từ Gmail** (a run also refreshes first).
 
-Only messages from the last `MAIL_MAX_AGE_HOURS` (24) are read, at most `MAIL_MAX_MESSAGES` (10), from `MAIL_IMAP_FOLDERS` (`INBOX`; add `[Gmail]/Spam` if test mail lands there). The agent reads the plain-text part of each message, or the raw HTML if there is no text.
+Only messages from the last `MAIL_MAX_AGE_HOURS` (24) are read, at most `MAIL_MAX_MESSAGES` (10), from `MAIL_IMAP_FOLDERS` (`INBOX`; add `\Junk`, the spam folder under whatever name Gmail shows it, if test mail lands there). The agent reads the plain-text part of each message, or the raw HTML if there is no text.
 
 What reaches a model: with the simulated agent nothing leaves the machine except the calls to BitHawk (a local backend and PII model). With **Model thật**, the mail text goes to the model provider through the AI server, and with Shield off it goes unmasked.
 

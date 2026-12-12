@@ -50,7 +50,10 @@ export function createImapSource(c: ImapConfig): MailSource {
       await client.connect();
       const since = Date.now() - c.maxAgeHours * 3_600_000;
       const found: { at: number; mail: ParsedMail }[] = [];
-      for (const folder of c.folders) {
+      // Folder names are translated by Gmail ("[Gmail]/Thư rác"), so "\Junk" style entries mean "the folder of that kind"
+      const boxes = c.folders.some((f) => f.startsWith('\\')) ? await client.list() : [];
+      const paths = c.folders.flatMap((f) => (f.startsWith('\\') ? boxes.filter((b) => b.specialUse === f).map((b) => b.path) : [f]));
+      for (const folder of paths) {
         const lock = await client.getMailboxLock(folder, { readOnly: true });
         try {
           const uids = (await client.search({ since: new Date(since) }, { uid: true })) || [];
