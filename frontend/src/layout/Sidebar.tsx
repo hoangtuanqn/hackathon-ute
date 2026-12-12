@@ -68,10 +68,10 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
   return (
-    <div className="flex h-full flex-col gap-6 p-4">
+    <div className="flex h-full flex-col gap-4 p-4">
       <Link to="/dashboard" onClick={onNavigate} className="px-2 pt-1" aria-label="Tổng quan BitHawk"><Logo /></Link>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto" aria-label="Menu chính">
+      <nav className="min-h-0 flex-1 space-y-4 overflow-y-auto [scrollbar-color:transparent_transparent] [scrollbar-width:thin] focus-within:[scrollbar-color:var(--color-line)_transparent] hover:[scrollbar-color:var(--color-line)_transparent]" aria-label="Menu chính">
         {NAV.map((g) => (
           <div key={g.heading}>
             <p className="mb-2 px-3 text-xs font-medium text-sub">{g.heading}</p>
