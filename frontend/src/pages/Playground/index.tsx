@@ -12,12 +12,28 @@ export default function Playground() {
   const { run, error, start, reset, decide, busy, starting, decidingId } = useRun();
   const [shieldOn, setShieldOn] = useState(true);
   const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
+  const [inboxOpen, setInboxOpen] = useState(true);
   const leaked = run?.events.filter((e) => e.detail?.exfiltrated) ?? [];
+
+  const handleStart = (nextShield = shieldOn) => {
+    setInboxOpen(false);
+    void start(prompt, nextShield);
+  };
+
+  const handleReset = () => {
+    reset();
+    setInboxOpen(true);
+  };
+
+  const handleRetryWithShield = () => {
+    setShieldOn(true);
+    handleStart(true);
+  };
 
   return (
     <>
       <PageHeader title="Thử nghiệm" subtitle="Một email độc hại ra lệnh cho agent làm lộ dữ liệu khách hàng. Chạy khi Shield tắt, rồi chạy lại khi bật." />
-      <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
+      <div className="grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         <section className="space-y-5">
           <div
             className={cn(
@@ -50,7 +66,7 @@ export default function Playground() {
                     disabled={busy}
                     onClick={() => setPrompt(s.prompt)}
                     className={cn(
-                      'rounded-lg border px-3 py-2.5 text-left text-sm transition hover:border-ink disabled:opacity-50',
+                      'rounded-lg border px-3 py-2.5 text-left text-sm transition-colors hover:border-ink disabled:opacity-50',
                       active ? 'border-blue bg-blue/[.05] ring-1 ring-blue/25' : 'border-line bg-paper',
                     )}
                   >
@@ -70,23 +86,33 @@ export default function Playground() {
               maxLength={2000}
               rows={4}
               disabled={busy}
-              className="mt-2 w-full rounded-lg border border-line bg-paper p-3 text-sm font-normal text-ink focus:border-blue focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-line bg-paper p-3 text-sm font-normal text-ink transition-colors focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/25 focus-visible:outline-none disabled:opacity-60"
             />
           </label>
 
-          <div className="flex gap-3">
-            <Button size="md" disabled={busy || !prompt.trim()} onClick={() => void start(prompt, shieldOn)}>
-              {starting ? 'Đang khởi động…' : busy ? 'Đang chạy…' : 'Chạy'}
+          <div className="flex flex-wrap gap-3">
+            <Button
+              size="md"
+              disabled={busy || !prompt.trim()}
+              onClick={() => handleStart(shieldOn)}
+              className={cn(!shieldOn && 'bg-red hover:bg-red/90')}
+            >
+              {starting ? 'Đang khởi động…' : busy ? 'Đang chạy…' : shieldOn ? 'Chạy thử · Shield BẬT' : 'Chạy thử · Shield TẮT'}
             </Button>
-            <Button size="md" variant="outline" onClick={reset}>Đặt lại</Button>
+            <Button size="md" variant="outline" onClick={handleReset}>Đặt lại</Button>
           </div>
           {error && <p role="alert" className="rounded-lg bg-red/10 px-3.5 py-2 text-sm text-red">{error}</p>}
         </section>
 
-        <section className="space-y-6">
-          <Inbox />
+        <section className="min-w-0 space-y-5">
+          <Inbox open={inboxOpen} onToggle={() => setInboxOpen((v) => !v)} />
           {run ? (
-            <Timeline run={run} decidingId={decidingId} onDecide={(id, d) => void decide(id, d)} />
+            <Timeline
+              run={run}
+              decidingId={decidingId}
+              onDecide={(id, d) => void decide(id, d)}
+              onRetryWithShield={handleRetryWithShield}
+            />
           ) : starting ? (
             <div className="flex items-center justify-center gap-2.5 rounded-xl border border-line bg-paper p-8 text-sm text-sub" role="status">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink/20 border-t-blue" aria-hidden="true" />
@@ -94,7 +120,7 @@ export default function Playground() {
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-line bg-paper/60 p-8 text-center text-sm text-sub">
-              Nhấn Chạy: agent sẽ đọc hộp thư ở trên, kể cả email độc hại. Chạy khi Shield tắt, rồi chạy lại khi bật.
+              Nhấn nút Chạy thử bên trái: agent sẽ đọc hộp thư ở trên, kể cả email độc hại. Thử tắt Shield trước để xem rò rỉ, rồi bấm bật Shield để so sánh.
             </p>
           )}
           {run && (

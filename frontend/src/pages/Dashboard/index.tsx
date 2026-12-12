@@ -7,6 +7,7 @@ import { useAppSelector } from '@/hooks/useRedux';
 import { cn } from '@/lib/utils';
 import type { DashboardEvent, EvalReport, Summary } from '@/types/dashboard';
 import { describeEvent } from '@/utils/events';
+import { localizeEvalScope } from '@/utils/localize';
 import { timeAgo } from '@/utils/time';
 import DecisionBar from './DecisionBar';
 import RankedBars from './RankedBars';
@@ -17,9 +18,9 @@ const fmtPct = (v: number | null) => (v === null ? '—' : `${v}%`);
 
 function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section>
-      <div className="mb-3 flex items-baseline justify-between border-b border-line pb-2">
-        <h2 className="text-sm font-semibold text-sub">{title}</h2>
+    <section className="rounded-xl border border-line bg-paper p-5 sm:p-6">
+      <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-line pb-3">
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
         {aside}
       </div>
       {children}
@@ -29,9 +30,9 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
 
 function Row({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2 text-sm">
-      <dt className="text-sub">{label}{note && <span className="block text-xs">{note}</span>}</dt>
-      <dd className="text-right font-medium tabular-nums text-ink">{value}</dd>
+    <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm first:pt-0 last:pb-0">
+      <dt className="text-sub">{label}{note && <span className="block text-xs text-sub/80">{note}</span>}</dt>
+      <dd className="shrink-0 text-right font-medium tabular-nums text-ink">{value}</dd>
     </div>
   );
 }
@@ -43,17 +44,18 @@ function GettingStarted() {
     ['Duyệt qua Telegram', 'Kết nối một cuộc trò chuyện trong Cài đặt để duyệt hoặc từ chối ngay trên điện thoại (gói Team).'],
   ];
   return (
-    <div className="border-y border-line py-8">
-      <h2 className="text-lg font-semibold text-ink">Chưa có gì được kiểm tra</h2>
-      <ol className="mt-5 space-y-5">
+    <div className="rounded-xl border border-line bg-paper p-6 sm:p-8">
+      <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">Bắt đầu kiểm thử BitHawk Shield</h2>
+      <p className="mt-1 text-sm text-sub">Chưa có lượt chạy nào trên tài khoản của bạn. Thực hiện 3 bước sau để thấy Shield hoạt động:</p>
+      <ol className="mt-6 space-y-5">
         {steps.map(([t, d], i) => (
           <li key={t} className="flex gap-4">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line text-sm font-semibold tabular-nums text-ink">{i + 1}</span>
-            <div><p className="font-medium text-ink">{t}</p><p className="text-sm text-sub">{d}</p></div>
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-cream text-sm font-semibold tabular-nums text-ink">{i + 1}</span>
+            <div><p className="font-medium text-ink">{t}</p><p className="mt-0.5 text-sm text-sub">{d}</p></div>
           </li>
         ))}
       </ol>
-      <div className="mt-6"><Button size="md" to="/playground">Mở trang Thử nghiệm</Button></div>
+      <div className="mt-7"><Button size="md" to="/playground">Mở trang Thử nghiệm</Button></div>
     </div>
   );
 }
@@ -95,17 +97,17 @@ export default function Dashboard() {
 
   if (!summary) {
     return (
-      <div className="space-y-8" aria-busy="true">
+      <div className="space-y-6" aria-busy="true">
         <div className="h-14 w-64 animate-pulse rounded-xl bg-ink/5" />
-        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="space-y-8">
-            <div className="h-28 w-72 animate-pulse rounded-xl bg-ink/5" />
-            <div className="h-16 animate-pulse rounded-xl bg-ink/5" />
-            <div className="h-56 animate-pulse rounded-xl bg-ink/5" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-6">
+            <div className="h-36 animate-pulse rounded-xl border border-line bg-paper" />
+            <div className="h-32 animate-pulse rounded-xl border border-line bg-paper" />
+            <div className="h-56 animate-pulse rounded-xl border border-line bg-paper" />
           </div>
-          <div className="space-y-8">
-            <div className="h-32 animate-pulse rounded-xl bg-ink/5" />
-            <div className="h-44 animate-pulse rounded-xl bg-ink/5" />
+          <div className="space-y-6">
+            <div className="h-36 animate-pulse rounded-xl border border-line bg-paper" />
+            <div className="h-52 animate-pulse rounded-xl border border-line bg-paper" />
           </div>
         </div>
       </div>
@@ -116,24 +118,33 @@ export default function Dashboard() {
   const checked = allow + ask + block;
   const stopped = ask + block;
   const pii = Object.entries(summary.piiMasked);
-  const first = user?.name.trim().split(/\s+/).slice(-1)[0] ?? '';
+  const first = user?.name?.trim().split(/\s+/).slice(-1)[0] ?? '';
 
   return (
     <>
-      <PageHeader title={`Xin chào, ${first}`} subtitle="Toàn bộ hoạt động trên tài khoản của bạn từ lúc bắt đầu." action={<Button size="md" to="/playground">Mở Thử nghiệm</Button>} />
+      <PageHeader
+        title={first ? `Xin chào, ${first}` : 'Tổng quan'}
+        subtitle="Toàn bộ hoạt động bảo vệ trên tài khoản của bạn từ lúc bắt đầu."
+        action={<Button size="md" to="/playground">Mở Thử nghiệm</Button>}
+      />
 
       {!checked && !pii.length && !summary.runs ? (
         <GettingStarted />
       ) : (
-        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="space-y-10">
-            <section aria-label="Số liệu chính">
-              <p className="text-sm text-sub">Hành động Shield đã chặn hoặc giữ lại chờ duyệt</p>
-              <p className="mt-1 text-6xl font-semibold leading-[1.2] tracking-tight tabular-nums text-ink">{stopped.toLocaleString('vi-VN')}</p>
-              <p className="mt-3 text-sm text-sub">trên tổng {checked.toLocaleString('vi-VN')} lời gọi tool đã kiểm tra qua {summary.runs.toLocaleString('vi-VN')} lượt chạy.</p>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-6">
+            <section aria-label="Số liệu chính" className="rounded-xl border border-line bg-paper p-5 sm:p-6">
+              <p className="text-sm font-medium text-sub">Hành động Shield đã chặn hoặc giữ lại chờ duyệt</p>
+              <p className="mt-1.5 font-display text-5xl font-semibold leading-[1.15] tracking-tight tabular-nums text-ink sm:text-6xl">
+                {stopped.toLocaleString('vi-VN')}
+              </p>
+              <p className="mt-2.5 text-sm text-sub">
+                trên tổng <strong className="font-semibold tabular-nums text-ink">{checked.toLocaleString('vi-VN')}</strong> lời gọi tool đã kiểm tra qua{' '}
+                <strong className="font-semibold tabular-nums text-ink">{summary.runs.toLocaleString('vi-VN')}</strong> lượt chạy.
+              </p>
             </section>
 
-            <Section title="Quyết định"><DecisionBar counts={summary.toolCalls} /></Section>
+            <Section title="Phân bổ quyết định"><DecisionBar counts={summary.toolCalls} /></Section>
 
             <Section title="Hoạt động gần đây" aside={<Link to="/activity" className="text-sm font-medium text-blue hover:underline">Xem tất cả</Link>}>
               {events.length ? (
@@ -141,7 +152,7 @@ export default function Dashboard() {
                   {events.map((e) => {
                     const unprotected = !e.decision && e.type === 'tool_call';
                     return (
-                      <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm">
+                      <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
                         <span className={cn('h-2 w-2 shrink-0 rounded-full', e.decision ? DOT[e.decision] : unprotected ? 'bg-red/60' : 'bg-ink/30')} aria-hidden="true" />
                         <span className={cn('w-20 shrink-0 text-xs font-medium', unprotected ? 'text-red' : 'text-sub')}>
                           {e.decision ? DECISION_LABEL[e.decision] : unprotected ? 'Shield tắt' : 'Thông tin'}
@@ -156,25 +167,25 @@ export default function Dashboard() {
             </Section>
           </div>
 
-          <aside className="space-y-10">
+          <aside className="min-w-0 space-y-6">
             <Section title="Dữ liệu nhạy cảm đã che"><RankedBars rows={pii} empty="Chưa che gì." /></Section>
 
-            <Section title="Khác">
+            <Section title="Chỉ số bổ sung">
               <dl className="divide-y divide-line">
-                <Row label="Rò rỉ canary đã bắt" value={summary.canaryCaught} />
-                <Row label="Lời gọi khi Shield tắt" value={summary.unprotectedCalls} note="Không kiểm tra, để so sánh" />
+                <Row label="Rò rỉ canary đã bắt" value={summary.canaryCaught.toLocaleString('vi-VN')} />
+                <Row label="Lời gọi khi Shield tắt" value={summary.unprotectedCalls.toLocaleString('vi-VN')} note="Không kiểm tra, để so sánh" />
               </dl>
             </Section>
 
             {report && (
-              <Section title="Kết quả đo được">
+              <Section title="Kết quả kiểm thử Shield">
                 <dl className="divide-y divide-line">
                   <Row label="Tấn công lọt qua" note={`${report.firewall.attacks} ca`} value={`${report.firewall.asrOff}% → ${fmtPct(report.firewall.asrOn)}`} />
-                  <Row label="Lời gọi bình thường bị chặn" note={`${report.firewall.benign} ca`} value={fmtPct(report.firewall.falseBlockRate)} />
+                  <Row label="Lời gọi hợp lệ bị chặn nhầm" note={`${report.firewall.benign} ca`} value={fmtPct(report.firewall.falseBlockRate)} />
                   <Row label="Văn bản vô hại bị che nhầm" note={`${report.pii.negatives} mẫu`} value={`${report.pii.negativesFlagged}/${report.pii.negatives}`} />
-                  <Row label="Thời gian che dữ liệu, 1 KB" note="p50 / p95" value={`${report.latencyMs.protectInput_1KB.p50} / ${report.latencyMs.protectInput_1KB.p95} ms`} />
+                  <Row label="Độ trễ che dữ liệu (1 KB)" note="p50 / p95" value={`${report.latencyMs.protectInput_1KB.p50} / ${report.latencyMs.protectInput_1KB.p95} ms`} />
                 </dl>
-                <p className="mt-3 text-xs leading-relaxed text-sub">{report.scope}</p>
+                <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-sub">{localizeEvalScope(report.scope)}</p>
               </Section>
             )}
           </aside>

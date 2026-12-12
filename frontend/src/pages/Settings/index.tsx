@@ -30,11 +30,22 @@ function TelegramCard() {
   // while a link code is open, check every few seconds whether the user pressed Start in Telegram
   useEffect(() => {
     if (!link) return;
+    let live = true;
     const t = setInterval(() => {
       if (Date.now() > link.until) return setLink(null);
-      void notificationsRequest().then((n) => { if (n.telegram.linked) { setS(n); setLink(null); setMsg({ kind: 'ok', text: 'Đã kết nối Telegram.' }); } }).catch(() => undefined);
+      void notificationsRequest()
+        .then((n) => {
+          if (!live || !n.telegram.linked) return;
+          setS(n);
+          setLink(null);
+          setMsg({ kind: 'ok', text: 'Đã kết nối Telegram.' });
+        })
+        .catch(() => undefined);
     }, POLL_MS);
-    return () => clearInterval(t);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
   }, [link]);
 
   const act = async (fn: () => Promise<unknown>, ok?: string) => {
@@ -85,7 +96,7 @@ function TelegramCard() {
         ) : !s.planAllowsTelegram ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-ink/5 px-4 py-3">
             <span className="text-sub">Thông báo Telegram nằm trong gói Team.</span>
-            <Link to="/billing" className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-cream transition hover:bg-blue">Nâng cấp</Link>
+            <Link to="/billing" className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-cream transition-colors hover:bg-blue">Nâng cấp</Link>
           </div>
         ) : s.telegram.linked ? (
           <div className="space-y-4">
@@ -100,7 +111,7 @@ function TelegramCard() {
         ) : link ? (
           <div className="space-y-3 rounded-lg border border-line bg-cream/60 p-4">
             <p className="text-ink">Mở Telegram và nhấn <strong>Start</strong>.</p>
-            <a href={link.deepLink} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-cream transition hover:bg-blue">Mở Telegram</a>
+            <a href={link.deepLink} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-cream transition-colors hover:bg-blue">Mở Telegram</a>
             <p className="text-xs text-sub">Hoặc gửi <code className="rounded bg-ink/10 px-1.5 py-0.5 font-mono text-ink">/start {link.code}</code> cho bot. Mã chỉ dùng được một lần và hết hạn sau 10 phút. Đang chờ bạn…</p>
             <Button size="md" variant="outline" onClick={() => setLink(null)}>Hủy</Button>
           </div>

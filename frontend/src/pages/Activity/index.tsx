@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { eventsRequest } from '@/api-requests/dashboard.requests';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
@@ -7,7 +7,7 @@ import Pagination from '@/components/ui/Pagination';
 import { cn } from '@/lib/utils';
 import type { DashboardEvent } from '@/types/dashboard';
 import type { Decision } from '@/types/playground';
-import { DECISION_META, describeEvent, EVENT_LABEL } from '@/utils/events';
+import { DECISION_META, describeEvent, EVENT_LABEL, RISK_VI } from '@/utils/events';
 
 const PAGE_SIZE = 20;
 const FILTERS: { value: Decision | undefined; label: string }[] = [
@@ -24,6 +24,7 @@ export default function Activity() {
   const [total, setTotal] = useState(0);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [reloadKey, setReloadKey] = useState(0);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -40,23 +41,31 @@ export default function Activity() {
 
   return (
     <>
-      <PageHeader title="Hoạt động" subtitle="Mọi quyết định Shield đã đưa ra trong các lượt chạy của bạn." />
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Lọc theo quyết định">
-        {FILTERS.map((f) => (
-          <button
-            key={f.label}
-            type="button"
-            aria-pressed={decision === f.value}
-            onClick={() => { setState('loading'); setDecision(f.value); setPage(1); }}
-            className={cn(
-              'rounded-full border px-4 py-1.5 text-sm font-medium transition',
-              decision === f.value ? 'border-ink bg-ink text-cream' : 'border-line bg-paper text-sub hover:border-ink hover:text-ink',
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
+      <PageHeader title="Hoạt động" subtitle="Mọi quyết định Shield đã đưa ra trong các lượt chạy của bạn. Nhấn vào từng dòng để xem chi tiết kỹ thuật." />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo quyết định">
+          {FILTERS.map((f) => (
+            <button
+              key={f.label}
+              type="button"
+              aria-pressed={decision === f.value}
+              onClick={() => { setState('loading'); setExpandedId(null); setDecision(f.value); setPage(1); }}
+              className={cn(
+                'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
+                decision === f.value ? 'border-ink bg-ink text-cream' : 'border-line bg-paper text-sub hover:border-ink hover:text-ink',
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {state === 'ready' && (
+          <p className="text-xs font-medium tabular-nums text-sub">
+            {total.toLocaleString('vi-VN')} sự kiện
+          </p>
+        )}
       </div>
+
       <Card className="overflow-x-auto p-0">
         {state === 'error' ? (
           <div role="alert" className="flex flex-col items-center gap-3 p-6 text-center text-sm text-red">
@@ -66,43 +75,108 @@ export default function Activity() {
         ) : state === 'loading' ? (
           <div className="divide-y divide-line p-4" aria-busy="true">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-10 animate-pulse rounded-lg bg-ink/5 my-2" />
+              <div key={i} className="my-2 h-10 animate-pulse rounded-lg bg-ink/5" />
             ))}
           </div>
         ) : items.length ? (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-line bg-cream/60 text-xs uppercase tracking-wider text-sub">
+            <thead className="border-b border-line bg-cream/70 text-xs font-medium text-sub">
               <tr>
-                <th className="px-5 py-3 font-semibold">Thời gian</th>
-                <th className="px-5 py-3 font-semibold">Loại</th>
-                <th className="px-5 py-3 font-semibold">Chi tiết</th>
-                <th className="px-5 py-3 font-semibold">Quyết định</th>
+                <th className="w-10 px-3 py-3" aria-label="Mở rộng" />
+                <th className="px-4 py-3 font-semibold">Thời gian</th>
+                <th className="px-4 py-3 font-semibold">Loại</th>
+                <th className="px-4 py-3 font-semibold">Chi tiết</th>
+                <th className="px-4 py-3 font-semibold">Quyết định</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {items.map((e) => (
-                <tr key={e.id} className="transition-colors hover:bg-cream/60">
-                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs tabular-nums text-sub">{new Date(e.createdAt).toLocaleString('vi-VN')}</td>
-                  <td className="whitespace-nowrap px-5 py-3 font-medium text-ink">{EVENT_LABEL[e.type]}</td>
-                  <td className="px-5 py-3 text-ink [overflow-wrap:anywhere]">{describeEvent(e)}</td>
-                  <td className="whitespace-nowrap px-5 py-3">
-                    {e.decision ? (
-                      <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', DECISION_META[e.decision].cls)}>
-                        {DECISION_META[e.decision].label}
-                      </span>
-                    ) : e.type === 'tool_call' ? (
-                      <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Không bảo vệ</span>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
+              {items.map((e) => {
+                const open = expandedId === e.id;
+                const reason = typeof e.detail?.reason === 'string' ? e.detail.reason : '';
+                return (
+                  <Fragment key={e.id}>
+                    <tr className={cn('transition-colors hover:bg-cream/60', open && 'bg-cream/50')}>
+                      <td className="px-3 py-3">
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          aria-label={open ? 'Thu gọn chi tiết sự kiện' : 'Xem chi tiết sự kiện'}
+                          onClick={() => setExpandedId(open ? null : e.id)}
+                          className="grid h-7 w-7 place-items-center rounded-md text-sub transition-colors hover:bg-ink/5 hover:text-ink"
+                        >
+                          <svg
+                            className={cn('h-4 w-4 transition-transform duration-200', open && 'rotate-90')}
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="m9 18 6-6-6-6" />
+                          </svg>
+                        </button>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-sub">{new Date(e.createdAt).toLocaleString('vi-VN')}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">{EVENT_LABEL[e.type]}</td>
+                      <td className="px-4 py-3 text-ink [overflow-wrap:anywhere]">{describeEvent(e)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {e.decision ? (
+                          <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', DECISION_META[e.decision].cls)}>
+                            {DECISION_META[e.decision].label}
+                          </span>
+                        ) : e.type === 'tool_call' ? (
+                          <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Không bảo vệ</span>
+                        ) : (
+                          <span className="text-xs text-sub">—</span>
+                        )}
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr className="bg-cream/60">
+                        <td colSpan={5} className="px-5 py-4">
+                          <div className="space-y-3 text-xs">
+                            <div className="flex flex-wrap gap-2">
+                              {e.tool && (
+                                <span className="rounded-md border border-line bg-paper px-2 py-1 font-mono text-ink">
+                                  tool: {e.tool}
+                                </span>
+                              )}
+                              {e.risk && (
+                                <span className="rounded-md border border-line bg-paper px-2 py-1 font-mono text-ink">
+                                  rủi ro: {RISK_VI[e.risk as keyof typeof RISK_VI] ?? e.risk}
+                                </span>
+                              )}
+                              {e.ruleId && (
+                                <span className="rounded-md border border-line bg-paper px-2 py-1 font-mono text-blue">
+                                  rule: {e.ruleId}
+                                </span>
+                              )}
+                              <span className="rounded-md border border-line bg-paper px-2 py-1 font-mono text-sub">
+                                run: {e.runId.slice(0, 8)}
+                              </span>
+                            </div>
+                            {reason && <p className="text-sm text-ink">{reason}</p>}
+                            {e.detail && Object.keys(e.detail).length > 0 && (
+                              <pre className="overflow-x-auto rounded-lg border border-line bg-paper p-3 font-mono text-xs leading-5 text-sub">
+                                {JSON.stringify(e.detail, null, 2)}
+                              </pre>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         ) : (
           <p className="p-6 text-center text-sm text-sub">Không có sự kiện nào khớp bộ lọc.</p>
         )}
       </Card>
-      <Pagination page={page} total={total} pageSize={PAGE_SIZE} onPage={(p) => { setState('loading'); setPage(p); }} />
+      <Pagination page={page} total={total} pageSize={PAGE_SIZE} onPage={(p) => { setState('loading'); setExpandedId(null); setPage(p); }} />
     </>
   );
 }
