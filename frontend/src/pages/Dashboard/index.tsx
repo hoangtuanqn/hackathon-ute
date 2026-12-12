@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { eventsRequest, summaryRequest } from '@/api-requests/dashboard.requests';
+import { evalRequest, eventsRequest, summaryRequest } from '@/api-requests/dashboard.requests';
 import Button from '@/components/ui/Button';
 import { useAppSelector } from '@/hooks/useRedux';
-import type { DashboardEvent, Summary } from '@/types/dashboard';
+import type { DashboardEvent, EvalReport, Summary } from '@/types/dashboard';
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
@@ -13,6 +13,8 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
     </div>
   );
 }
+
+const PAGE_SIZE = 10;
 
 function describe(e: DashboardEvent): string {
   const d = e.detail ?? {};
@@ -27,12 +29,21 @@ export default function Dashboard() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [events, setEvents] = useState<DashboardEvent[]>([]);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [report, setReport] = useState<EvalReport | null>(null);
 
   useEffect(() => {
-    Promise.all([summaryRequest(), eventsRequest(1)])
-      .then(([s, e]) => { setSummary(s); setEvents(e.items); })
+    Promise.all([summaryRequest(), evalRequest()])
+      .then(([s, r]) => { setSummary(s); setReport(r); })
       .catch(() => setError('Could not load the dashboard.'));
   }, []);
+
+  useEffect(() => {
+    eventsRequest(page, PAGE_SIZE)
+      .then((e) => { setEvents(e.items); setTotal(e.total); })
+      .catch(() => setError('Could not load the dashboard.'));
+  }, [page]);
 
   if (error) return <p role="alert" className="text-red">{error}</p>;
   if (!summary) return <p className="text-sub">Loading…</p>;
@@ -74,7 +85,28 @@ export default function Dashboard() {
             No events yet. <Link to="/playground" className="text-blue underline">Run a scenario</Link> to see Shield at work.
           </p>
         )}
+        {total > PAGE_SIZE && (
+          <div className="mt-3 flex items-center justify-between text-sm text-sub">
+            <Button size="md" variant="outline" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
+            <span>Page {page} of {Math.ceil(total / PAGE_SIZE)}</span>
+            <Button size="md" variant="outline" disabled={page * PAGE_SIZE >= total} onClick={() => setPage((p) => p + 1)}>Next</Button>
+          </div>
+        )}
       </section>
+
+      {report && (
+        <section className="rounded-xl border border-line bg-paper p-5">
+          <h2 className="text-lg font-semibold text-ink">Measured results</h2>
+          <p className="mt-1 text-sm text-sub">{report.scope}</p>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div><dt className="text-sm text-sub">Attacks allowed (Shield off → on)</dt><dd className="text-xl font-semibold text-ink">{report.firewall.asrOff}% → {report.firewall.asrOn}%</dd><dd className="text-xs text-sub">{report.firewall.attacks} attack cases</dd></div>
+            <div><dt className="text-sm text-sub">Benign calls blocked</dt><dd className="text-xl font-semibold text-ink">{report.firewall.falseBlockRate}%</dd><dd className="text-xs text-sub">{report.firewall.benign} benign cases</dd></div>
+            <div><dt className="text-sm text-sub">Benign samples masked by mistake</dt><dd className="text-xl font-semibold text-ink">{report.pii.negativesFlagged} / {report.pii.negatives}</dd><dd className="text-xs text-sub">{report.pii.samples} PII samples in total</dd></div>
+            <div><dt className="text-sm text-sub">Masking latency, 1 KB prompt</dt><dd className="text-xl font-semibold text-ink">p95 {report.latencyMs.protectInput_1KB.p95} ms</dd><dd className="text-xs text-sub">p50 {report.latencyMs.protectInput_1KB.p50} ms</dd></div>
+          </dl>
+          <p className="mt-3 text-xs text-sub">Generated {new Date(report.generatedAt).toLocaleString()}. Not a claim about real-world performance.</p>
+        </section>
+      )}
     </div>
   );
 }
