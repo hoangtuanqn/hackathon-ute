@@ -9,7 +9,6 @@ import Billing from '@/pages/Billing';
 import Activity from '@/pages/Activity';
 import Settings from '@/pages/Settings';
 import Dashboard from '@/pages/Dashboard';
-import Coverage from '@/pages/Coverage';
 import Docs from '@/pages/Docs';
 import RiskCheck from '@/pages/RiskCheck';
 import Home from '@/pages/Home';
@@ -31,7 +30,6 @@ export default function App() {
           <Route path="playground" element={<Playground />} />
           <Route path="activity" element={<Activity />} />
           <Route path="risk-check" element={<RiskCheck />} />
-          <Route path="coverage" element={<Coverage />} />
           <Route path="docs" element={<Docs />} />
           <Route path="billing" element={<Billing />} />
           <Route path="settings" element={<Settings />} />
