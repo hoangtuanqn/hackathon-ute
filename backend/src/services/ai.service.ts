@@ -21,5 +21,5 @@ export type PiiProvider = 'local' | 'cloud';
 export const aiService = {
   detectPii: async (text: string, provider: PiiProvider) => piiSchema.parse(await callAI('/pii/detect', { text, provider }, 15_000)).items,
   chat: (message: string) => callAI<{ reply: string }>('/chat', { message }),
-  agentStep: (i: { system: string; messages: unknown[]; tools: unknown[] }) => callAI<{ content: Block[] }>('/agent/step', i),
+  agentStep: (i: { system: string; messages: unknown[]; tools: unknown[] }) => callAI<{ content: Block[] }>('/agent/step', i, 100_000), // a local model is slow
 };

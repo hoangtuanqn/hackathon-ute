@@ -12,7 +12,7 @@ import Timeline from './Timeline';
 export default function Playground() {
   const { run, error, start, reset, decide, busy, starting, decidingId } = useRun();
   const [shieldOn, setShieldOn] = useState(true);
-  const [detector, setDetector] = useState<PiiProvider>('cloud');
+  const [detector] = useState<PiiProvider>('local');
   const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
   const [inboxOpen, setInboxOpen] = useState(true);
   const leaked = run?.events.filter((e) => e.detail?.exfiltrated) ?? [];
@@ -69,6 +69,7 @@ export default function Playground() {
             <Switch label="Shield" checked={shieldOn} disabled={busy} onChange={setShieldOn} />
           </div>
 
+          {/* Cloud/local model switch is off: detection runs on our own model. Uncomment (and setDetector) to bring it back.
           {shieldOn && (
             <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-paper p-4">
               <div>
@@ -80,6 +81,7 @@ export default function Playground() {
               <Switch label="Dùng model cloud" checked={detector === 'cloud'} disabled={busy} onChange={(v) => setDetector(v ? 'cloud' : 'local')} />
             </div>
           )}
+          */}
 
           <div>
             <p className="mb-2 text-sm font-semibold text-ink">Kịch bản</p>

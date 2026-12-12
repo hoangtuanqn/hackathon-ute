@@ -3,3 +3,8 @@ uvicorn[standard]
 python-dotenv
 pydantic
 anthropic
+# our PII tagger (ai/app/ner.py)
+torch
+transformers
+sentencepiece
+protobuf
