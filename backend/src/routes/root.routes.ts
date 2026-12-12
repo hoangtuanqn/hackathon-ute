@@ -7,6 +7,7 @@ import { dashboardRouter } from './dashboard.routes.js';
 import { notificationRouter } from './notification.routes.js';
 import { playgroundRouter } from './playground.routes.js';
 import { chatRouter } from './chat.routes.js';
+import { riskRouter } from './risk.routes.js';
 
 export const rootRouter = Router();
 rootRouter.use(apiLimiter);
@@ -17,3 +18,4 @@ rootRouter.use('/dashboard', requireAuth, dashboardRouter);
 rootRouter.use('/notifications', requireAuth, notificationRouter);
 rootRouter.use('/playground', requireAuth, playgroundRouter);
 rootRouter.use('/chat', requireAuth, chatRouter);
+rootRouter.use('/risk-check', requireAuth, riskRouter);

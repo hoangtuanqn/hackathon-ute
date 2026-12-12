@@ -1,4 +1,6 @@
 import Button from '@/components/ui/Button';
+import OwaspTags from '@/components/OwaspTags';
+import { owaspForRule } from '@/constants/owasp';
 import { cn } from '@/lib/utils';
 import type { Run, RunEvent } from '@/types/playground';
 import { DECISION_META, RISK_VI } from '@/utils/events';
@@ -136,6 +138,7 @@ function EventItem({
             )}
             {e.risk && <Badge mono className="bg-ink/10 text-ink">{`rủi ro: ${RISK_VI[e.risk]}`}</Badge>}
             {e.ruleId && <Badge mono className="bg-ink/10 text-ink">{`rule: ${e.ruleId}`}</Badge>}
+            <OwaspTags ids={owaspForRule(e.ruleId, e.decision)} />
           </div>
           {str(d.reason) || (d.args ? <code className="font-mono text-xs">{JSON.stringify(d.args)}</code> : '')}
         </Card>
