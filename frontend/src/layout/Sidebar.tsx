@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router';
-import Logo from '@/components/Logo';
+import logoMark from '@/assets/logo-mark.svg';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { fetchAccount } from '@/features/account/accountSlice';
@@ -34,30 +34,30 @@ function PlanCard({ onNavigate }: { onNavigate?: () => void }) {
   const { data: acc, status } = useAppSelector((s) => s.account);
   if (status === 'error' && !acc) {
     return (
-      <div className="px-2 text-xs text-sub">
+      <div className="px-2 text-xs text-white/55">
         <p>Không tải được thông tin gói.</p>
         <button
           type="button"
           onClick={() => void dispatch(fetchAccount())}
-          className="mt-2 font-semibold text-blue hover:underline"
+          className="mt-2 font-semibold text-sky hover:underline"
         >
           Thử lại
         </button>
       </div>
     );
   }
-  if (!acc) return <div className="h-16 animate-pulse rounded-md bg-ink/5" aria-hidden="true" />;
+  if (!acc) return <div className="h-16 animate-pulse rounded-xl bg-white/5" aria-hidden="true" />;
   const { plan, runsThisMonth, balanceCents } = acc;
   return (
-    <div className="px-2 text-xs text-sub">
+    <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-white/55">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-ink">Gói {plan.name}</span>
+        <span className="font-semibold text-white">Gói {plan.name}</span>
         <span className="font-mono tabular-nums">{usd(balanceCents)}</span>
       </div>
-      <div className="mt-2"><ProgressBar value={runsThisMonth} max={plan.runsPerMonth} label="Lượt chạy đã dùng trong tháng" /></div>
+      <div className="mt-2 rounded-full bg-white/10"><ProgressBar value={runsThisMonth} max={plan.runsPerMonth} label="Lượt chạy đã dùng trong tháng" /></div>
       <p className="mt-1.5 tabular-nums">{runsThisMonth.toLocaleString('vi-VN')} / {plan.runsPerMonth.toLocaleString('vi-VN')} lượt tháng này</p>
       {plan.id === 'starter' && (
-        <Link to="/billing" onClick={onNavigate} className="mt-2.5 block rounded-md border border-line bg-paper py-1.5 text-center font-medium text-ink hover:border-ink/30">Nâng cấp lên Team</Link>
+        <Link to="/billing" onClick={onNavigate} className="mt-3 block rounded-lg bg-white py-1.5 text-center font-semibold text-ink2 hover:bg-sky">Nâng cấp lên Team</Link>
       )}
     </div>
   );
@@ -68,13 +68,15 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const user = useAppSelector((s) => s.auth.user);
   return (
     <div className="flex h-full flex-col gap-4 p-3">
-      <Link to="/dashboard" onClick={onNavigate} className="flex h-9 items-center px-2" aria-label="Tổng quan BitHawk"><Logo className="h-7" /></Link>
+      <Link to="/dashboard" onClick={onNavigate} className="flex h-11 items-center gap-2.5 px-2 text-lg font-bold text-white" aria-label="Tổng quan BitHawk">
+        <img src={logoMark} alt="" className="h-8 w-8" /><span>Bit<span className="text-sky">Hawk</span></span>
+      </Link>
 
       <nav className="flex-1 space-y-5 overflow-y-auto" aria-label="Menu chính">
         {NAV.map((g) => (
           <div key={g.heading}>
-            {g.heading && <p className="mb-1 px-2 text-xs text-sub">{g.heading}</p>}
-            <ul className="space-y-px">
+            {g.heading && <p className="mb-1.5 px-2.5 text-xs text-white/40">{g.heading}</p>}
+            <ul className="space-y-1">
               {g.items.map((i) => (
                 <li key={i.to}>
                   <NavLink
@@ -82,8 +84,8 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cn(
-                        'flex h-8 items-center gap-2.5 rounded-md border border-transparent px-2 text-[13px]',
-                        isActive ? 'border-line bg-paper font-medium text-ink' : 'text-sub hover:bg-ink/5 hover:text-ink',
+                        'flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px]',
+                        isActive ? 'bg-white/10 font-semibold text-white [&>svg]:text-sky' : 'text-white/60 hover:bg-white/5 hover:text-white',
                       )
                     }
                   >
@@ -99,17 +101,17 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <PlanCard onNavigate={onNavigate} />
 
-      <div className="flex items-center gap-2.5 border-t border-line px-2 pt-3">
+      <div className="flex items-center gap-2.5 border-t border-white/10 px-2 pt-3">
         {user?.avatarUrl ? (
-          <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full" />
+          <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />
         ) : (
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-xs font-medium text-paper">{(user?.name || '?').slice(0, 1).toUpperCase()}</span>
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-blue text-xs font-semibold text-white">{(user?.name || '?').slice(0, 1).toUpperCase()}</span>
         )}
         <div className="min-w-0 flex-1 leading-tight">
-          <p title={user?.name} className="truncate text-[13px] font-medium text-ink">{user?.name}</p>
-          <p title={user?.email} className="truncate text-xs text-sub">{user?.email}</p>
+          <p title={user?.name} className="truncate text-[13px] font-semibold text-white">{user?.name}</p>
+          <p title={user?.email} className="truncate text-xs text-white/50">{user?.email}</p>
         </div>
-        <button type="button" aria-label="Đăng xuất" title="Đăng xuất" onClick={() => void dispatch(logout())} className="rounded-md p-1.5 text-sub hover:bg-ink/5 hover:text-ink">
+        <button type="button" aria-label="Đăng xuất" title="Đăng xuất" onClick={() => void dispatch(logout())} className="rounded-md p-1.5 text-white/50 hover:bg-white/10 hover:text-white">
           <Icon name="logout" className="h-4 w-4" />
         </button>
       </div>

@@ -50,15 +50,20 @@
   }
 }
 
-/* Signed-in app: neutral grays, small radius, flat buttons. The landing page keeps the marketing look. */
+/* Signed-in app: brand blue buttons, soft gray-blue canvas. The landing page keeps the marketing look. */
 .app-shell {
-  --color-cream: #fafafa;
-  --color-line: #e7e7e7;
-  --color-ink: #171717;
-  --color-sub: #636363;
+  --font-sans: "Be Vietnam Pro", "Inter", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --color-cream: #f4f6fb;
+  --color-line: #e5e9f2;
+  --color-ink: #0f172a;
+  --color-sub: #596275;
+  font-family: var(--font-sans);
   font-size: 14px;
 }
-.app-shell [data-btn] { height: 2rem; padding-inline: 0.75rem; border-radius: 6px; box-shadow: none; transform: none; font-size: 13px; font-weight: 500; }
+.app-shell [data-btn] { height: 2.25rem; padding-inline: 1rem; border-radius: 10px; transform: none; font-size: 13px; }
+.app-shell [data-btn="primary"] { background: var(--color-blue); color: #fff; box-shadow: 0 6px 16px -6px rgb(38 64 200 / 0.55); }
+.app-shell [data-btn="primary"]:hover { background: #1f36ad; }
 
 .bg-arch-grid {
   background-image:

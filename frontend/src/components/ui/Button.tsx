@@ -32,11 +32,11 @@ export default function Button({ variant = 'primary', size = 'lg', href, to, onC
     className,
   );
   if (to) {
-    return <Link data-btn to={to} onClick={onClick} className={cls}>{children}</Link>;
+    return <Link data-btn={variant} to={to} onClick={onClick} className={cls}>{children}</Link>;
   }
   return href ? (
-    <a data-btn href={href} onClick={onClick} className={cls}>{children}</a>
+    <a data-btn={variant} href={href} onClick={onClick} className={cls}>{children}</a>
   ) : (
-    <button data-btn type="button" onClick={onClick} disabled={disabled} className={cn(cls, 'disabled:pointer-events-none disabled:opacity-50')}>{children}</button>
+    <button data-btn={variant} type="button" onClick={onClick} disabled={disabled} className={cn(cls, 'disabled:pointer-events-none disabled:opacity-50')}>{children}</button>
   );
 }
