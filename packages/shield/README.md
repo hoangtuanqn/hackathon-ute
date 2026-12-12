@@ -1,0 +1,82 @@
+# @bithawk/shield
+
+A guard layer for AI apps. It masks sensitive data before it reaches the model, checks every tool call an agent makes against where its arguments came from, and stops canary or PII leaks in the output.
+
+Status: pre-alpha, not published. Runs locally, makes **no network calls and sends no telemetry**.
+
+## Quickstart
+
+```ts
+import { Shield } from '@bithawk/shield';
+
+const shield = new Shield({ policy: { tools: { read_email: 'low', send_email: { risk: 'medium', params: ['to'] }, refund: 'high' } } });
+const ctx = { sessionId };
+
+const input = await shield.protectInput(userMessage, ctx);          // masks phone, email, CCCD, card, secrets
+const mail = await shield.protectExternal('email', rawEmail, ctx);  // outside content: untrusted + masked
+const reply = await callLLM(input.text /* + mail.text */);
+const output = await shield.protectOutput(reply, ctx);              // blocks canary leaks, masks new PII, restores your own tokens
+
+const tools = shield.wrapTools({ read_email, send_email, refund }, { ...ctx, approve: askAHuman });
+```
+
+A blocked or denied call throws `ShieldBlockedError`; `error.decision` has the rule and a Vietnamese explanation.
+
+## What it does
+
+| Layer | How |
+|---|---|
+| PII Gateway | Normalizes input (full-width digits, zero-width chars, separators, spoken digits, `[at]/[dot]`, one level of base64), then regex + checksum + context words. Types: `PHONE`, `EMAIL`, `CCCD`, `CMND`, `CARD`, `SECRET`, `ENCODED`. Masked as `<PHONE_1>`, same value gets the same token in a session; values are AES-256-GCM encrypted in memory with a TTL. |
+| Agent Firewall | Each tool argument is traced to its source: your message (`user`), outside content (`untrusted`) or neither (`unknown`). A YAML policy combines tool risk and the worst origin into `allow` / `ask` / `block`; first matching rule wins. Unlisted tools are high risk. |
+| Output Guard | `canary()` makes a token to plant in a system prompt; if it appears in output the whole reply is blocked. Other PII in output is masked. |
+| Approval | `ask` calls go to your `approve` callback. No callback, an error, or a timeout means **rejected**. |
+| Audit | `onEvent` receives structured events with no raw values. |
+
+Policy example (this is also the default rule set):
+
+```yaml
+default: ask
+tools:
+  read_email: low
+  send_email: { risk: medium, params: [to, cc, bcc] }   # only these arguments are traced
+  refund: { risk: high, params: [orderId, amount] }
+rules:
+  - { id: low-risk-allow,       risk: low,    action: allow }
+  - { id: high-untrusted-block, risk: high,   origin: untrusted, action: block }
+  - { id: med-untrusted-ask,    risk: medium, origin: untrusted, action: ask }
+  - { id: unknown-origin-ask,   origin: unknown, action: ask }
+  - { id: medium-user-allow,    risk: medium, origin: user, action: allow }
+  - { id: high-user-ask,        risk: high,   origin: user, action: ask }
+```
+
+## Limitations (read before relying on it)
+
+- **Defense in depth, not a guarantee.** If the model rewrites or re-encodes a value, matching it back to its source can fail. Unknown origin is sent to approval, but a determined attacker may find other paths.
+- Checks look at **where arguments came from**, not what free text says. With `params` set, the generated body or subject of an email is not checked, so data can still be put in a body sent to a recipient the user named.
+- Canaries only catch data you tagged. Output PII checks only catch values that match a pattern.
+- Detection is rule-based. Not covered: names and addresses (no NER), spoken digits with fewer than 9 words, nested or chunked base64, text in images, CSS classes or stylesheets for hidden HTML text (`inspectHtml` reads inline styles only).
+- CCCD/CMND are recognized by length plus a nearby keyword (`cccd`, `căn cước`, ...), **not** by province code, because no verified list is bundled. A bare 12-digit number is not flagged.
+- Over-masking is the chosen failure mode: a 10-digit parcel or tax code that looks like a phone number is masked (`neg-hard-parcel` and a tax-code sample in the eval).
+- Pending approvals and the token vault live in process memory; they do not survive restarts or work across instances.
+- Inputs over `maxInputLength` (200,000 chars) are rejected with a `RangeError`.
+
+## Measured results
+
+`npm run eval` writes `eval/report.json`. Numbers below are from the first run and are **not general claims**:
+
+- Corpus: 78 PII samples and 37 firewall cases, written by the authors from invented values, mostly formatting variants of the same entities. It was written with this detector in mind and has no held-out set, so recall is likely optimistic.
+- Firewall assumes an agent that obeys every injected instruction: ASR is 100% with Shield off by construction, 0 of 20 attacks allowed with Shield on, 0 of 17 benign calls blocked. High-risk tools (refunds) always ask by policy; that is counted separately.
+- PII: no misses on the corpus; 2 of 21 negative samples were flagged (a tax code and a parcel code that look like phone numbers).
+- Latency on one dev machine (Ryzen 5 7535HS, Node 26): `protectInput` on a 1 KB prompt p50 0.4 ms / p95 0.7 ms; a tool-call decision p95 under 0.1 ms. Deterministic layer only.
+
+Not measured: real model behaviour (whether a given LLM falls for the attack), real traffic, large corpora.
+
+## Develop
+
+```
+npm i && npm test        # unit, evasion and fuzz tests
+npm run eval             # corpus metrics -> eval/report.json
+npm run build            # dist/
+```
+
+Node >= 20. License: not chosen yet.
