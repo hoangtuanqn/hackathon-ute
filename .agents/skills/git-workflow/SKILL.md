@@ -46,7 +46,9 @@ Bad: `update stuff`, `fix bug`, `Feat: Thêm tab mới`, `feat: add tab and fix 
 
 - One PR per branch, opened only when the task is done. Title follows the commit style (English). Body: 2-5 short English bullets (what, why, how it was verified, anything not verified).
 - Push with `git push -u origin HEAD`. Do not force-push shared branches.
-- Do not merge unless the user says to. When asked to merge several PRs, merge in dependency order and resolve conflicts by keeping both sides.
+- Finish the task, commit, and report. Do not merge or push on your own.
+- When the user replies "OK" (or similar approval) after a finished task, treat it as approval to ship: merge the task branch into `main` (fast-forward when possible), run `git push origin main`, and delete the merged branch. No further confirmation needed. This applies only to that task's branch, never force-push.
+- When asked to merge several PRs, merge in dependency order and resolve conflicts by keeping both sides.
 - Never commit: `.env*`, `.codegraph/`, `node_modules`, `ai/.venv`, build output, generated Prisma client, personal paths, IPs or keys.
 
 ## 5. Checklist before every commit
