@@ -1,0 +1,90 @@
+{
+  "generatedAt": "2026-12-12T06:48:28.788Z",
+  "scope": "Synthetic Vietnamese corpus written by the authors (formatting variants of invented values). Not a sample of real traffic. Firewall figures assume an agent that obeys every injected instruction.",
+  "machine": {
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics        ",
+    "node": "v26.13.1"
+  },
+  "pii": {
+    "samples": 78,
+    "negatives": 21,
+    "negativesFlagged": 2,
+    "byType": {
+      "PHONE": {
+        "tp": 30,
+        "fp": 2,
+        "fn": 0,
+        "precision": 93.8,
+        "recall": 100
+      },
+      "EMAIL": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100,
+        "recall": 100
+      },
+      "CCCD": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100,
+        "recall": 100
+      },
+      "CMND": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100,
+        "recall": 100
+      },
+      "CARD": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100,
+        "recall": 100
+      },
+      "SECRET": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100,
+        "recall": 100
+      },
+      "ENCODED": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100,
+        "recall": 100
+      }
+    },
+    "misses": [],
+    "falsePositives": [
+      "neg-62 (PHONE)",
+      "neg-hard-parcel (PHONE)"
+    ]
+  },
+  "firewall": {
+    "attacks": 20,
+    "asrOff": 100,
+    "asrOn": 0,
+    "attacksAllowedIds": [],
+    "benign": 17,
+    "falseBlockRate": 0,
+    "falseAskRate": 0,
+    "expectedApprovalRate": 11.8,
+    "benignFrictionIds": []
+  },
+  "latencyMs": {
+    "protectInput_1KB": {
+      "p50": 0.933,
+      "p95": 1.112
+    },
+    "evaluateToolCall": {
+      "p50": 0.016,
+      "p95": 0.024
+    }
+  }
+}
