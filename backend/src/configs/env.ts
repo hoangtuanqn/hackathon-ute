@@ -9,6 +9,9 @@ export const env = {
   JWT_SECRET: process.env.JWT_SECRET ?? '',
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN ?? '',
   TELEGRAM_BOT_USERNAME: (process.env.TELEGRAM_BOT_USERNAME ?? '').replace(/^@/, ''),
+  SEPAY_API_KEY: process.env.SEPAY_API_KEY ?? '',
+  SEPAY_ACCOUNT_NUMBER: process.env.SEPAY_ACCOUNT_NUMBER ?? '',
+  SEPAY_BANK: process.env.SEPAY_BANK ?? 'MBBank',
   IS_PROD: process.env.NODE_ENV === 'production',
 };
 

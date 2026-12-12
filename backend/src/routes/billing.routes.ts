@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { changePlan, overview, topup } from '../controllers/billing.controllers.js';
-import { changePlanBody, topupBody } from '../rules/requests/billing.request.js';
+import { createInvoice, downgrade, invoice, overview } from '../controllers/billing.controllers.js';
+import { changePlanBody, createInvoiceBody } from '../rules/requests/billing.request.js';
 import { validate } from '../utils/validation.js';
 
 export const billingRouter = Router();
 billingRouter.get('/', overview);
-billingRouter.post('/topup', validate(topupBody), topup);
-billingRouter.post('/plan', validate(changePlanBody), changePlan);
+billingRouter.post('/invoices', validate(createInvoiceBody), createInvoice);
+billingRouter.get('/invoices/:id', invoice);
+billingRouter.post('/plan', validate(changePlanBody), downgrade);

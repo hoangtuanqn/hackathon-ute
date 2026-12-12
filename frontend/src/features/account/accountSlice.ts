@@ -1,11 +1,10 @@
 import { createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
-import { billingRequest, changePlanRequest, topupRequest } from '@/api-requests/billing.requests';
+import { billingRequest, downgradeRequest } from '@/api-requests/billing.requests';
 import { logout } from '@/features/auth/authSlice';
 import type { BillingOverview } from '@/types/billing';
 
 export const fetchAccount = createAsyncThunk('account/fetch', billingRequest);
-export const topup = createAsyncThunk('account/topup', topupRequest);
-export const changePlan = createAsyncThunk('account/plan', changePlanRequest);
+export const downgrade = createAsyncThunk('account/downgrade', downgradeRequest);
 
 interface AccountState {
   data: BillingOverview | null;
@@ -15,7 +14,7 @@ interface AccountState {
 
 const initialState: AccountState = { data: null, status: 'idle', error: null };
 
-// One source of truth for plan, wallet and usage: the sidebar and the billing page both read it.
+// One source of truth for plan, invoices and usage: the sidebar and the billing page both read it.
 const slice = createSlice({
   name: 'account',
   initialState,
@@ -30,7 +29,7 @@ const slice = createSlice({
         s.error = 'Không tải được thông tin thanh toán của tài khoản.';
       })
       .addCase(logout.fulfilled, () => initialState)
-      .addMatcher(isAnyOf(fetchAccount.fulfilled, topup.fulfilled, changePlan.fulfilled), (s, a) => {
+      .addMatcher(isAnyOf(fetchAccount.fulfilled, downgrade.fulfilled), (s, a) => {
         s.data = a.payload;
         s.status = 'ready';
         s.error = null;

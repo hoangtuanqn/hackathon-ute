@@ -7,7 +7,6 @@ import { fetchAccount } from '@/features/account/accountSlice';
 import { logout } from '@/features/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/hooks/useRedux';
 import { cn } from '@/lib/utils';
-import { usd } from '@/lib/format';
 
 const NAV: { heading: string; items: { to: string; label: string; icon: ColorIconName }[] }[] = [
   {
@@ -48,12 +47,12 @@ function PlanCard({ onNavigate }: { onNavigate?: () => void }) {
     );
   }
   if (!acc) return <div className="h-28 animate-pulse rounded-xl bg-ink/5" aria-hidden="true" />;
-  const { plan, runsThisMonth, balanceCents } = acc;
+  const { plan, runsThisMonth, planExpiresAt } = acc;
   return (
     <div className="rounded-xl border border-blue/15 bg-blue/5 p-3.5 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold text-ink">Gói {plan.name}</span>
-        <span className="font-mono text-xs tabular-nums text-sub">{usd(balanceCents)}</span>
+        {planExpiresAt && <span className="text-xs tabular-nums text-sub">đến {new Date(planExpiresAt).toLocaleDateString('vi-VN')}</span>}
       </div>
       <p className="mt-2 text-[13px] tabular-nums text-sub">{runsThisMonth.toLocaleString('vi-VN')} / {plan.runsPerMonth.toLocaleString('vi-VN')} lượt chạy trong tháng</p>
       <div className="mt-1.5"><ProgressBar value={runsThisMonth} max={plan.runsPerMonth} label="Lượt chạy đã dùng trong tháng" /></div>

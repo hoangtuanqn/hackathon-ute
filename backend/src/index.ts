@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { env } from './configs/env.js';
 import { errorHandler } from './middlewares/error.middlewares.js';
 import { notificationService } from './services/notification.service.js';
+import { startPaymentPolling } from './services/payment/poller.js';
 import { startPolling } from './services/telegram.client.js';
 import { rootRouter } from './routes/root.routes.js';
 
@@ -14,4 +15,5 @@ app.use('/api/v1', rootRouter);
 app.use(errorHandler);
 
 startPolling((u) => notificationService.handleUpdate(u));
+startPaymentPolling();
 app.listen(env.PORT, () => console.log(`backend :${env.PORT}`));
