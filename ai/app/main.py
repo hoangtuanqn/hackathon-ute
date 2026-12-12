@@ -11,6 +11,8 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import ner, ollama_agent
+
 # absolute path: the default search fails when uvicorn --reload spawns the app from another working directory
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
@@ -79,44 +81,47 @@ def chunks(text: str):
         yield part
 
 
-def ask_ollama(url: str, text: str) -> list[PiiItem]:
-    body = {
-        "model": os.getenv("OLLAMA_MODEL", "qwen3:8b"), "stream": False, "think": False, "keep_alive": "30m",
-        "format": PiiOut.model_json_schema(), "options": {"temperature": 0, "num_ctx": 4096},
-        "messages": [{"role": "system", "content": PII_SYSTEM}, {"role": "user", "content": text}],
-    }
-    req = urllib.request.Request(
-        f"{url.rstrip('/')}/api/chat", json.dumps(body).encode(),
-        {"Content-Type": "application/json", "User-Agent": "bithawk-ai"},
-    )
-    with urllib.request.urlopen(req, timeout=14) as r:
-        return PiiOut.model_validate_json(json.load(r)["message"]["content"]).items
+# Qwen (Ollama) and Haiku detectors are switched off. To bring them back, uncomment these two
+# functions and their branches in pii_detect.
+# def ask_ollama(url: str, text: str) -> list[PiiItem]:
+#     body = {
+#         "model": os.getenv("OLLAMA_MODEL", "qwen3:8b"), "stream": False, "think": False, "keep_alive": "30m",
+#         "format": PiiOut.model_json_schema(), "options": {"temperature": 0, "num_ctx": 4096},
+#         "messages": [{"role": "system", "content": PII_SYSTEM}, {"role": "user", "content": text}],
+#     }
+#     req = urllib.request.Request(
+#         f"{url.rstrip('/')}/api/chat", json.dumps(body).encode(),
+#         {"Content-Type": "application/json", "User-Agent": "bithawk-ai"},
+#     )
+#     with urllib.request.urlopen(req, timeout=14) as r:
+#         return PiiOut.model_validate_json(json.load(r)["message"]["content"]).items
 
 
-def ask_claude(text: str) -> list[PiiItem]:
-    r = Anthropic(timeout=14, max_retries=0).messages.create(
-        model=MODEL, max_tokens=2048, thinking={"type": "disabled"}, system=PII_SYSTEM,
-        output_config={"format": {"type": "json_schema", "schema": PiiOut.model_json_schema()}},
-        messages=[{"role": "user", "content": text}],
-    )
-    if r.stop_reason != "end_turn":  # refused or cut off: the list would be missing or partial
-        raise RuntimeError(f"stop_reason {r.stop_reason}")
-    return PiiOut.model_validate_json(next(b.text for b in r.content if b.type == "text")).items
+# def ask_claude(text: str) -> list[PiiItem]:
+#     r = Anthropic(timeout=14, max_retries=0).messages.create(
+#         model=MODEL, max_tokens=2048, thinking={"type": "disabled"}, system=PII_SYSTEM,
+#         output_config={"format": {"type": "json_schema", "schema": PiiOut.model_json_schema()}},
+#         messages=[{"role": "user", "content": text}],
+#     )
+#     if r.stop_reason != "end_turn":  # refused or cut off: the list would be missing or partial
+#         raise RuntimeError(f"stop_reason {r.stop_reason}")
+#     return PiiOut.model_validate_json(next(b.text for b in r.content if b.type == "text")).items
 
 
 @app.post("/pii/detect", dependencies=[Depends(require_internal_key)])
 def pii_detect(body: PiiIn) -> PiiOut:
-    """Sensitive data that patterns cannot find. "cloud" sends the raw text to Anthropic.
-    "local" is off (empty result) when OLLAMA_URL is not set."""
-    url = os.getenv("OLLAMA_URL", "")
-    if body.provider == "cloud":
-        if not os.getenv("ANTHROPIC_API_KEY"):
-            raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
-        ask = ask_claude
-    elif url:
-        ask = lambda part: ask_ollama(url, part)
-    else:
+    """Sensitive data that patterns cannot find, from our fine-tuned tagger (ai/train). The text never leaves this machine."""
+    model_dir = Path(os.getenv("NER_MODEL_DIR") or Path(__file__).resolve().parents[1] / "models" / "pii-ner")
+    if not model_dir.is_dir():
         return PiiOut(items=[])
+    ask = lambda part: [PiiItem(type=kind, text=part[s:e]) for s, e, kind in ner.tag(str(model_dir), part)]
+    # url = os.getenv("OLLAMA_URL", "")
+    # if body.provider == "cloud":
+    #     if not os.getenv("ANTHROPIC_API_KEY"):
+    #         raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
+    #     ask = ask_claude
+    # elif url:
+    #     ask = lambda part: ask_ollama(url, part)
     try:
         found = [i for part in chunks(body.text) for i in ask(part)]
     except Exception as e:  # offline, slow or bad answer -> 502 so Shield falls back to patterns and says so
@@ -137,7 +142,13 @@ def chat(body: ChatIn):
 
 @app.post("/agent/step", dependencies=[Depends(require_internal_key)])
 def agent_step(body: AgentStepIn):
-    """One LLM turn with tool calling. Stateless: the backend owns the loop and the tools."""
+    """One LLM turn with tool calling. Stateless: the backend owns the loop and the tools.
+    Runs on Ollama when OLLAMA_URL is set, else on Claude."""
+    if url := os.getenv("OLLAMA_URL", ""):
+        try:
+            return ollama_agent.step(url, os.getenv("OLLAMA_MODEL") or "qwen3:8b", body.system, body.messages, body.tools)
+        except Exception as e:
+            raise HTTPException(502, f"model error: {type(e).__name__}") from e
     if not os.getenv("ANTHROPIC_API_KEY"):
         raise HTTPException(503, "ANTHROPIC_API_KEY is not set in ai/.env")
     try:
