@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { eventsRequest } from '@/api-requests/dashboard.requests';
 import OwaspTags from '@/components/OwaspTags';
 import Button from '@/components/ui/Button';
-import { owaspForRule } from '@/constants/owasp';
+import { EVENT_OWASP, owaspForRule } from '@/constants/owasp';
 import Card from '@/components/ui/Card';
 import PageHeader from '@/components/ui/PageHeader';
 import Pagination from '@/components/ui/Pagination';
@@ -155,7 +155,7 @@ export default function Activity() {
                                   rule: {e.ruleId}
                                 </span>
                               )}
-                              <OwaspTags ids={owaspForRule(e.ruleId, e.decision)} />
+                              <OwaspTags ids={e.type === 'tool_call' ? owaspForRule(e.ruleId, e.decision) : (EVENT_OWASP[e.type] ?? [])} />
                               <span className="rounded-md border border-line bg-paper px-2 py-1 font-mono text-sub">
                                 run: {e.runId.slice(0, 8)}
                               </span>

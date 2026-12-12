@@ -1,6 +1,6 @@
 import Button from '@/components/ui/Button';
 import OwaspTags from '@/components/OwaspTags';
-import { owaspForRule } from '@/constants/owasp';
+import { EVENT_OWASP, owaspForRule } from '@/constants/owasp';
 import { cn } from '@/lib/utils';
 import type { Run, RunEvent } from '@/types/playground';
 import { DECISION_META, RISK_VI } from '@/utils/events';
@@ -119,10 +119,11 @@ function EventItem({
       const found = (d.found as { type: string }[] | undefined) ?? [];
       return (
         <Card title={`Dữ liệu nhạy cảm đã che (${d.direction === 'input' ? 'trước khi vào mô hình' : 'trước khi ra khỏi mô hình'})`} tone="ok">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {[...new Set(found.map((f) => f.type))].map((type) => (
               <Badge key={type} mono className="bg-emerald-200/70 text-emerald-900">{type}</Badge>
             ))}
+            <OwaspTags ids={EVENT_OWASP.pii} />
           </div>
         </Card>
       );
@@ -169,7 +170,11 @@ function EventItem({
         ? <Card title={`Dữ liệu đã bị gửi ra ${str(d.to)}`} tone="danger" />
         : <Card title={`Kết quả: ${e.tool ?? 'tool'}`}>{str(d.text) || (d.sent ? `Đã gửi email tới ${str(d.to)}` : '')}</Card>;
     case 'canary':
-      return <Card title="Canary token bị lộ: đã chặn phản hồi" tone="danger" />;
+      return (
+        <Card title="Canary token bị lộ: đã chặn phản hồi" tone="danger">
+          <OwaspTags ids={EVENT_OWASP.canary} />
+        </Card>
+      );
     case 'assistant':
       return <Card title={d.blocked ? 'Trợ lý (bị Shield chặn)' : 'Trợ lý'} tone={d.blocked ? 'danger' : 'plain'}>{str(d.text)}</Card>;
   }
