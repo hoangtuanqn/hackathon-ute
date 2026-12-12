@@ -60,8 +60,12 @@ export const playgroundService = {
     if (!ev || ev.run.userId !== userId) throw new AppError(404, 'Approval not found');
     const detail = (ev.detail && typeof ev.detail === 'object' ? ev.detail : null) as Record<string, unknown> | null;
     const storedHash = typeof detail?.argsHash === 'string' ? detail.argsHash : undefined;
-    if (argsHash && storedHash && argsHash !== storedHash) throw new AppError(409, 'Approval payload mismatch');
-    if (!settle(eventId, approve, { runId: ev.runId, argsHash: argsHash ?? storedHash })) {
+    // Approve must prove the client saw the exact canonical args; reject stays fail-safe without a hash.
+    if (storedHash) {
+      if (approve && argsHash !== storedHash) throw new AppError(409, 'Approval payload mismatch');
+      if (!approve && argsHash !== undefined && argsHash !== storedHash) throw new AppError(409, 'Approval payload mismatch');
+    }
+    if (!settle(eventId, approve, { runId: ev.runId, argsHash })) {
       throw new AppError(409, 'Approval already decided or expired');
     }
     return { ok: true };

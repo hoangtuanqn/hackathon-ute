@@ -21,8 +21,8 @@ export default function Playground() {
   const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
   const [inboxOpen, setInboxOpen] = useState(true);
   const hops = run ? toHops(run.events, run.shieldOn) : [];
-  const { at: shown, playing, go, toggle } = usePlayer(hops.length, run?.id);
   const [showAll, setShowAll] = useState(false);
+  const { at: shown, playing, go, toggle } = usePlayer(hops.length, run?.id, !showAll);
   const stageRef = useRef<HTMLDivElement>(null);
   // bring the diagram and the first step to the top of the projector screen
   useEffect(() => {
