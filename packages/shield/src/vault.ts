@@ -46,10 +46,12 @@ export class Vault {
   restore(sessionId: string, text: string, userOnly = false): string {
     const s = this.sessions.get(sessionId);
     if (!s) return text;
-    return text.replace(/<[A-Z_]+_\d+#[0-9a-f]{8}>/g, (t) => {
-      const e = s.byToken.get(t);
+    return text.replace(/<([A-Za-z_]+)_(\d+)#([0-9a-fA-F]{8})>/g, (t, rawType: string, idx: string, rawNonce: string) => {
+      const canonicalType = rawType.toUpperCase();
+      const canonical = `<${canonicalType}_${idx}#${rawNonce.toLowerCase()}>`;
+      const e = s.byToken.get(canonical);
       if (!e || e.expires < Date.now()) return t;
-      if (userOnly && !e.user) return `[${/^<([A-Z_]+)_\d/.exec(t)![1]}]`;
+      if (userOnly && !e.user) return `[${canonicalType}]`;
       const d = createDecipheriv('aes-256-gcm', this.key, e.iv).setAuthTag(e.tag);
       return Buffer.concat([d.update(e.data), d.final()]).toString('utf8');
     });

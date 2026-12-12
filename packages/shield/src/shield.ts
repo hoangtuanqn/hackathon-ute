@@ -74,7 +74,7 @@ const RISK_VI: Record<Risk, string> = { low: 'thấp', medium: 'trung bình', hi
 // the approver must see the real value: invisible characters are spelled out and only very long values are cut
 const short = (s: string) => { const v = showInvisible(s); return v.length > 200 ? `${v.slice(0, 197)}...` : v; };
 
-const TOKEN = /<[A-Z_]+_\d+#[0-9a-f]{8}>/g;
+const TOKEN = /<[A-Za-z_]+_\d+#[0-9a-fA-F]{8}>/g;
 
 /** Cut vault tokens out of the findings, so a detector that reads one as a name cannot break it. */
 function outsideTokens(text: string, findings: Finding[]): Finding[] {
