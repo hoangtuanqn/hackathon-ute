@@ -26,7 +26,7 @@ export default function AppLayout() {
   }, [open]);
 
   return (
-    <div className="min-h-screen bg-cream lg:pl-64">
+    <div className="app-shell min-h-screen bg-cream lg:pl-64">
       {/* desktop: fixed sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-line bg-paper lg:block">
         <Sidebar />
@@ -47,7 +47,9 @@ export default function AppLayout() {
         </div>
       )}
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8"><Outlet /></main>
+      <main className="relative isolate min-h-screen">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8"><Outlet /></div>
+      </main>
     </div>
   );
 }

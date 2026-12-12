@@ -6,13 +6,13 @@ import PageHeader from '@/components/ui/PageHeader';
 import { useAppSelector } from '@/hooks/useRedux';
 import { cn } from '@/lib/utils';
 import type { DashboardEvent, EvalReport, Summary } from '@/types/dashboard';
-import { describeEvent } from '@/utils/events';
+import { describeEvent, isUnprotectedToolCall } from '@/utils/events';
 import { localizeEvalScope } from '@/utils/localize';
 import { timeAgo } from '@/utils/time';
 import DecisionBar from './DecisionBar';
 import RankedBars from './RankedBars';
 
-const DOT: Record<string, string> = { allow: 'bg-emerald-600', ask: 'bg-amber-500', block: 'bg-red' };
+const DOT: Record<string, string> = { allow: 'bg-blue/35', ask: 'bg-blue', block: 'bg-[#17236b]' };
 const DECISION_LABEL: Record<string, string> = { allow: 'Cho phép', ask: 'Cần duyệt', block: 'Đã chặn' };
 const fmtPct = (v: number | null) => (v === null ? '—' : `${v}%`);
 
@@ -133,9 +133,9 @@ export default function Dashboard() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-6">
-            <section aria-label="Số liệu chính" className="rounded-xl border border-line bg-paper p-5 sm:p-6">
+            <section aria-label="Số liệu chính" className="rounded-xl border border-line border-t-[3px] border-t-blue bg-paper p-5 sm:p-6">
               <p className="text-sm font-medium text-sub">Hành động Shield đã chặn hoặc giữ lại chờ duyệt</p>
-              <p className="mt-1.5 font-display text-5xl font-semibold leading-[1.15] tracking-tight tabular-nums text-ink sm:text-6xl">
+              <p className="mt-1.5 font-display text-5xl font-semibold leading-[1.15] tracking-tight tabular-nums text-blue sm:text-6xl">
                 {stopped.toLocaleString('vi-VN')}
               </p>
               <p className="mt-2.5 text-sm text-sub">
@@ -150,12 +150,12 @@ export default function Dashboard() {
               {events.length ? (
                 <ul className="divide-y divide-line">
                   {events.map((e) => {
-                    const unprotected = !e.decision && e.type === 'tool_call';
+                    const unprotected = isUnprotectedToolCall(e);
                     return (
                       <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
-                        <span className={cn('h-2 w-2 shrink-0 rounded-full', e.decision ? DOT[e.decision] : unprotected ? 'bg-red/60' : 'bg-ink/30')} aria-hidden="true" />
+                        <span className={cn('h-2 w-2 shrink-0 rounded-full', unprotected ? 'bg-red/60' : e.decision ? DOT[e.decision] : 'bg-ink/30')} aria-hidden="true" />
                         <span className={cn('w-24 shrink-0 text-[13px] font-medium', unprotected ? 'text-red' : 'text-sub')}>
-                          {e.decision ? DECISION_LABEL[e.decision] : unprotected ? 'Shield tắt' : 'Thông tin'}
+                          {unprotected ? 'Shield tắt' : e.decision ? DECISION_LABEL[e.decision] : 'Thông tin'}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-ink">{describeEvent(e)}</span>
                         <time dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString('vi-VN')} className="shrink-0 text-[13px] tabular-nums text-sub">{timeAgo(e.createdAt)}</time>

@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router';
 import Logo from '@/components/Logo';
-import Icon, { type IconName } from '@/components/ui/Icon';
+import ColorIcon, { type ColorIconName } from '@/components/ui/ColorIcon';
+import Icon from '@/components/ui/Icon';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { fetchAccount } from '@/features/account/accountSlice';
 import { logout } from '@/features/auth/authSlice';
@@ -8,7 +9,7 @@ import { useAppDispatch, useAppSelector } from '@/hooks/useRedux';
 import { cn } from '@/lib/utils';
 import { usd } from '@/lib/format';
 
-const NAV: { heading: string; items: { to: string; label: string; icon: IconName }[] }[] = [
+const NAV: { heading: string; items: { to: string; label: string; icon: ColorIconName }[] }[] = [
   {
     heading: 'Chức năng',
     items: [
@@ -16,7 +17,7 @@ const NAV: { heading: string; items: { to: string; label: string; icon: IconName
       { to: '/playground', label: 'Thử nghiệm', icon: 'playground' },
       { to: '/activity', label: 'Hoạt động', icon: 'activity' },
       { to: '/risk-check', label: 'Quét rủi ro', icon: 'risk' },
-      { to: '/guard', label: 'Bảo vệ API', icon: 'risk' },
+      { to: '/guard', label: 'Bảo vệ API', icon: 'lock' },
       { to: '/docs', label: 'Tài liệu', icon: 'docs' },
     ],
   },
@@ -49,7 +50,7 @@ function PlanCard({ onNavigate }: { onNavigate?: () => void }) {
   if (!acc) return <div className="h-28 animate-pulse rounded-xl bg-ink/5" aria-hidden="true" />;
   const { plan, runsThisMonth, balanceCents } = acc;
   return (
-    <div className="rounded-xl border border-line bg-cream p-3.5 text-sm">
+    <div className="rounded-xl border border-blue/15 bg-blue/5 p-3.5 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold text-ink">Gói {plan.name}</span>
         <span className="font-mono text-xs tabular-nums text-sub">{usd(balanceCents)}</span>
@@ -57,7 +58,7 @@ function PlanCard({ onNavigate }: { onNavigate?: () => void }) {
       <p className="mt-2 text-[13px] tabular-nums text-sub">{runsThisMonth.toLocaleString('vi-VN')} / {plan.runsPerMonth.toLocaleString('vi-VN')} lượt chạy trong tháng</p>
       <div className="mt-1.5"><ProgressBar value={runsThisMonth} max={plan.runsPerMonth} label="Lượt chạy đã dùng trong tháng" /></div>
       {plan.id === 'starter' && (
-        <Link to="/billing" onClick={onNavigate} className="mt-3 block rounded-full bg-ink px-3 py-1.5 text-center text-xs font-semibold text-cream transition-colors hover:bg-blue">Nâng cấp lên Team</Link>
+        <Link to="/billing" onClick={onNavigate} className="mt-3 block rounded-full bg-blue px-3 py-1.5 text-center text-xs font-semibold text-white transition-colors hover:bg-ink">Nâng cấp lên Team</Link>
       )}
     </div>
   );
@@ -83,11 +84,11 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     className={({ isActive }) =>
                       cn(
                         'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sub transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-blue',
-                        isActive && 'bg-ink/5 text-ink before:absolute before:inset-y-1.5 before:-left-1 before:w-1 before:rounded-full before:bg-blue',
+                        isActive && 'bg-blue/8 font-semibold text-blue hover:bg-blue/8 hover:text-blue before:absolute before:inset-y-1.5 before:-left-1 before:w-1 before:rounded-full before:bg-blue',
                       )
                     }
                   >
-                    <Icon name={i.icon} />
+                    <ColorIcon name={i.icon} />
                     {i.label}
                   </NavLink>
                 </li>
@@ -103,7 +104,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         {user?.avatarUrl ? (
           <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full" />
         ) : (
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-sm font-semibold text-cream">{(user?.name || '?').slice(0, 1).toUpperCase()}</span>
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-blue text-sm font-semibold text-white">{(user?.name || '?').slice(0, 1).toUpperCase()}</span>
         )}
         <div className="min-w-0 flex-1">
           <p title={user?.name} className="truncate text-sm font-semibold text-ink">{user?.name}</p>
