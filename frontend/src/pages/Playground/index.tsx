@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
 import PageHeader from '@/components/ui/PageHeader';
 import Switch from '@/components/ui/Switch';
 import { SCENARIOS } from '@/constants/playground';
-import { usePaced } from '@/hooks/usePaced';
+import { usePlayer } from '@/hooks/usePlayer';
 import { useRun } from '@/hooks/useRun';
 import { cn } from '@/lib/utils';
 import type { PiiProvider } from '@/types/playground';
 import Flow from './Flow';
 import Inbox from './Inbox';
+import Player from './Player';
 import Timeline, { storyEvents } from './Timeline';
 
 export default function Playground() {
@@ -18,9 +19,15 @@ export default function Playground() {
   const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
   const [inboxOpen, setInboxOpen] = useState(true);
   const story = storyEvents(run?.events ?? []);
-  const shown = usePaced(story.length, run?.id);
+  const { at: shown, playing, go, toggle } = usePlayer(story.length, run?.id);
+  const [showAll, setShowAll] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  // bring the diagram and the first step to the top of the projector screen
+  useEffect(() => {
+    if (run?.id) stageRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [run?.id]);
   // only what the audience has already seen
-  const leaked = story.slice(0, shown).filter((e) => e.detail?.exfiltrated);
+  const leaked = story.slice(0, showAll ? undefined : shown).filter((e) => e.detail?.exfiltrated);
 
   const handleStart = (nextShield = shieldOn) => {
     setInboxOpen(false);
@@ -97,17 +104,19 @@ export default function Playground() {
       </section>
 
       {/* stays in view while the steps below scroll past */}
-      <div className="mt-4 lg:sticky lg:top-0 lg:z-20 lg:bg-cream lg:py-2">
+      <div ref={stageRef} className="mt-4 scroll-mt-2 lg:sticky lg:top-0 lg:z-20 lg:bg-cream lg:py-2">
         {/* while a run is on screen the diagram follows that run, not the switch */}
-        <Flow shieldOn={run?.shieldOn ?? shieldOn} last={run ? story[shown - 1] : null} running={!!run && (busy || shown < story.length)} />
+        <Flow shieldOn={run?.shieldOn ?? shieldOn} last={run ? story[(showAll ? story.length : shown) - 1] : null} running={!!run && (busy || shown < story.length)} />
+        {run && story.length > 0 && <Player steps={story} at={showAll ? story.length : shown} playing={playing && !showAll} showAll={showAll} onGo={go} onToggle={toggle} onShowAll={setShowAll} />}
       </div>
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="min-w-0 space-y-5">
+        <section className="min-h-[55vh] min-w-0 space-y-5">
           {run ? (
             <Timeline
               run={run}
-              shown={shown}
+              shown={showAll ? undefined : shown}
+              focus={!showAll}
               decidingId={decidingId}
               onDecide={(id, d) => void decide(id, d)}
               onRetryWithShield={handleRetryWithShield}

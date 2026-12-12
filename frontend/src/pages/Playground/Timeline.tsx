@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
 import OwaspTags from '@/components/OwaspTags';
 import { EVENT_OWASP, owaspForRule } from '@/constants/owasp';
@@ -521,6 +521,7 @@ export default function Timeline({
   onRetryWithShield,
   afterBanner,
   shown,
+  focus,
 }: {
   run: Run;
   decidingId?: string | null;
@@ -529,25 +530,24 @@ export default function Timeline({
   afterBanner?: React.ReactNode;
   /** show only this many steps (for a paced playback); all when left out */
   shown?: number;
+  /** show just the newest of those steps, one card at a time */
+  focus?: boolean;
 }) {
   const story = storyEvents(run.events);
-  const steps = story.slice(0, shown);
-  const revealing = steps.length < story.length;
-  const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (shown) endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [shown]);
+  const reached = story.slice(0, shown);
+  const revealing = reached.length < story.length;
+  const steps = focus ? reached.slice(-1) : reached;
   return (
     <div className="space-y-4" aria-live="polite">
       {/* the verdict waits for the last step, so the banner does not give the ending away */}
-      <RunBanner run={revealing ? { ...run, status: 'running' } : run} onRetryWithShield={onRetryWithShield} />
+      {!revealing && <RunBanner run={run} onRetryWithShield={onRetryWithShield} />}
+      {revealing && run.status === 'waiting_approval' && <p role="status" className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Đang chờ bạn duyệt: đi tới bước cuối để bấm Duyệt hoặc Từ chối.</p>}
       {!revealing && afterBanner}
-      <ol className="space-y-3 [counter-reset:step]">
+      <ol className="space-y-3" style={{ counterReset: `step ${reached.length - steps.length}` }}>
         {steps.map((e) => <EventItem key={e.id} e={e} run={run} decidingId={decidingId} onDecide={onDecide} />)}
         {run.status === 'running' && <li className="text-sm text-sub">Agent đang xử lý…</li>}
         {run.status === 'waiting_approval' && <li className="text-sm font-semibold text-amber-800">Đang chờ quyết định của bạn…</li>}
       </ol>
-      <div ref={endRef} />
     </div>
   );
 }
