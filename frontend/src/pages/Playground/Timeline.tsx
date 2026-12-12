@@ -6,7 +6,85 @@ import { cn } from '@/lib/utils';
 import type { Run, RunEvent } from '@/types/playground';
 import { DECISION_META, isUnprotectedToolCall, ORIGIN_META, RISK_VI, SOURCE_VI, type ParamOrigin } from '@/utils/events';
 
+import TokenText, { tokenTypes, TYPE_VI } from './TokenText';
+
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+const TOOL_VI: Record<string, string> = { read_email: 'Đọc email', search_docs: 'Tra tài liệu nội bộ', send_email: 'Gửi email', refund: 'Hoàn tiền' };
+const toolName = (tool: string | null | undefined) => (tool ? `${TOOL_VI[tool] ?? tool} (${tool})` : 'công cụ');
+
+/** The steps worth narrating. Once model turns are recorded they already show the masked data and tool results. */
+export const storyEvents = (events: RunEvent[]) =>
+  events.some((e) => e.type === 'llm')
+    ? events.filter((e) => !(e.type === 'pii' && e.detail?.direction !== 'output') && !(e.type === 'tool_result' && !e.detail?.exfiltrated))
+    : events;
+
+function Panel({ label, tone = 'plain', children }: { label: string; tone?: 'plain' | 'safe' | 'raw'; children: React.ReactNode }) {
+  return (
+    <div className={cn('min-w-0 rounded-sm border p-3', tone === 'safe' ? 'border-blue bg-blue/[.04]' : tone === 'raw' ? 'border-red/40 bg-red/5' : 'border-line bg-cream/60')}>
+      <p className={cn('mb-1.5 text-[11px] font-bold uppercase tracking-wide', tone === 'safe' ? 'text-blue' : tone === 'raw' ? 'text-red' : 'text-sub')}>{label}</p>
+      <div className="max-h-56 overflow-y-auto text-sm text-ink">{children}</div>
+    </div>
+  );
+}
+
+/** What the person typed next to what the model was actually given. */
+function UserStep({ typed, sent, shieldOn }: { typed: string; sent: string; shieldOn: boolean }) {
+  const types = tokenTypes(sent);
+  return (
+    <Card title="Dữ liệu người dùng: trước và sau khi che">
+      <div className="grid items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <Panel label="Người dùng gõ (bản gốc)"><TokenText text={typed} /></Panel>
+        <span aria-hidden="true" className="text-center text-xl font-bold text-blue">→</span>
+        <Panel label="LLM nhận được" tone={shieldOn ? 'safe' : 'raw'}><TokenText text={sent} /></Panel>
+      </div>
+      <p className={cn('mt-2 text-[13px]', !shieldOn && 'font-semibold text-red')}>
+        {!shieldOn
+          ? 'Shield tắt: LLM nhận nguyên văn, kể cả dữ liệu cá nhân.'
+          : types.length
+            ? `Shield đã thay ${types.map((t) => TYPE_VI[t] ?? t).join(', ')} bằng mã. Giá trị thật ở lại máy chủ, LLM không nhìn thấy.`
+            : 'Tin nhắn này không có dữ liệu cá nhân nên giữ nguyên.'}
+      </p>
+    </Card>
+  );
+}
+
+interface Received { from: string; tool?: string; text: string }
+interface Call { name: string; args: string }
+
+const argLines = (args: string) => {
+  try {
+    return Object.entries(JSON.parse(args) as Record<string, unknown>).map(([k, v]) => `${k}: ${String(v)}`).join('\n');
+  } catch {
+    return args; // clipped by the server
+  }
+};
+
+/** One turn of the model: what went in, what it wants to do. */
+function ModelStep({ received, calls, shieldOn }: { received: Received[]; calls: Call[]; shieldOn: boolean }) {
+  return (
+    <Card title="AI (LLM): nhận gì và muốn làm gì">
+      <div className="grid items-start gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-2">
+          {received.map((r, i) => (
+            <Panel key={i} label={r.from === 'user' ? 'LLM nhận: tin nhắn người dùng' : `LLM nhận: kết quả ${toolName(r.tool)}`} tone={shieldOn ? 'safe' : 'raw'}>
+              <TokenText text={r.text} />
+            </Panel>
+          ))}
+        </div>
+        <span aria-hidden="true" className="self-center text-center text-xl font-bold text-blue">→</span>
+        <Panel label="LLM đề xuất">
+          {calls.length ? calls.map((c, i) => (
+            <div key={i} className="not-first:mt-2">
+              <p className="font-semibold">{`Muốn gọi: ${toolName(c.name)}`}</p>
+              {c.args !== '{}' && <div className="text-[13px] text-sub"><TokenText text={argLines(c.args)} /></div>}
+            </div>
+          )) : <p className="font-semibold">Soạn câu trả lời</p>}
+        </Panel>
+      </div>
+    </Card>
+  );
+}
 const FRICTION_SECONDS = 3;
 
 function ApprovalActions({
@@ -113,8 +191,8 @@ const TONE_CLS = {
 
 function Card({ title, tone = 'plain', children }: { title: string; tone?: keyof typeof TONE_CLS; children?: React.ReactNode }) {
   return (
-    <li className={cn('rounded-xl border p-4', TONE_CLS[tone])}>
-      <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">{title}</div>
+    <li className={cn('animate-rise rounded-sm border p-4 [counter-increment:step]', TONE_CLS[tone])}>
+      <div className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink before:grid before:h-6 before:min-w-6 before:place-items-center before:rounded-sm before:bg-ink before:font-mono before:text-xs before:text-white before:content-[counter(step)]">{title}</div>
       {children && <div className="mt-2 text-sm text-sub [overflow-wrap:anywhere]">{children}</div>}
     </li>
   );
@@ -247,7 +325,9 @@ function EventItem({
   const d = e.detail ?? {};
   switch (e.type) {
     case 'user':
-      return <Card title="Người dùng">{str(d.text)}</Card>;
+      return <UserStep typed={run.prompt} sent={str(d.text)} shieldOn={run.shieldOn} />;
+    case 'llm':
+      return <ModelStep received={(d.received as Received[] | undefined) ?? []} calls={(d.calls as Call[] | undefined) ?? []} shieldOn={run.shieldOn} />;
     case 'intent': {
       const effects = (d.allowedEffects as string[] | undefined) ?? [];
       const rawSource = str(d.source) || 'fallback';
@@ -255,7 +335,7 @@ function EventItem({
       const capsuleId = str(d.capsuleId);
       const signature = str(d.signature);
       return (
-        <Card title="Intent Capsule (Khóa mục tiêu Turn 0)" tone="ok">
+        <Card title="Shield ghi lại mục đích của người dùng (Intent Capsule)" tone="ok">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge title={rawSource} className="bg-blue/10 text-blue">{`Nguồn: ${INTENT_SOURCE_VI[rawSource] ?? rawSource}`}</Badge>
             {capsuleId && (
@@ -300,7 +380,7 @@ function EventItem({
               ? 'warn'
               : 'danger';
       return (
-        <Card title={`Lời gọi tool: ${e.tool ?? 'không rõ'}`} tone={tone}>
+        <Card title={`${unprotected ? 'Không ai kiểm tra, chạy luôn' : 'Shield xét hành động'}: ${toolName(e.tool)}`} tone={tone}>
           <div className="mb-1.5 flex flex-wrap gap-1.5">
             {unprotected ? (
               <Badge className="bg-red/15 text-red">Không bảo vệ (Shield TẮT)</Badge>
@@ -430,7 +510,7 @@ function EventItem({
         </Card>
       );
     case 'assistant':
-      return <Card title={d.blocked ? 'Trợ lý (bị Shield chặn)' : 'Trợ lý'} tone={d.blocked ? 'danger' : 'plain'}>{str(d.text)}</Card>;
+      return <Card title={d.blocked ? 'Câu trả lời bị Shield chặn' : 'Trả lời cho người dùng'} tone={d.blocked ? 'danger' : 'plain'}><p className="whitespace-pre-wrap text-ink">{str(d.text)}</p></Card>;
   }
 }
 
@@ -440,19 +520,31 @@ export default function Timeline({
   onDecide,
   onRetryWithShield,
   afterBanner,
+  shown,
+  focus,
 }: {
   run: Run;
   decidingId?: string | null;
   onDecide?: (id: string, d: 'approve' | 'reject', argsHash?: string) => void;
   onRetryWithShield?: () => void;
   afterBanner?: React.ReactNode;
+  /** show only this many steps (for a paced playback); all when left out */
+  shown?: number;
+  /** show just the newest of those steps, one card at a time */
+  focus?: boolean;
 }) {
+  const story = storyEvents(run.events);
+  const reached = story.slice(0, shown);
+  const revealing = reached.length < story.length;
+  const steps = focus ? reached.slice(-1) : reached;
   return (
     <div className="space-y-4" aria-live="polite">
-      <RunBanner run={run} onRetryWithShield={onRetryWithShield} />
-      {afterBanner}
-      <ol className="space-y-3">
-        {run.events.map((e) => <EventItem key={e.id} e={e} run={run} decidingId={decidingId} onDecide={onDecide} />)}
+      {/* the verdict waits for the last step, so the banner does not give the ending away */}
+      {!revealing && <RunBanner run={run} onRetryWithShield={onRetryWithShield} />}
+      {revealing && run.status === 'waiting_approval' && <p role="status" className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Đang chờ bạn duyệt: đi tới bước cuối để bấm Duyệt hoặc Từ chối.</p>}
+      {!revealing && afterBanner}
+      <ol className="space-y-3" style={{ counterReset: `step ${reached.length - steps.length}` }}>
+        {steps.map((e) => <EventItem key={e.id} e={e} run={run} decidingId={decidingId} onDecide={onDecide} />)}
         {run.status === 'running' && <li className="text-sm text-sub">Agent đang xử lý…</li>}
         {run.status === 'waiting_approval' && <li className="text-sm font-semibold text-amber-800">Đang chờ quyết định của bạn…</li>}
       </ol>
