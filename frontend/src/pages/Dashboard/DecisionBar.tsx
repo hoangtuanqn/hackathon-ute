@@ -3,9 +3,9 @@ import { cn } from '@/lib/utils';
 import type { Decision } from '@/types/playground';
 
 const PARTS: { key: Decision; label: string; bar: string; icon: ColorIconName; tile: string }[] = [
-  { key: 'allow', label: 'Cho phép', bar: 'bg-emerald-500', icon: 'check', tile: 'bg-emerald-50 text-emerald-700' },
-  { key: 'ask', label: 'Cần duyệt', bar: 'bg-amber-400', icon: 'clock', tile: 'bg-amber-50 text-amber-700' },
-  { key: 'block', label: 'Đã chặn', bar: 'bg-red', icon: 'ban', tile: 'bg-red/8 text-red' },
+  { key: 'allow', label: 'Cho phép', bar: 'bg-blue/30', icon: 'check', tile: 'bg-blue/5 text-blue' },
+  { key: 'ask', label: 'Cần duyệt', bar: 'bg-blue/60', icon: 'clock', tile: 'bg-blue/5 text-blue' },
+  { key: 'block', label: 'Đã chặn', bar: 'bg-[#17236b]', icon: 'ban', tile: 'bg-blue/5 text-blue' },
 ];
 
 /** One whole split into three parts: a thin segmented bar plus a legend that carries the numbers. */

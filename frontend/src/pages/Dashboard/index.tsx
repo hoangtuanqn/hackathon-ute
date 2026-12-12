@@ -197,7 +197,7 @@ export default function Dashboard() {
                         <ColorIcon name={icon} className="h-7 w-7 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium text-ink">{describeEvent(e)}</p>
-                          <p className={cn('text-xs', off ? 'font-semibold text-red' : 'text-sub')}>{off ? 'Shield tắt' : e.decision ? DECISION_LABEL[e.decision] : 'Thông tin'}</p>
+                          <p className={cn('text-xs', off ? 'font-semibold text-blue' : 'text-sub')}>{off ? 'Shield tắt' : e.decision ? DECISION_LABEL[e.decision] : 'Thông tin'}</p>
                         </div>
                         <time dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString('vi-VN')} className="shrink-0 text-xs tabular-nums text-sub">{timeAgo(e.createdAt)}</time>
                       </li>
@@ -221,7 +221,7 @@ export default function Dashboard() {
                 <div className="rounded-2xl bg-emerald-50 p-4">
                   <p className="text-[13px] font-semibold text-emerald-800">Tấn công lọt qua · {report.firewall.attacks} ca</p>
                   <p className="mt-2 flex items-baseline gap-2.5 tabular-nums">
-                    <span className="text-xl font-semibold text-red line-through decoration-2">{report.firewall.asrOff}%</span>
+                    <span className="text-xl font-semibold text-sub line-through decoration-2">{report.firewall.asrOff}%</span>
                     <span aria-hidden="true" className="text-sub">→</span>
                     <span className="text-4xl font-bold text-emerald-700">{fmtPct(report.firewall.asrOn)}</span>
                   </p>
