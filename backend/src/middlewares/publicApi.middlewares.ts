@@ -7,7 +7,7 @@ import type { ZodType } from 'zod';
 import { hashApiKey, keyUsable } from '../services/apiKey.keys.js';
 import { AppError } from '../utils/appError.js';
 
-export const PUBLIC_PATHS = ['/api/v1/shield', '/api/v1/guard/proxy'];
+export const PUBLIC_PATHS = ['/api/v1/shield'];
 
 export interface GateStore {
   findKey(hash: string): Promise<{ id: string; userId: string; status: string; expiresAt: Date | null } | null>;

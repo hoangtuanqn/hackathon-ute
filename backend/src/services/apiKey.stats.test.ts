@@ -27,13 +27,11 @@ test('requests are ranked by function and by key', () => {
       ep('POST /api/v1/shield/sessions'),
       ep('DELETE /api/v1/shield/sessions/sess_1'),
       ep('POST /api/v1/shield/sessions/sess_1/input'),
-      ep('GET /api/v1/guard/proxy/abc/orders/1'),
-      ep('POST /api/v1/guard/proxy/abc/output'),
       row({ apiKeyId: null, endpoint: 'POST /api/v1/shield/nothing' }),
     ],
     keys,
     now,
   );
-  assert.deepEqual(Object.fromEntries(s.byEndpoint), { 'Tạo session': 1, 'Xoá session': 1, input: 1, 'Guard proxy': 2, 'Khác': 1 });
-  assert.deepEqual(s.byKey, [['production · …WXYZ', 5], ['Key đã xoá', 1]]);
+  assert.deepEqual(Object.fromEntries(s.byEndpoint), { 'Tạo session': 1, 'Xoá session': 1, input: 1, 'Khác': 1 });
+  assert.deepEqual(s.byKey, [['production · …WXYZ', 3], ['Key đã xoá', 1]]);
 });
