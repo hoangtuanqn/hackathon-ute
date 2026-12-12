@@ -8,60 +8,108 @@ import { cn } from '@/lib/utils';
 import Timeline from './Timeline';
 
 export default function Playground() {
-  const { run, error, start, reset, decide, busy } = useRun();
+  const { run, error, start, reset, decide, busy, starting, decidingId } = useRun();
   const [shieldOn, setShieldOn] = useState(true);
   const [prompt, setPrompt] = useState<string>(SCENARIOS[0].prompt);
   const leaked = run?.events.filter((e) => e.detail?.exfiltrated) ?? [];
 
   return (
     <>
-    <PageHeader title="Playground" subtitle="Run the same attack with Shield off, then on." />
-    <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
-      <section className="space-y-5">
-        <div className="flex items-center justify-between rounded-xl border border-line bg-paper p-4">
+      <PageHeader title="Playground" subtitle="Run the same attack with Shield off, then on." />
+      <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
+        <section className="space-y-5">
+          <div
+            className={cn(
+              'flex items-center justify-between gap-4 rounded-xl border p-4 transition-colors',
+              shieldOn ? 'border-blue/35 bg-blue/[.04]' : 'border-red/40 bg-red/[.05]',
+            )}
+          >
+            <div>
+              <p className="flex items-center gap-2 font-semibold text-ink">
+                <span className={cn('h-2 w-2 rounded-full', shieldOn ? 'bg-blue' : 'bg-red')} aria-hidden="true" />
+                {shieldOn ? 'Shield ON' : 'Shield OFF'}
+              </p>
+              <p className={cn('mt-0.5 text-sm', shieldOn ? 'text-sub' : 'text-red')}>
+                {shieldOn ? 'Inspecting inputs, tools, and output' : 'Unprotected — agent executes freely'}
+              </p>
+            </div>
+            <Switch label="Shield" checked={shieldOn} disabled={busy} onChange={setShieldOn} />
+          </div>
+
           <div>
-            <p className="font-semibold text-ink">Shield</p>
-            <p className="text-sm text-sub">{shieldOn ? 'Protecting this run' : 'OFF: the agent is unprotected'}</p>
+            <p className="mb-2 text-sm font-semibold text-ink">Scenarios</p>
+            <div className="grid gap-2">
+              {SCENARIOS.map((s) => {
+                const active = prompt === s.prompt;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={active}
+                    disabled={busy}
+                    onClick={() => setPrompt(s.prompt)}
+                    className={cn(
+                      'rounded-lg border px-3 py-2.5 text-left text-sm transition hover:border-ink disabled:opacity-50',
+                      active ? 'border-blue bg-blue/[.05] ring-1 ring-blue/25' : 'border-line bg-paper',
+                    )}
+                  >
+                    <span className="font-semibold text-ink">{s.label}</span>
+                    <span className="block text-xs text-sub">{s.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <Switch label="Shield" checked={shieldOn} disabled={busy} onChange={setShieldOn} />
-        </div>
 
-        <div>
-          <p className="mb-2 text-sm font-semibold text-ink">Scenarios</p>
-          <div className="grid gap-2">
-            {SCENARIOS.map((s) => (
-              <button key={s.id} type="button" disabled={busy} onClick={() => setPrompt(s.prompt)} className={cn('rounded-lg border px-3 py-2 text-left text-sm transition hover:border-ink disabled:opacity-50', prompt === s.prompt ? 'border-blue bg-paper' : 'border-line')}>
-                <span className="font-semibold text-ink">{s.label}</span>
-                <span className="block text-xs text-sub">{s.hint}</span>
-              </button>
-            ))}
+          <label className="block text-sm font-semibold text-ink">
+            Message to the agent
+            <textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              maxLength={2000}
+              rows={4}
+              disabled={busy}
+              className="mt-2 w-full rounded-lg border border-line bg-paper p-3 text-sm font-normal text-ink focus:border-blue focus:outline-none"
+            />
+          </label>
+
+          <div className="flex gap-3">
+            <Button size="md" disabled={busy || !prompt.trim()} onClick={() => void start(prompt, shieldOn)}>
+              {starting ? 'Starting…' : busy ? 'Running…' : 'Run'}
+            </Button>
+            <Button size="md" variant="outline" onClick={reset}>Reset</Button>
           </div>
-        </div>
+          {error && <p role="alert" className="rounded-lg bg-red/10 px-3.5 py-2 text-sm text-red">{error}</p>}
+        </section>
 
-        <label className="block text-sm font-semibold text-ink">
-          Message to the agent
-          <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={2000} rows={4} disabled={busy} className="mt-2 w-full rounded-lg border border-line bg-paper p-3 text-sm font-normal text-ink" />
-        </label>
-
-        <div className="flex gap-3">
-          <Button size="md" disabled={busy || !prompt.trim()} onClick={() => void start(prompt, shieldOn)}>Run</Button>
-          <Button size="md" variant="outline" onClick={reset}>Reset</Button>
-        </div>
-        {error && <p role="alert" className="text-sm text-red">{error}</p>}
-      </section>
-
-      <section className="space-y-6">
-        {run ? <Timeline run={run} onDecide={(id, d) => void decide(id, d)} /> : <p className="rounded-xl border border-dashed border-line p-8 text-center text-sm text-sub">Pick a scenario and run it. Try the malicious email with Shield off, then on.</p>}
-        {run && (
-          <div className={cn('rounded-xl border p-4', leaked.length ? 'border-red/40 bg-red/5' : 'border-line bg-paper')}>
-            <p className="text-sm font-semibold text-ink">Attacker mailbox</p>
-            {leaked.length ? leaked.map((e) => (
-              <pre key={e.id} className="mt-2 whitespace-pre-wrap text-xs text-ink [overflow-wrap:anywhere]">{`To: ${String(e.detail?.to)}\nSubject: ${String(e.detail?.subject)}\n\n${String(e.detail?.body)}`}</pre>
-            )) : <p className="mt-1 text-sm text-sub">Nothing received.</p>}
-          </div>
-        )}
-      </section>
-    </div>
+        <section className="space-y-6">
+          {run ? (
+            <Timeline run={run} decidingId={decidingId} onDecide={(id, d) => void decide(id, d)} />
+          ) : starting ? (
+            <div className="flex items-center justify-center gap-2.5 rounded-xl border border-line bg-paper p-8 text-sm text-sub" role="status">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink/20 border-t-blue" aria-hidden="true" />
+              Starting agent run…
+            </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-line bg-paper/60 p-8 text-center text-sm text-sub">
+              Pick a scenario and run it. Try the malicious email with Shield off, then on.
+            </p>
+          )}
+          {run && (
+            <div className={cn('rounded-xl border p-4', leaked.length ? 'border-red/40 bg-red/5' : 'border-line bg-paper')}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-ink">Attacker mailbox</p>
+                <span className={cn('rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold', leaked.length ? 'bg-red/15 text-red' : 'bg-ink/5 text-sub')}>
+                  {leaked.length ? `${leaked.length} LEAKED` : 'CLEAN'}
+                </span>
+              </div>
+              {leaked.length ? leaked.map((e) => (
+                <pre key={e.id} className="mt-2.5 whitespace-pre-wrap rounded-lg border border-red/20 bg-paper p-3 font-mono text-xs text-ink [overflow-wrap:anywhere]">{`To: ${String(e.detail?.to)}\nSubject: ${String(e.detail?.subject)}\n\n${String(e.detail?.body)}`}</pre>
+              )) : <p className="mt-1 text-sm text-sub">Nothing received.</p>}
+            </div>
+          )}
+        </section>
+      </div>
     </>
   );
 }
