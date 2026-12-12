@@ -62,39 +62,6 @@ const ART = {
       <circle cx="8" cy="17" r="2.500" fill="#8ea6f7" />
     </>
   ),
-  check: (
-    <>
-      <circle cx="12" cy="12" r="9" fill="#b4c6ff" />
-      <path d="m7.500 12.500 3 3 6-6.500" fill="none" stroke="#2640c8" strokeWidth="2.200" />
-    </>
-  ),
-  clock: (
-    <>
-      <circle cx="12" cy="12" r="9" fill="#b4c6ff" />
-      <path d="M12 7v5l3.500 2" fill="none" stroke="#2640c8" strokeWidth="2.200" />
-    </>
-  ),
-  ban: (
-    <>
-      <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8Z" fill="#8ea6f7" />
-      <path d="m8.500 8.500 7 7m0-7-7 7" stroke="#2640c8" strokeWidth="2.200" />
-    </>
-  ),
-  info: (
-    <>
-      <circle cx="12" cy="12" r="9" fill="#dbe4ff" />
-      <path d="M12 11v6" stroke="#2640c8" strokeWidth="2.200" />
-      <circle cx="12" cy="7.500" r="1.200" fill="#2640c8" stroke="none" />
-    </>
-  ),
-  canary: (
-    <>
-      <path d="M5 12a6 6 0 0 1 10-4.500A3 3 0 0 1 19 10l2 1-2.500 1.500C18 17 15 19 11 19c-3 0-5-1-8-4l4-.5Z" fill="#b4c6ff" />
-      <path d="M8 13c1 3 5 3 6.500 0" fill="#8ea6f7" />
-      <circle cx="15.500" cy="9.500" r="1" fill={INK} stroke="none" />
-      <path d="M10 19v2.500M13 19v2.500" />
-    </>
-  ),
 } satisfies Record<string, ReactNode>;
 
 export type ColorIconName = keyof typeof ART;

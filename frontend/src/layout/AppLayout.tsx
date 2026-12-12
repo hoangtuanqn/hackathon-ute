@@ -26,7 +26,7 @@ export default function AppLayout() {
   }, [open]);
 
   return (
-    <div className="app-shell min-h-screen bg-cream lg:pl-64">
+    <div className="app-shell min-h-screen bg-paper lg:pl-64">
       {/* desktop: fixed sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-line bg-paper lg:block">
         <Sidebar />
@@ -48,7 +48,6 @@ export default function AppLayout() {
       )}
 
       <main className="relative isolate min-h-screen">
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(60%_100%_at_70%_0%,rgb(38_64_200/.10),transparent),radial-gradient(40%_80%_at_10%_0%,rgb(147_180_255/.18),transparent)]" />
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8"><Outlet /></div>
       </main>
     </div>
