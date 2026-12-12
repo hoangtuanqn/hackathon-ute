@@ -30,10 +30,16 @@ export const RULE_OWASP: Record<string, string[]> = {
   'high-user-ask': ['LLM03', 'ASI09'],
   'not-requested': ['LLM03', 'ASI02'],
   'sensitive-content': ['LLM02', 'ASI02'],
+  'intent-drift': ['ASI01', 'ASI02'],
   'tool-allowlist': ['ASI02', 'LLM03'],
   'rate-limit': ['LLM06', 'ASI08'],
   default: ['LLM03'],
 };
 /** OWASP ids for a tool-call rule; calls that simply pass (allow) get none. */
 export const owaspForRule = (ruleId: string | null, decision?: string | null): string[] => (ruleId && decision !== 'allow' ? RULE_OWASP[ruleId] ?? [] : []);
-export const EVENT_OWASP: Record<string, string[]> = { pii: ['LLM02'], canary: ['LLM08'] };
+export const EVENT_OWASP: Record<string, string[]> = {
+  pii: ['LLM02'],
+  canary: ['LLM08'],
+  output_guard: ['LLM10'],
+  circuit_breaker: ['ASI08'],
+};

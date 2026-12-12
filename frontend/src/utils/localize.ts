@@ -27,6 +27,9 @@ export function localizeTransactionDescription(description: string): string {
 }
 
 export function localizeEvalScope(scope: string): string {
+  if (scope.startsWith('Synthetic Vietnamese + Adaptive White-box corpus')) {
+    return 'Bộ mẫu tiếng Việt tổng hợp kết hợp Red-team thích ứng (biến thể định dạng, ẩn ký tự Unicode, lệch mục tiêu, rò dữ liệu trong nội dung, ảnh Markdown). Chỉ số tường lửa giả định agent luôn tuân theo mọi chỉ thị tiêm vào.';
+  }
   if (scope.startsWith('Synthetic Vietnamese corpus')) {
     return 'Bộ mẫu tiếng Việt tổng hợp do nhóm phát triển biên soạn (biến thể định dạng trên dữ liệu giả lập, không phải lưu lượng thật). Chỉ số tường lửa giả định agent luôn tuân theo mọi chỉ thị tiêm vào.';
   }
