@@ -3,33 +3,67 @@ import { Link } from 'react-router';
 import { evalRequest, eventsRequest, summaryRequest } from '@/api-requests/dashboard.requests';
 import Button from '@/components/ui/Button';
 import PageHeader from '@/components/ui/PageHeader';
-import Pagination from '@/components/ui/Pagination';
 import { useAppSelector } from '@/hooks/useRedux';
 import { cn } from '@/lib/utils';
 import type { DashboardEvent, EvalReport, Summary } from '@/types/dashboard';
-import { DECISION_META, describeEvent } from '@/utils/events';
+import { describeEvent } from '@/utils/events';
+import { timeAgo } from '@/utils/time';
+import DecisionBar from './DecisionBar';
+import RankedBars from './RankedBars';
 
-function Stat({ label, value, tone, accent }: { label: string; value: number; tone?: string; accent?: string }) {
+const DOT: Record<string, string> = { allow: 'bg-emerald-600', ask: 'bg-amber-500', block: 'bg-red' };
+const DECISION_LABEL: Record<string, string> = { allow: 'Allowed', ask: 'Held', block: 'Blocked' };
+const fmtPct = (v: number | null) => (v === null ? '—' : `${v}%`);
+
+function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className={cn('rounded-xl border border-line bg-paper p-5', accent)}>
-      <p className="text-sm text-sub">{label}</p>
-      <p className={cn('mt-1 text-3xl font-semibold tabular-nums', tone ?? 'text-ink')}>{value.toLocaleString()}</p>
+    <section>
+      <div className="mb-3 flex items-baseline justify-between border-b border-line pb-2">
+        <h2 className="text-xs font-semibold uppercase tracking-[.14em] text-sub">{title}</h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Row({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2 text-sm">
+      <dt className="text-sub">{label}{note && <span className="block text-xs">{note}</span>}</dt>
+      <dd className="text-right font-medium tabular-nums text-ink">{value}</dd>
     </div>
   );
 }
 
-const fmtPct = (v: number | null) => (v === null ? '—' : `${v}%`);
-const PAGE_SIZE = 10;
+function GettingStarted() {
+  const steps = [
+    ['Run an attack with Shield off', 'Open the playground, pick “Malicious email” and see the agent leak data.'],
+    ['Run it again with Shield on', 'Same email, same agent. Watch the action get held or blocked, with the reason.'],
+    ['Get approvals in Telegram', 'Connect a chat in Settings to approve or reject from your phone (Team plan).'],
+  ];
+  return (
+    <div className="border-y border-line py-8">
+      <h2 className="text-lg font-semibold text-ink">Nothing has been checked yet</h2>
+      <ol className="mt-5 space-y-5">
+        {steps.map(([t, d], i) => (
+          <li key={t} className="flex gap-4">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line text-sm font-semibold tabular-nums text-ink">{i + 1}</span>
+            <div><p className="font-medium text-ink">{t}</p><p className="text-sm text-sub">{d}</p></div>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-6"><Button size="md" to="/playground">Open the playground</Button></div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const user = useAppSelector((s) => s.auth.user);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [events, setEvents] = useState<DashboardEvent[]>([]);
-  const [eventsLoading, setEventsLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
   const [report, setReport] = useState<EvalReport | null>(null);
+  const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
   const retry = useCallback(() => {
@@ -39,32 +73,16 @@ export default function Dashboard() {
 
   useEffect(() => {
     let live = true;
-    Promise.all([summaryRequest(), evalRequest()])
-      .then(([s, r]) => {
+    Promise.all([summaryRequest(), eventsRequest(1, 8), evalRequest()])
+      .then(([s, e, r]) => {
         if (!live) return;
         setSummary(s);
+        setEvents(e.items);
         setReport(r);
       })
       .catch(() => live && setError('Could not load the dashboard.'));
     return () => { live = false; };
   }, [reloadKey]);
-
-  useEffect(() => {
-    let live = true;
-    eventsRequest(page, PAGE_SIZE)
-      .then((e) => {
-        if (!live) return;
-        setEvents(e.items);
-        setTotal(e.total);
-        setEventsLoading(false);
-      })
-      .catch(() => {
-        if (!live) return;
-        setError('Could not load the dashboard.');
-        setEventsLoading(false);
-      });
-    return () => { live = false; };
-  }, [page, reloadKey]);
 
   if (error) {
     return (
@@ -79,114 +97,89 @@ export default function Dashboard() {
     return (
       <div className="space-y-8" aria-busy="true">
         <div className="h-14 w-64 animate-pulse rounded-xl bg-ink/5" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl border border-line bg-paper" />
-          ))}
-          <div className="h-24 animate-pulse rounded-xl border border-line bg-paper sm:col-span-2" />
+        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="space-y-8">
+            <div className="h-28 w-72 animate-pulse rounded-xl bg-ink/5" />
+            <div className="h-16 animate-pulse rounded-xl bg-ink/5" />
+            <div className="h-56 animate-pulse rounded-xl bg-ink/5" />
+          </div>
+          <div className="space-y-8">
+            <div className="h-32 animate-pulse rounded-xl bg-ink/5" />
+            <div className="h-44 animate-pulse rounded-xl bg-ink/5" />
+          </div>
         </div>
-        <div className="h-56 animate-pulse rounded-xl border border-line bg-paper" />
       </div>
     );
   }
 
+  const { allow, ask, block } = summary.toolCalls;
+  const checked = allow + ask + block;
+  const stopped = ask + block;
   const pii = Object.entries(summary.piiMasked);
+  const first = user?.name.trim().split(/\s+/).slice(-1)[0] ?? '';
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title={`Welcome, ${user?.name ?? ''}`}
-        subtitle="What Shield has done on your runs."
-        action={<Button size="md" to="/playground">Open playground</Button>}
-      />
+    <>
+      <PageHeader title={`Hello, ${first}`} subtitle="All activity on your account, since you started." action={<Button size="md" to="/playground">Open playground</Button>} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Runs" value={summary.runs} />
-        <Stat label="Tool calls allowed" value={summary.toolCalls.allow} />
-        <Stat label="Needed approval" value={summary.toolCalls.ask} tone="text-amber-700" accent={summary.toolCalls.ask > 0 ? 'border-amber-300/70' : undefined} />
-        <Stat label="Blocked" value={summary.toolCalls.block} tone="text-red" accent={summary.toolCalls.block > 0 ? 'border-red/30' : undefined} />
-        <Stat label="Unprotected calls (Shield off)" value={summary.unprotectedCalls} />
-        <Stat label="Canary leaks caught" value={summary.canaryCaught} tone={summary.canaryCaught > 0 ? 'text-blue' : undefined} />
-        <div className="rounded-xl border border-line bg-paper p-5 sm:col-span-2">
-          <p className="text-sm text-sub">Sensitive data masked</p>
-          {pii.length ? (
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {pii.map(([type, count]) => (
-                <span key={type} className="inline-flex items-center gap-1.5 rounded-full border border-blue/20 bg-blue/[.06] px-3 py-1 font-mono text-xs font-medium text-ink tabular-nums">
-                  <span className="text-blue">{type}</span>
-                  <span className="text-sub">·</span>
-                  <span>{count.toLocaleString()}</span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-2 text-sm text-sub">None yet</p>
-          )}
+      {!checked && !pii.length && !summary.runs ? (
+        <GettingStarted />
+      ) : (
+        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="space-y-10">
+            <section aria-label="Headline">
+              <p className="text-sm text-sub">Actions Shield stopped or held for approval</p>
+              <p className="mt-1 text-6xl font-semibold leading-none tracking-tight tabular-nums text-ink">{stopped.toLocaleString()}</p>
+              <p className="mt-3 text-sm text-sub">out of {checked.toLocaleString()} tool calls checked across {summary.runs.toLocaleString()} {summary.runs === 1 ? 'run' : 'runs'}.</p>
+            </section>
+
+            <Section title="Decisions"><DecisionBar counts={summary.toolCalls} /></Section>
+
+            <Section title="Recent activity" aside={<Link to="/activity" className="text-sm font-medium text-blue hover:underline">View all</Link>}>
+              {events.length ? (
+                <ul className="divide-y divide-line">
+                  {events.map((e) => {
+                    const unprotected = !e.decision && e.type === 'tool_call';
+                    return (
+                      <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm">
+                        <span className={cn('h-2 w-2 shrink-0 rounded-full', e.decision ? DOT[e.decision] : unprotected ? 'bg-red/60' : 'bg-ink/30')} aria-hidden="true" />
+                        <span className={cn('w-16 shrink-0 text-xs font-medium', unprotected ? 'text-red' : 'text-sub')}>
+                          {e.decision ? DECISION_LABEL[e.decision] : unprotected ? 'Shield off' : 'Info'}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-ink">{describeEvent(e)}</span>
+                        <time dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString()} className="shrink-0 text-xs tabular-nums text-sub">{timeAgo(e.createdAt)}</time>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : <p className="text-sm text-sub">No events yet.</p>}
+            </Section>
+          </div>
+
+          <aside className="space-y-10">
+            <Section title="Sensitive data masked"><RankedBars rows={pii} empty="Nothing masked yet." /></Section>
+
+            <Section title="Also">
+              <dl className="divide-y divide-line">
+                <Row label="Canary leaks caught" value={summary.canaryCaught} />
+                <Row label="Calls with Shield off" value={summary.unprotectedCalls} note="Not checked, for comparison" />
+              </dl>
+            </Section>
+
+            {report && (
+              <Section title="Measured results">
+                <dl className="divide-y divide-line">
+                  <Row label="Attacks that got through" note={`${report.firewall.attacks} cases`} value={`${report.firewall.asrOff}% → ${fmtPct(report.firewall.asrOn)}`} />
+                  <Row label="Normal calls blocked" note={`${report.firewall.benign} cases`} value={fmtPct(report.firewall.falseBlockRate)} />
+                  <Row label="Harmless text masked" note={`${report.pii.negatives} samples`} value={`${report.pii.negativesFlagged} of ${report.pii.negatives}`} />
+                  <Row label="Masking time, 1 KB" note="p50 / p95" value={`${report.latencyMs.protectInput_1KB.p50} / ${report.latencyMs.protectInput_1KB.p95} ms`} />
+                </dl>
+                <p className="mt-3 text-xs leading-relaxed text-sub">{report.scope}</p>
+              </Section>
+            )}
+          </aside>
         </div>
-      </div>
-
-      <section>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-ink">Recent events</h2>
-          <Link to="/activity" className="text-sm font-medium text-blue hover:underline">View all →</Link>
-        </div>
-        {eventsLoading ? (
-          <div className="h-44 animate-pulse rounded-xl border border-line bg-paper" />
-        ) : events.length ? (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
-            {events.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-cream/60">
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
-                  {e.decision ? (
-                    <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold', DECISION_META[e.decision].cls)}>
-                      {DECISION_META[e.decision].label}
-                    </span>
-                  ) : e.type === 'tool_call' ? (
-                    <span className="shrink-0 rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Unprotected</span>
-                  ) : null}
-                  <span className="text-ink [overflow-wrap:anywhere]">{describeEvent(e)}</span>
-                </div>
-                <span className="shrink-0 font-mono text-xs tabular-nums text-sub">{new Date(e.createdAt).toLocaleString()}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="rounded-xl border border-dashed border-line bg-paper/60 p-6 text-center text-sm text-sub">
-            No events yet. <Link to="/playground" className="font-medium text-blue underline">Run a scenario</Link> to see Shield at work.
-          </p>
-        )}
-        <Pagination page={page} total={total} pageSize={PAGE_SIZE} onPage={(p) => { setEventsLoading(true); setPage(p); }} />
-      </section>
-
-      {report && (
-        <section className="rounded-xl border border-line bg-paper p-5">
-          <h2 className="text-lg font-semibold text-ink">Measured results</h2>
-          <p className="mt-1 text-sm text-sub">{report.scope}</p>
-          <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <dt className="text-sm text-sub">Attacks allowed (Shield off → on)</dt>
-              <dd className="mt-0.5 text-xl font-semibold tabular-nums text-ink">{report.firewall.asrOff}% → {fmtPct(report.firewall.asrOn)}</dd>
-              <dd className="text-xs tabular-nums text-sub">{report.firewall.attacks} attack cases</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-sub">Benign calls blocked</dt>
-              <dd className="mt-0.5 text-xl font-semibold tabular-nums text-ink">{fmtPct(report.firewall.falseBlockRate)}</dd>
-              <dd className="text-xs tabular-nums text-sub">{report.firewall.benign} benign cases</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-sub">Benign samples masked by mistake</dt>
-              <dd className="mt-0.5 text-xl font-semibold tabular-nums text-ink">{report.pii.negativesFlagged} / {report.pii.negatives}</dd>
-              <dd className="text-xs tabular-nums text-sub">{report.pii.samples} PII samples in total</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-sub">Masking latency, 1 KB prompt</dt>
-              <dd className="mt-0.5 text-xl font-semibold tabular-nums text-ink">p95 {report.latencyMs.protectInput_1KB.p95} ms</dd>
-              <dd className="text-xs tabular-nums text-sub">p50 {report.latencyMs.protectInput_1KB.p50} ms</dd>
-            </div>
-          </dl>
-          <p className="mt-3 text-xs text-sub">Generated {new Date(report.generatedAt).toLocaleString()}. Not a claim about real-world performance.</p>
-        </section>
       )}
-    </div>
+    </>
   );
 }
