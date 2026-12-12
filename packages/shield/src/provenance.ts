@@ -64,4 +64,8 @@ export class Provenance {
     walk(args, '', 0);
     return out;
   }
+
+  clear(id: string) {
+    this.sessions.delete(id);
+  }
 }

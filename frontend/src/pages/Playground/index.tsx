@@ -23,9 +23,9 @@ export default function Playground() {
   const [inboxOpen, setInboxOpen] = useState(true);
   const [simple, setSimple] = useState(true);
   const hops = run ? toHops(run.events, run.shieldOn) : [];
-  // no player in the simple view, so its arrow keys must not eat page scrolling
-  const { at: shown, playing, go, toggle } = usePlayer(simple ? 0 : hops.length, run?.id);
   const [showAll, setShowAll] = useState(false);
+  // no player in the simple view, so its arrow keys must not eat page scrolling
+  const { at: shown, playing, go, toggle } = usePlayer(hops.length, run?.id, !simple && !showAll);
   const stageRef = useRef<HTMLDivElement>(null);
   // bring the diagram and the first step to the top of the projector screen
   useEffect(() => {
