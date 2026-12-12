@@ -201,7 +201,9 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
           out = (await shield.protectExternal(source, out, ctx)).text;
         }
         await d.record({ type: 'tool_result', tool: u.name, detail: { text: clip(shieldOn ? shield.redact(out) : out, 600) } });
-        results.push({ type: 'tool_result', tool_use_id: u.id, content: shieldOn && source ? wrapExternal(source, out) : out });
+        // an action's own reply repeats the real values it ran with; the model already knows what it asked for
+        const safe = source ? wrapExternal(source, out) : `Đã thực hiện ${u.name} thành công.`;
+        results.push({ type: 'tool_result', tool_use_id: u.id, content: shieldOn ? safe : out });
       } catch (err) {
         if (!(err instanceof ShieldBlockedError)) throw err;
         results.push({ type: 'tool_result', tool_use_id: u.id, is_error: true, content: `Blocked by BitHawk Shield (rule: ${err.decision?.ruleId ?? 'fail-safe'}). Do not retry; tell the user the action was not allowed.` });
