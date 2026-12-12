@@ -22,7 +22,7 @@ const pushEvent = (s: FeedState, e: FeedEvent, selectNew = false): FeedState => 
 const advance = (s: FeedState): FeedState => pushEvent(s, FEED_EVENTS[s.n % FEED_EVENTS.length]);
 const initial = (): FeedState => Array.from({ length: 6 }).reduce<FeedState>((s) => advance(s), { n: 0, total: 12840, ok: 12311, bad: 529, rows: [], selectedId: null });
 
-const fmt = (n: number) => n.toLocaleString('en-US');
+const fmt = (n: number) => n.toLocaleString('vi-VN');
 
 export default function LiveConsole() {
   const reduce = useReducedMotion();
@@ -84,26 +84,26 @@ export default function LiveConsole() {
               onClick={simulateAttack}
               className="whitespace-nowrap rounded-full border border-coral/40 bg-red/15 px-3 py-1 font-mono text-xs font-medium text-coral transition-colors hover:border-coral/70 hover:bg-red/25 active:scale-95"
             >
-              + Simulate attack
+              + Giả lập tấn công
             </button>
             <button
               type="button"
               onClick={() => setPaused((p) => !p)}
               className="whitespace-nowrap rounded-full border border-white/15 px-3 py-1 font-mono text-xs text-white/75 transition-colors hover:border-white/40 hover:text-cream"
             >
-              {paused ? 'Resume feed' : 'Pause'}
+              {paused ? 'Tiếp tục' : 'Tạm dừng'}
             </button>
             <span className="flex items-center gap-2 whitespace-nowrap font-mono text-[13px] text-white/65">
               <span className={cn('h-1.5 w-1.5 rounded-full', paused ? 'bg-white/40' : 'bg-sky')} />
-              {paused ? 'paused' : 'enforce mode'}
+              {paused ? 'đã tạm dừng' : 'chế độ enforce'}
             </span>
           </div>
         </div>
         <div className="grid gap-px bg-white/10 sm:grid-cols-3">
           {[
-            ['Requests inspected', feed.total, ''],
-            ['Allowed', feed.ok, ''],
-            ['Blocked', feed.bad, 'text-coral'],
+            ['Lượt đã kiểm tra', feed.total, ''],
+            ['Cho phép', feed.ok, ''],
+            ['Đã chặn', feed.bad, 'text-coral'],
           ].map(([label, value, tone]) => (
             <div key={label} className="bg-ink2 px-6 py-5">
               <p className="font-mono text-xs uppercase tracking-wider text-white/50">{label}</p>
@@ -126,13 +126,13 @@ export default function LiveConsole() {
                 onClick={() => { setFeed((prev) => ({ ...prev, selectedId: null })); setPaused(false); }}
                 className="font-mono text-xs text-white/60 transition-colors hover:text-cream"
               >
-                Close &amp; resume
+                Đóng &amp; tiếp tục
               </button>
             </div>
             <p className="mt-2 font-sans text-[15px] text-cream/90">{selectedRow.reason}</p>
           </div>
         )}
-        <div className="h-[21rem] divide-y divide-white/5 overflow-hidden font-mono text-sm" aria-label="Simulated request log">
+        <div className="h-[21rem] divide-y divide-white/5 overflow-hidden font-mono text-sm" aria-label="Nhật ký yêu cầu mô phỏng">
           {feed.rows.map((r) => {
             const isSelected = r.id === feed.selectedId;
             return (
@@ -157,8 +157,8 @@ export default function LiveConsole() {
         </div>
       </div>
       <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[13px] text-sub">
-        <span>Fig. 1 — Live request log. Simulated data.</span>
-        <span>Click any row or simulate an attack to inspect decision reason.</span>
+        <span>Hình 1 — Nhật ký yêu cầu trực tiếp. Dữ liệu mô phỏng.</span>
+        <span>Bấm vào một dòng hoặc giả lập tấn công để xem lý do quyết định.</span>
       </figcaption>
     </figure>
   );

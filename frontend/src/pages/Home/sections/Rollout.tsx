@@ -3,15 +3,15 @@ import SectionHeading from '@/components/ui/SectionHeading';
 import { cn } from '@/lib/utils';
 
 const steps = [
-  { title: 'Route traffic through BitHawk', text: 'Point your API or LLM base URL at the gateway. No SDK required.' },
-  { title: 'Observe in monitor mode', text: 'See what BitHawk would block without affecting anyone, and measure false positives.' },
-  { title: 'Switch to enforce', text: 'Block, ask a human and keep an audit log with clear reasons.' },
+  { title: 'Chuyển lưu lượng qua BitHawk', text: 'Trỏ base URL của API hoặc LLM tới cổng. Không cần SDK.' },
+  { title: 'Quan sát ở chế độ monitor', text: 'Xem BitHawk sẽ chặn gì mà không ảnh hưởng ai, đồng thời đo tỷ lệ chặn nhầm.' },
+  { title: 'Chuyển sang enforce', text: 'Chặn, hỏi người duyệt và lưu nhật ký kiểm toán kèm lý do rõ ràng.' },
 ];
 
 export default function Rollout() {
   return (
     <section id="rollout" className="mx-auto max-w-6xl px-6 py-24">
-      <SectionHeading label="§ 07 — Rollout" title="Deploy without touching application code" />
+      <SectionHeading label="§ 07 — Triển khai" title="Triển khai mà không đụng tới mã ứng dụng" />
       <ol className="mt-12 grid gap-5 md:grid-cols-3 md:gap-y-0">
         {steps.map((s, i) => {
           const last = i === steps.length - 1;

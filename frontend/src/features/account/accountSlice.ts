@@ -27,7 +27,7 @@ const slice = createSlice({
     })
       .addCase(fetchAccount.rejected, (s) => {
         s.status = 'error';
-        s.error = 'Could not load account billing details.';
+        s.error = 'Không tải được thông tin thanh toán của tài khoản.';
       })
       .addCase(logout.fulfilled, () => initialState)
       .addMatcher(isAnyOf(fetchAccount.fulfilled, topup.fulfilled, changePlan.fulfilled), (s, a) => {

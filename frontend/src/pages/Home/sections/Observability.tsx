@@ -46,7 +46,7 @@ function BlockedChart({ onSelect, activeIndex }: { onSelect: (i: number | null) 
       viewBox="0 0 600 220"
       className="mt-5 h-56 w-full select-none"
       role="img"
-      aria-label="Chart of blocked requests per hour"
+      aria-label="Biểu đồ số lượt bị chặn mỗi giờ"
       onMouseLeave={() => onSelect(null)}
     >
       <defs>
@@ -65,7 +65,7 @@ function BlockedChart({ onSelect, activeIndex }: { onSelect: (i: number | null) 
       )}
       <g style={{ opacity: drawn ? 1 : 0, transition: 'opacity .4s 1s' }}>
         <circle cx="350" cy="40" r="6" fill="#DC2626" />
-        <text x="364" y="30" fontSize="13" fontFamily="JetBrains Mono" fill="#DC2626">attack wave 14:00</text>
+        <text x="364" y="30" fontSize="13" fontFamily="JetBrains Mono" fill="#DC2626">đợt tấn công 14:00</text>
       </g>
       {POINTS.map((p, i) => {
         const isHot = activeIndex === i;
@@ -107,26 +107,26 @@ export default function Observability() {
   return (
     <section id="observability" className="border-t border-line bg-paper py-24">
       <div className="mx-auto max-w-6xl px-6">
-        <SectionHeading label="§ 06 — Observability" title="Know what happened, and why" />
+        <SectionHeading label="§ 06 — Quan sát" title="Biết điều gì đã xảy ra, và vì sao" />
         <div className="mt-12 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
           <Reveal as="figure" className="rounded-3xl border border-line bg-cream p-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-display text-base font-semibold">Blocked requests per hour</p>
+              <p className="font-display text-base font-semibold">Lượt bị chặn mỗi giờ</p>
               <span className="font-mono text-[13px] tabular-nums text-sub">
                 {active ? (
                   <span className={active.spike ? 'font-semibold text-red' : 'font-semibold text-blue'}>
-                    {active.time} · {active.count} blocked
+                    {active.time} · đã chặn {active.count}
                   </span>
                 ) : (
-                  'last 24 h · hover chart'
+                  '24 giờ qua · rê chuột vào biểu đồ'
                 )}
               </span>
             </div>
             <BlockedChart activeIndex={activeIndex} onSelect={setActiveIndex} />
-            <figcaption className="mt-2 font-mono text-[13px] text-sub">Fig. 2 — Simulated data.</figcaption>
+            <figcaption className="mt-2 font-mono text-[13px] text-sub">Hình 2 — Dữ liệu mô phỏng.</figcaption>
           </Reveal>
           <Reveal delay={1} className="rounded-3xl border border-line bg-cream p-7">
-            <p className="font-display text-base font-semibold">Block reasons</p>
+            <p className="font-display text-base font-semibold">Lý do chặn</p>
             <ul className="mt-6 space-y-5 text-[15px]">
               {BLOCK_REASONS.map((r, i) => (
                 <li key={r.label}>

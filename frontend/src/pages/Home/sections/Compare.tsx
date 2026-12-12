@@ -3,15 +3,15 @@ import SectionHeading from '@/components/ui/SectionHeading';
 import { COMPARE_ROWS, type Support } from '@/constants/landing';
 
 function Mark({ value }: { value: Support }) {
-  if (value === 'yes') return <svg className="mx-auto h-5 w-5 text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-label="Yes"><path d="m5 12 5 5L20 7" /></svg>;
-  if (value === 'partial') return <span className="text-[13px] font-medium text-sub">Partial</span>;
-  return <span className="text-sub/40" aria-label="No">—</span>;
+  if (value === 'yes') return <svg className="mx-auto h-5 w-5 text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-label="Có"><path d="m5 12 5 5L20 7" /></svg>;
+  if (value === 'partial') return <span className="text-[13px] font-medium text-sub">Một phần</span>;
+  return <span className="text-sub/40" aria-label="Không">—</span>;
 }
 
 export default function Compare() {
   return (
     <section id="compare" className="mx-auto max-w-5xl px-6 py-24">
-      <SectionHeading center label="§ 09 — Comparison" title="How it differs from a WAF or a standard gateway" />
+      <SectionHeading center label="§ 09 — So sánh" title="Khác gì so với WAF hoặc gateway thông thường" />
       <Reveal className="mt-12 overflow-x-auto rounded-3xl border border-line bg-paper">
         <table className="w-full min-w-160 table-fixed">
           <colgroup>
@@ -22,9 +22,9 @@ export default function Compare() {
           </colgroup>
           <thead>
             <tr>
-              <th className="px-6 py-5 text-left text-[15px] font-medium text-sub">Capability</th>
+              <th className="px-6 py-5 text-left text-[15px] font-medium text-sub">Tính năng</th>
               <th className="px-4 py-5 text-center text-[15px] font-semibold">WAF</th>
-              <th className="px-4 py-5 text-center text-[15px] font-semibold">Standard gateway</th>
+              <th className="px-4 py-5 text-center text-[15px] font-semibold">Gateway thông thường</th>
               <th className="bg-ink px-4 py-5 text-center text-[15px] font-bold text-cream">BitHawk</th>
             </tr>
           </thead>
@@ -40,7 +40,7 @@ export default function Compare() {
           </tbody>
         </table>
       </Reveal>
-      <p className="mt-4 text-center text-[13px] text-sub">Compared by solution category, not against any specific product.</p>
+      <p className="mt-4 text-center text-[13px] text-sub">So sánh theo nhóm giải pháp, không nhắm vào sản phẩm cụ thể nào.</p>
     </section>
   );
 }

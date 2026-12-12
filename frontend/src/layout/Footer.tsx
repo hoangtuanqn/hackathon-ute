@@ -14,7 +14,7 @@ export default function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
             <Logo className="h-11" />
-            <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-sub">Runtime security for APIs and AI agents. Inspect every request before it reaches your systems.</p>
+            <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-sub">Bảo mật runtime cho API và AI agent. Kiểm tra mọi yêu cầu trước khi chúng chạm tới hệ thống của bạn.</p>
             <div className="mt-6 flex gap-2">
               {socials.map((s) => (
                 <a key={s.label} href="#top" aria-label={s.label} className="grid h-10 w-10 place-items-center rounded-full border border-line text-sub transition-[transform,border-color,background-color,color] duration-300 hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-cream">
@@ -33,8 +33,8 @@ export default function Footer() {
           ))}
         </div>
         <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-line py-7 text-[15px] text-sub">
-          <span>© 2026 BitHawk. All rights reserved.</span>
-          <span className="flex gap-6"><a href="#policy" className="transition-colors hover:text-ink">Privacy</a><a href="#faq" className="transition-colors hover:text-ink">Terms</a><a href="#platform" className="transition-colors hover:text-ink">Security</a></span>
+          <span>© 2026 BitHawk. Bảo lưu mọi quyền.</span>
+          <span className="flex gap-6"><a href="#policy" className="transition-colors hover:text-ink">Quyền riêng tư</a><a href="#faq" className="transition-colors hover:text-ink">Điều khoản</a><a href="#platform" className="transition-colors hover:text-ink">Bảo mật</a></span>
         </div>
       </div>
     </footer>
