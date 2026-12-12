@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { publicError } from './publicApi.middlewares.js';
 
 /** Per-user cap on runs: each run costs model calls. Routes using it must sit behind requireAuth. */
 export const runLimiter: RequestHandler = rateLimit({
@@ -12,7 +13,12 @@ export const runLimiter: RequestHandler = rateLimit({
   handler: (_req, res) => void res.status(429).json({ error: { message: 'Too many runs. Try again later.' } }),
 });
 
-const tooMany = (_req: unknown, res: { status: (n: number) => { json: (b: unknown) => void } }) => void res.status(429).json({ error: { message: 'Too many requests. Try again later.' } });
+// public API requests already carry a request id and must get the public error shape
+const tooMany: RequestHandler = (_req, res) => {
+  const message = 'Too many requests. Try again later.';
+  const id = res.locals.requestId as string | undefined;
+  res.status(429).json(id ? publicError(429, message, id) : { error: { message } });
+};
 
 // shortcut: keyed by IP; behind a reverse proxy set `app.set('trust proxy', ...)` or every client shares one bucket
 /** Floor for the whole API: slows scraping and brute force without touching normal use. */
