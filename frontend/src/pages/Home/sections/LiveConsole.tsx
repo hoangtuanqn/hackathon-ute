@@ -63,7 +63,8 @@ export default function LiveConsole() {
       onPointerMove={tilt}
       onPointerLeave={() => winRef.current && (winRef.current.style.transform = '')}
     >
-      <div ref={winRef} className="overflow-hidden rounded-2xl border border-ink/80 bg-ink2 text-cream transition-transform duration-200 ease-out will-change-transform">
+      <div ref={winRef} className="relative overflow-hidden rounded-2xl border border-ink/15 bg-ink2 text-cream shadow-[0_32px_70px_-24px_rgba(9,9,11,0.35)] ring-1 ring-white/10 antialiased transition-transform duration-200 ease-out will-change-transform">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
           <div className="flex items-center gap-2">
             {[0, 1, 2].map((i) => <i key={i} className="h-3 w-3 rounded-full bg-white/15" />)}
@@ -91,7 +92,7 @@ export default function LiveConsole() {
           ].map(([label, value, tone]) => (
             <div key={label} className="bg-ink2 px-6 py-5">
               <p className="font-mono text-xs uppercase tracking-wider text-white/50">{label}</p>
-              <p className={cn('mt-1 font-display text-4xl font-bold tabular-nums tracking-tight', tone)}>{fmt(Number(value))}</p>
+              <p className={cn('mt-1 font-display text-4xl font-semibold tabular-nums tracking-[-0.015em]', tone)}>{fmt(Number(value))}</p>
             </div>
           ))}
         </div>

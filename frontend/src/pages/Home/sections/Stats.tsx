@@ -22,7 +22,7 @@ export default function Stats() {
             [<><CountUp end={100} />%</>, 'Of decisions come with a stated reason'],
           ].map(([value, caption], i) => (
             <div key={i} className="lg:px-8 lg:first:pl-0 lg:last:pr-0">
-              <p className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{value}</p>
+              <p className="font-display text-4xl font-semibold tracking-[-0.02em] sm:text-5xl">{value}</p>
               <p className="mt-2 text-[15px] text-sub">{caption}</p>
             </div>
           ))}

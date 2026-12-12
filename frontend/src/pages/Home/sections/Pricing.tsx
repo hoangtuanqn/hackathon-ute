@@ -24,12 +24,12 @@ export default function Pricing() {
           {PLANS.map((p, i) => {
             const price = annual ? p.annual : p.monthly;
             return (
-              <Reveal key={p.name} delay={i} className={cn('flex flex-col rounded-2xl p-8 transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1', p.highlight ? 'bg-ink text-cream hover:shadow-[0_24px_50px_-24px_rgba(21,23,30,.5)]' : 'border border-line bg-cream hover:border-blue/40')}>
+              <Reveal key={p.name} delay={i} className={cn('flex flex-col rounded-2xl p-8 transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1', p.highlight ? 'bg-ink text-cream antialiased hover:shadow-[0_24px_50px_-24px_rgba(9,9,11,.45)]' : 'border border-line bg-cream shadow-[0_1px_2px_rgba(15,23,42,.04)] hover:border-blue/35')}>
                 <div className="flex items-center justify-between">
-                  <h3 className="font-display text-lg font-bold">{p.name}</h3>
+                  <h3 className="font-display text-lg font-semibold">{p.name}</h3>
                   {p.highlight && <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink">Most popular</span>}
                 </div>
-                <p className="mt-4 font-display text-5xl font-bold tracking-tight">
+                <p className="mt-4 font-display text-5xl font-semibold tracking-[-0.02em]">
                   {price === null ? 'Custom' : <><span key={String(annual)} className="inline-block animate-rise tabular-nums">${price}</span><span className={cn('font-sans text-base font-medium', p.highlight ? 'text-white/55' : 'text-sub')}> /mo</span></>}
                 </p>
                 <ul className={cn('mt-7 flex-1 space-y-3 text-[15px]', p.highlight ? 'text-white/80' : 'text-sub')}>

@@ -16,9 +16,9 @@ export default function Rollout() {
         {steps.map((s, i) => {
           const last = i === steps.length - 1;
           return (
-            <Reveal as="li" key={s.title} delay={i} className={cn('rounded-2xl p-8 transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1', last ? 'bg-ink text-cream' : 'border border-line bg-paper hover:border-blue/40 hover:shadow-[0_18px_40px_-22px_rgba(21,23,30,.3)]')}>
-              <span className={cn('font-display text-5xl font-bold tracking-tight', last ? 'text-sky' : 'text-blue/40')}>0{i + 1}</span>
-              <h3 className="mt-4 font-display text-2xl font-bold tracking-tight">{s.title}</h3>
+            <Reveal as="li" key={s.title} delay={i} className={cn('rounded-2xl p-8 transition-[transform,border-color,box-shadow,opacity] duration-300 hover:-translate-y-1', last ? 'bg-ink text-cream antialiased' : 'border border-line bg-paper shadow-[0_1px_2px_rgba(15,23,42,.04)] hover:border-blue/35 hover:shadow-[0_18px_40px_-22px_rgba(15,23,42,.18)]')}>
+              <span className={cn('font-display text-5xl font-semibold tracking-[-0.02em]', last ? 'text-sky' : 'text-blue/40')}>0{i + 1}</span>
+              <h3 className="mt-4 font-display text-2xl font-semibold tracking-[-0.015em]">{s.title}</h3>
               <p className={cn('mt-2 text-[15px] leading-relaxed', last ? 'text-white/70' : 'text-sub')}>{s.text}</p>
             </Reveal>
           );

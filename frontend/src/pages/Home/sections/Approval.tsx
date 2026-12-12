@@ -19,7 +19,7 @@ export default function Approval() {
           <p className="mt-5 max-w-md text-lg text-sub">A Telegram message states what the agent is trying to do and why it was held. One tap to approve or reject.</p>
           <ul className="mt-8 space-y-3 text-sub">{points.map((p) => <li key={p} className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-blue" />{p}</li>)}</ul>
         </div>
-        <Reveal className="mx-auto w-full max-w-sm rounded-3xl border border-line bg-[#E4E0D5] p-4">
+        <Reveal className="mx-auto w-full max-w-sm rounded-3xl border border-line bg-[#eef2f6] p-4 shadow-[0_12px_32px_-18px_rgba(15,23,42,.18)]">
           <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-sub"><span className="grid h-7 w-7 place-items-center rounded-full bg-blue text-white">B</span>BitHawk Bot</div>
           <div className="rounded-2xl rounded-tl-sm bg-paper p-4 text-[15px]">
             <p className="font-semibold text-red">Approval needed: send email</p>

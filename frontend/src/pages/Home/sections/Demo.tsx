@@ -42,7 +42,7 @@ export default function Demo() {
   }, [mode, run, reduce]);
 
   return (
-    <section id="demo" className="bg-ink py-24 text-cream">
+    <section id="demo" className="bg-ink py-24 text-cream antialiased">
       <div className="mx-auto max-w-4xl px-6">
         <SectionHeading dark center label="§ 04 — Demonstration" title="The same malicious email. Two outcomes." description="Toggle the shield to see how a customer-support agent handles one email carrying a hidden instruction." />
         <div className="mx-auto mt-10 flex w-fit rounded-full border border-white/10 bg-ink2 p-1" role="tablist">
