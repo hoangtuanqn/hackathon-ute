@@ -68,7 +68,7 @@ class AgentStepIn(BaseModel):
 
 
 class PiiIn(BaseModel):
-    text: str = Field(max_length=20_000)
+    text: str = Field(max_length=200_000)  # the public Shield API accepts this much
     provider: Literal["local", "cloud"] = "local"
 
 
