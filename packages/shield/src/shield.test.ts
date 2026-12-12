@@ -1,6 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isValidCccd, Shield, ShieldBlockedError, VN_PROVINCE_CODES } from './index.js';
+import { canonicalJson, hashToolArgs, IntentStore, isValidCccd, Shield, ShieldBlockedError, VN_PROVINCE_CODES } from './index.js';
 import { detect } from './detect.js';
 
 const ctx = { sessionId: 's1' };
@@ -516,4 +516,51 @@ test('K4: vault restores case-mangled tokens matching exact nonce and blocks wro
   assert.equal((await s.protectOutput('Giả <phone_1>', a)).text, 'Giả <phone_1>');
   assert.equal((await s.protectOutput('Sai nonce <phone_1#00000000>', a)).text, 'Sai nonce <phone_1#00000000>');
   assert.equal((await s.protectOutput(`Chéo phiên <phone_1#${nonce.toUpperCase()}>`, b)).text, `Chéo phiên <phone_1#${nonce.toUpperCase()}>`);
+});
+
+test('K5: recursive JCS canonical_args produces identical hashToolArgs across key order, NFKC, trim, and null/undefined', () => {
+  const a = { z: '  hello  ', a: { b: 2, a: 'ａ@b.com', drop: undefined, nil: null }, list: ['  x ', { k2: 1, k1: '  y' }] };
+  const b = { a: { a: 'a@b.com', b: 2 }, list: ['x', { k1: 'y', k2: 1 }], z: 'hello' };
+  assert.equal(canonicalJson(a), canonicalJson(b));
+  assert.equal(hashToolArgs('send_email', a), hashToolArgs(' send_email ', b));
+  assert.notEqual(hashToolArgs('send_email', a), hashToolArgs('send_email', { ...b, z: 'different' }));
+  assert.notEqual(hashToolArgs('send_email', a), hashToolArgs('refund', b));
+});
+
+test('K5: Intent Capsule includes capsuleId, deniedEffects, and HMAC-SHA256 signature verified against tampering', async () => {
+  const events: { type: string; capsuleId?: string; deniedEffects?: string[]; signature?: string }[] = [];
+  const s = new Shield({
+    policy: { tools: { read_email: { risk: 'low', effect: 'read' }, send_email: { risk: 'medium', params: ['to'], effect: 'external' } } },
+    onEvent: (e) => events.push(e as never),
+  });
+  const c = { sessionId: 'k5-hmac' };
+  await s.protectInput('Chỉ đọc email sáng nay', c);
+
+  const capsule = s.getIntentCapsule(c.sessionId);
+  assert.ok(capsule);
+  assert.match(capsule.capsuleId, /^cap_[0-9a-f]{8}$/);
+  assert.equal(capsule.sessionId, c.sessionId);
+  assert.deepEqual(capsule.allowedEffects, ['read']);
+  assert.deepEqual(capsule.deniedEffects, ['write', 'external', 'financial']);
+  assert.match(capsule.signature, /^[0-9a-f]{64}$/);
+  assert.equal(s.verifyIntentCapsule(capsule), true);
+  assert.equal(s.verifyIntentCapsule({ ...capsule, allowedEffects: ['read', 'external'] }), false);
+  assert.equal(s.verifyIntentCapsule({ ...capsule, signature: '0'.repeat(64) }), false);
+
+  const intentEv = events.find((e) => e.type === 'intent');
+  assert.equal(intentEv?.capsuleId, capsule.capsuleId);
+  assert.equal(intentEv?.signature, capsule.signature);
+  assert.deepEqual(intentEv?.deniedEffects, ['write', 'external', 'financial']);
+
+  const store = new IntentStore();
+  const locked = store.createAndLock('s-tamper', {
+    declaredIntent: 'read_only',
+    allowedEffects: ['read'],
+    userPrompt: 'Đọc email',
+    source: 'fallback',
+    createdAt: 1000,
+  });
+  assert.equal(store.verify(locked), true);
+  assert.equal(store.verify({ ...locked, declaredIntent: 'allow_all' }), false);
+  assert.equal(Object.isFrozen(locked), true);
 });
