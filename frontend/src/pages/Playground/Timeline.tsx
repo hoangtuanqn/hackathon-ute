@@ -182,7 +182,7 @@ function EventItem({
   e: RunEvent;
   run: Run;
   decidingId: string | null;
-  onDecide: (id: string, d: 'approve' | 'reject') => void;
+  onDecide: (id: string, d: 'approve' | 'reject', argsHash?: string) => void;
 }) {
   const d = e.detail ?? {};
   switch (e.type) {
@@ -320,10 +320,10 @@ function EventItem({
                 Bạn có thể bấm Duyệt / Từ chối ngay tại đây hoặc phản hồi trên Telegram đã liên kết.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="md" className="border border-red bg-red text-white hover:bg-red/90" disabled={submitting} onClick={() => onDecide(e.id, 'approve')}>
+                <Button size="md" className="border border-red bg-red text-white hover:bg-red/90" disabled={submitting} onClick={() => onDecide(e.id, 'approve', str(d.argsHash) || undefined)}>
                   {submitting ? 'Đang gửi…' : 'Xác nhận Duyệt (1 lần)'}
                 </Button>
-                <Button size="md" variant="outline" disabled={submitting} onClick={() => onDecide(e.id, 'reject')}>
+                <Button size="md" variant="outline" disabled={submitting} onClick={() => onDecide(e.id, 'reject', str(d.argsHash) || undefined)}>
                   Từ chối
                 </Button>
               </div>
@@ -378,7 +378,7 @@ export default function Timeline({
 }: {
   run: Run;
   decidingId: string | null;
-  onDecide: (id: string, d: 'approve' | 'reject') => void;
+  onDecide: (id: string, d: 'approve' | 'reject', argsHash?: string) => void;
   onRetryWithShield?: () => void;
   afterBanner?: React.ReactNode;
 }) {

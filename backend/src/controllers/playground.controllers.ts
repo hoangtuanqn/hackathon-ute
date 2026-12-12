@@ -15,7 +15,8 @@ export const getRun: RequestHandler = async (req, res) => {
 };
 
 export const decideApproval: RequestHandler = async (req, res) => {
-  res.json(await playgroundService.decide(uid(res), String(req.params.id), (req.body as DecisionBody).decision === 'approve'));
+  const b = req.body as DecisionBody;
+  res.json(await playgroundService.decide(uid(res), String(req.params.id), b.decision === 'approve', b.argsHash));
 };
 
 export const getInbox: RequestHandler = (_req, res) => {

@@ -19,7 +19,23 @@ const refuse = (detector: NonNullable<ShieldOptions['detector']>): ShieldOptions
 
 // shortcut: in memory, one instance; move to Redis to scale out
 // every stored text is rescanned on each tool check, so its size bounds both memory and CPU
-export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChars = 1_000_000, accountChars = 10_000_000, now = Date.now, detector }: { ttlMs?: number; max?: number; sessionChars?: number; accountChars?: number; now?: () => number; detector?: ShieldOptions['detector'] } = {}) {
+export function createShieldSessions({
+  ttlMs = 3_600_000,
+  max = 100,
+  sessionChars = 1_000_000,
+  accountChars = 10_000_000,
+  now = Date.now,
+  detector,
+  classifyIntent,
+}: {
+  ttlMs?: number;
+  max?: number;
+  sessionChars?: number;
+  accountChars?: number;
+  now?: () => number;
+  detector?: ShieldOptions['detector'];
+  classifyIntent?: ShieldOptions['classifyIntent'];
+} = {}) {
   const sessions = new Map<string, Session>();
 
   const own = (userId: string, id: string) => {
@@ -39,7 +55,18 @@ export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChar
       const id = `sess_${randomBytes(16).toString('hex')}`;
       const expiresAt = now() + ttlMs;
       // the session owns the lifetime: tokens must not die while it is still in use
-      sessions.set(id, { userId, shield: new Shield({ policy: { tools }, vaultTtlMs: Infinity, generalize, ...(detector && { detector: refuse(detector), onDetectorFailure: 'block' }) }), expiresAt, chars: 0 });
+      sessions.set(id, {
+        userId,
+        shield: new Shield({
+          policy: { tools },
+          vaultTtlMs: Infinity,
+          generalize,
+          ...(detector && { detector: refuse(detector), onDetectorFailure: 'block' }),
+          ...(classifyIntent && { classifyIntent }),
+        }),
+        expiresAt,
+        chars: 0,
+      });
       return { id, expiresAt: new Date(expiresAt) };
     },
     /** Using a session keeps it alive. `chars` is how much new text the session is about to keep. */
@@ -63,4 +90,7 @@ export function createShieldSessions({ ttlMs = 3_600_000, max = 100, sessionChar
 }
 
 // names, addresses, account numbers and order codes come from the model in our AI server
-export const shieldSessions = createShieldSessions({ detector: (text) => aiService.detectPii(text, 'local') });
+export const shieldSessions = createShieldSessions({
+  detector: (text) => aiService.detectPii(text, 'local'),
+  classifyIntent: (maskedPrompt) => aiService.classifyIntent(maskedPrompt),
+});
