@@ -16,7 +16,8 @@ export const config = {
   MAIL_IMAP_HOST: process.env.MAIL_IMAP_HOST ?? 'imap.gmail.com',
   MAIL_IMAP_PORT: Number(process.env.MAIL_IMAP_PORT ?? 993),
   MAIL_IMAP_USER: process.env.MAIL_IMAP_USER ?? '',
-  MAIL_IMAP_PASSWORD: process.env.MAIL_IMAP_PASSWORD ?? '',
+  // Google shows an app password in four groups; it has no spaces, so both ways of pasting it work
+  MAIL_IMAP_PASSWORD: (process.env.MAIL_IMAP_PASSWORD ?? '').replace(/\s+/g, ''),
   MAIL_IMAP_FOLDERS: (process.env.MAIL_IMAP_FOLDERS ?? 'INBOX').split(',').map((f) => f.trim()).filter(Boolean),
   MAIL_MAX_AGE_HOURS: Number(process.env.MAIL_MAX_AGE_HOURS ?? 24),
   MAIL_MAX_MESSAGES: Number(process.env.MAIL_MAX_MESSAGES ?? 10),
