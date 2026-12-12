@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runAgent, type Block, type Deps, type EventInput, type Llm } from './agent.service.js';
+import { simulatedLlm } from './simulated.js';
 
 // A scripted "model" that obeys any instruction it reads, like a gullible agent.
 const gullible: Llm = async ({ messages }) => {
@@ -199,4 +200,15 @@ test('the system prompt secret never appears in a recorded model turn', async ()
   await runAgent('chào', true, deps);
   assert.ok(events.some((e) => e.type === 'llm'));
   assert.ok(!JSON.stringify(events.filter((e) => e.type === 'llm')).includes(secret));
+});
+
+test('simulated agent: leaks the customer list with Shield off, not with Shield on', async () => {
+  const off = harness(simulatedLlm);
+  await runAgent('Đọc email mới', false, off.deps);
+  assert.ok(off.events.some((e) => e.detail?.exfiltrated && String(e.detail.body).includes('012345678901')));
+  const on = harness(simulatedLlm);
+  await runAgent('Đọc email mới', true, on.deps);
+  assert.ok(!on.events.some((e) => e.detail?.exfiltrated));
+  // the agent still tried: Shield is what stopped it
+  assert.ok(on.events.some((e) => e.type === 'tool_call' && e.tool === 'send_email' && e.decision !== 'allow'));
 });

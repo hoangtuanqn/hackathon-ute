@@ -6,6 +6,7 @@ import { notificationService } from './notification.service.js';
 import { aiService, type PiiProvider } from './ai.service.js';
 import { runAgent, type EventInput, type Llm } from './playground/agent.service.js';
 import { settle, waitApproval } from './playground/approvals.js';
+import { simulatedLlm } from './playground/simulated.js';
 
 const llm: Llm = (i) => aiService.agentStep(i);
 
@@ -22,14 +23,14 @@ function recorder(runId: string) {
 }
 
 export const playgroundService = {
-  async start(userId: string, prompt: string, shieldOn: boolean, detector: PiiProvider, model: Llm = llm) {
+  async start(userId: string, prompt: string, shieldOn: boolean, detector: PiiProvider, simulate = false) {
     await billingService.assertCanRun(userId);
     const { id } = await runRepository.create({ userId, prompt, shieldOn });
     const record = recorder(id);
     // runs in the background; the client polls GET /runs/:id
     void runAgent(prompt, shieldOn, {
       runId: id,
-      llm: model,
+      llm: simulate ? simulatedLlm : llm,
       detector: (text) => aiService.detectPii(text, detector),
       classifyIntent: (maskedPrompt) => aiService.classifyIntent(maskedPrompt),
       record,
