@@ -59,7 +59,7 @@ export interface ToolDecision {
 }
 
 export type ShieldEvent =
-  | { ts: number; sessionId: string; type: 'pii'; direction: 'input' | 'output'; found: { type: string; category: string }[] }
+  | { ts: number; sessionId: string; type: 'pii'; direction: 'input' | 'output'; source?: string; found: { type: string; category: string }[] }
   | { ts: number; sessionId: string; type: 'intent'; capsuleId: string; declaredIntent: string; allowedEffects: ToolEffect[]; deniedEffects: ToolEffect[]; source: 'llm' | 'fallback'; signature: string }
   | { ts: number; sessionId: string; type: 'output_guard'; kind: 'markdown_exfil'; count: number }
   | { ts: number; sessionId: string; type: 'tool_call'; tool: string; risk: Risk; action: Action; ruleId: string; reason: string; origins: { path: string; origin: Origin; source?: string }[]; approved?: boolean; monitor?: boolean }
@@ -236,7 +236,7 @@ export class Shield {
     this.addUntrusted(source, full, ctx); // hidden text is remembered too, so a value from it stays untrusted
     const content = stripHidden(full);
     const findings = await this.findAll(content);
-    if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', found: findings.map((f) => ({ type: f.type, category: f.category })) });
+    if (findings.length) this.emit({ ts: Date.now(), sessionId: ctx.sessionId, type: 'pii', direction: 'input', source, found: findings.map((f) => ({ type: f.type, category: f.category })) });
     return { text: this.verifyPreEgress(this.rough(mask(content, findings, (f, raw) => this.vault.tokenFor(ctx.sessionId, f.type, raw))), ctx.sessionId), findings };
   }
 
@@ -278,7 +278,7 @@ export class Shield {
     const autoBlocked = afterAuto !== stripped ? 1 : 0;
     if (this.leaks(afterAuto, { sessionId })) {
       this.emit({ ts: Date.now(), sessionId, type: 'canary' });
-      return { text: '[Đã chặn: phản hồi chứa dữ liệu nội bộ]', blocked: true, findings: [] as Finding[] };
+      return { text: '[Đã chặn: phản hồi chứa dữ liệu nội bộ]', blocked: true, findings: [] as Finding[], restoredCount: 0 };
     }
     const exfil = sanitizeMarkdownExfil(afterAuto, { allowedDomains: this.policy.allowedOutputDomains });
     const totalGuardBlocked = autoBlocked + exfil.blocked;
@@ -287,7 +287,9 @@ export class Shield {
     if (findings.length) this.emit({ ts: Date.now(), sessionId, type: 'pii', direction: 'output', found: findings.map((f) => ({ type: f.type, category: f.category })) });
     // new PII gets a fixed placeholder (not a vault token), so restoring the user's own tokens below can't undo it
     const masked = mask(exfil.text, findings, (f) => `[${f.type}]`);
-    return { text: o.restore === false ? masked : this.vault.restore(sessionId, masked, !o.restoreExternal), blocked: false, findings };
+    if (o.restore === false) return { text: masked, blocked: false, findings, restoredCount: 0 };
+    const restored = this.vault.restoreWithCount(sessionId, masked, !o.restoreExternal);
+    return { text: restored.text, blocked: false, findings, restoredCount: restored.restoredCount };
   }
 
   /** Real values behind this session's tokens, for a caller that runs the tool itself. */

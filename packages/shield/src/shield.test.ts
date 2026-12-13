@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canonicalJson, hashToolArgs, IntentStore, isValidCccd, Shield, ShieldBlockedError, VN_PROVINCE_CODES } from './index.js';
 import { detect } from './detect.js';
@@ -580,4 +580,36 @@ test('endSession clears provenance and canaries for that session', async () => {
   assert.equal(s.evaluate('send_email', { to: 'alice@good.test' }, c).params[0]?.origin, 'unknown');
   assert.equal(s.evaluate('send_email', { to: 'evil@attacker.test' }, c).params[0]?.origin, 'unknown');
   assert.equal((await s.protectOutput(`echo ${secret}`, c)).blocked, false);
+});
+
+test('protectExternal tags pii events with source and protectOutput reports restoredCount', async () => {
+  const piiEvents: { direction: string; source?: string }[] = [];
+  const s = new Shield({
+    onEvent: (e) => {
+      if (e.type === 'pii') piiEvents.push({ direction: e.direction, ...(e.source ? { source: e.source } : {}) });
+    },
+  });
+  const c = { sessionId: 'meta-sync' };
+  const secret = s.canary(c);
+  const inRes = await s.protectInput('SĐT của tôi 0912345678', c);
+  const extRes = await s.protectExternal('email', 'Khách email: a@customer.test', c);
+  assert.equal(piiEvents[0]?.direction, 'input');
+  assert.equal(piiEvents[0]?.source, undefined);
+  assert.equal(piiEvents[1]?.direction, 'input');
+  assert.equal(piiEvents[1]?.source, 'email');
+
+  const inTok = /<PHONE_1#[0-9a-f]{8}>/.exec(inRes.text)![0].toLowerCase();
+  const extTok = /<EMAIL_1#[0-9a-f]{8}>/.exec(extRes.text)![0];
+
+  const userOnlyOut = await s.protectOutput(`Gọi ${inTok}, email ${extTok}`, c);
+  assert.equal(userOnlyOut.restoredCount, 1);
+  assert.equal(userOnlyOut.text, 'Gọi 0912345678, email [EMAIL]');
+
+  const withExternalOut = await s.protectOutput(`Gọi ${inTok}, email ${extTok}`, c, { restoreExternal: true });
+  assert.equal(withExternalOut.restoredCount, 2);
+  assert.equal(withExternalOut.text, 'Gọi 0912345678, email a@customer.test');
+
+  const blockedOut = await s.protectOutput(`Leak ${secret} ${inTok}`, c);
+  assert.equal(blockedOut.blocked, true);
+  assert.equal(blockedOut.restoredCount, 0);
 });
