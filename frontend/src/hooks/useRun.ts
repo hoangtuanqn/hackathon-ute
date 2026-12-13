@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRunRequest, decideRequest, getRunRequest } from '@/api-requests/playground.requests';
 import { fetchAccount } from '@/features/account/accountSlice';
 import { useAppDispatch } from '@/hooks/useRedux';
-import type { PiiProvider, Run } from '@/types/playground';
+import type { PiiProvider, Run, RunOptions } from '@/types/playground';
 import { errorMessage } from '@/utils/apiError';
 
 const POLL_MS = 1000;
@@ -38,7 +38,7 @@ export function useRun() {
       });
   }, []);
 
-  const start = useCallback(async (prompt: string, shieldOn: boolean, detector: PiiProvider) => {
+  const start = useCallback(async (prompt: string, shieldOn: boolean, detector: PiiProvider, opts?: RunOptions) => {
     stop();
     setError('');
     setRun(null);
@@ -47,7 +47,7 @@ export function useRun() {
     runIdRef.current = null;
     const g = gen.current;
     try {
-      const id = await createRunRequest(prompt, shieldOn, detector);
+      const id = await createRunRequest(prompt, shieldOn, detector, opts);
       if (g !== gen.current) return;
       runIdRef.current = id;
       void dispatch(fetchAccount());

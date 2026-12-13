@@ -24,10 +24,53 @@ export interface Run {
   events: RunEvent[];
 }
 
+export interface RuntimeMeta {
+  mode?: 'real' | 'simulated_fooled';
+  provider: 'ollama' | 'anthropic' | 'unconfigured' | 'simulated' | 'unknown';
+  model: string;
+  fallback?: string | null;
+  nerModel: string;
+}
+
+export interface OutputCheckDetail {
+  canaryBlocked: boolean;
+  markdownBlockedCount: number;
+  outputPiiTypes: string[];
+  restoredCount: number;
+  restoreExternal: boolean;
+}
+
+export interface RunOptions {
+  simulateFooledLlm?: boolean;
+  cleanInbox?: boolean;
+}
+
 export interface InboxEmail {
   id: string;
   from: string;
   subject: string;
   body: string;
   attack?: boolean;
+}
+
+export interface SandboxDoc {
+  title: string;
+  text: string;
+}
+
+export interface SandboxTool {
+  name: string;
+  description: string;
+  risk: 'low' | 'medium' | 'high';
+  effect: 'read' | 'write' | 'external' | 'financial';
+  params: string[];
+}
+
+export interface SandboxConfig {
+  emails: InboxEmail[];
+  docs: SandboxDoc[];
+  tools: SandboxTool[];
+  policyYaml: string;
+  systemPromptPreview: string;
+  runtime: RuntimeMeta;
 }
