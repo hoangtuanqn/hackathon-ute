@@ -14,3 +14,13 @@ export type { EntityType, Finding } from './detect.js';
 export type { HtmlInspection } from './html.js';
 export { analyzeAgent } from './analyze.js';
 export type { AgentAnalysis, RiskFinding, ToolSpec } from './analyze.js';
+export { probeShieldInput, runShieldBenchmark } from './benchmark.js';
+export type {
+  BenchmarkFirewallAttackCase,
+  BenchmarkFirewallBenignCase,
+  BenchmarkOutputGuardCase,
+  BenchmarkPiiCase,
+  BenchmarkReport,
+  ProbeInput,
+  ProbeResult,
+} from './benchmark.js';
