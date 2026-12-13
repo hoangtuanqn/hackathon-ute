@@ -42,8 +42,6 @@
     .step.ok { border-color:var(--green); } .step.warn { border-color:var(--amber); } .step.bad { border-color:var(--red); } .step.info { border-color:#94a3b8; }
     .mail { border-top:1px solid var(--line); padding:8px 0; } .mail:first-child { border-top:0; } .mail b { display:block; } .mail small { color:var(--sub); } .mail p { margin:2px 0 0; color:#334155; }
     .mail.injected { background:#fef2f2; border-radius:8px; padding:8px; }
-    table { border-collapse:collapse; width:100%; font-size:13px; } td, th { text-align:left; padding:3px 6px; border-bottom:1px solid var(--line); }
-    a { color:var(--blue); }
   </style>
 </head>
 <body>
@@ -105,21 +103,6 @@
         <div class="card" id="timelineCard" hidden><h2>Diễn biến</h2><div id="events"></div><p id="reply" class="muted" style="margin:6px 0 0"></p></div>
 
         <div class="card"><details><summary id="inboxTitle">Hộp thư</summary><div><p id="mailboxNote" class="muted small" style="margin-top:0"></p><div id="inbox"></div></div></details></div>
-
-        <div class="card">
-          <details>
-            <summary>Vá lỗi bằng BitHawk</summary>
-            <div>
-              <p style="margin-top:0">Cấu hình hiện tại: <b id="toolsLabel"></b></p>
-              <table id="tools"></table>
-              <p class="muted small">Mở trang <a id="riskLink" target="_blank" rel="noreferrer">Quét rủi ro agent</a>, khai báo các tool này, rồi dán policy gợi ý vào đây.</p>
-              <table id="riskForm"></table>
-              <textarea id="policy" class="mono" rows="6" placeholder="Dán policy YAML gợi ý ở đây" style="margin-top:10px"></textarea>
-              <div class="row"><button id="applyPolicy" class="primary">Áp dụng policy</button><button id="weak">Quay lại cấu hình sơ sài</button></div>
-              <p id="policyMsg" class="small"></p>
-            </div>
-          </details>
-        </div>
       </div>
     </div>
   </div>

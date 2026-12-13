@@ -9,14 +9,11 @@ import { HttpError } from './http.js';
 import { sourceFromEnv } from './imap.js';
 import { aiLlm } from './llm.js';
 import { MailboxError, syncInbox } from './mailbox.js';
-import { toolsFromPolicyYaml } from './policy.js';
-import { POLICY_LABEL, WEAK_LABEL, addEmail, isBusy, lab, resetMailbox, setTools, snapshot, useDemoMailbox } from './state.js';
+import { addEmail, isBusy, lab, resetMailbox, snapshot, useDemoMailbox } from './state.js';
 import type { RunState } from './types.js';
-import { WEAK_TOOLS } from './world.js';
 
 const emailBody = z.object({ from: z.string().trim().min(3).max(200), subject: z.string().trim().min(1).max(300), body: z.string().min(1).max(20_000) });
 const runBody = z.object({ prompt: z.string().trim().min(1).max(2000) });
-const policyBody = z.object({ yaml: z.string().min(1).max(20_000) });
 const shieldBody = z.object({ on: z.boolean() });
 const agentBody = z.object({ mode: z.enum(['simulated', 'real']) });
 const mailboxBody = z.object({ mode: z.enum(['demo', 'gmail']) });
@@ -84,22 +81,6 @@ api.post('/inbox/reset', (_req, res) => {
   notWhileRunning();
   resetMailbox(lab);
   res.json(snapshot(lab));
-});
-
-api.post('/tools/weak', (_req, res) => {
-  setTools(lab, WEAK_TOOLS(), WEAK_LABEL);
-  res.json({ ignored: [] as string[] });
-});
-
-api.post('/tools/policy', (req, res) => {
-  const { yaml } = policyBody.parse(req.body);
-  try {
-    const { tools, ignored } = toolsFromPolicyYaml(yaml);
-    setTools(lab, tools, POLICY_LABEL);
-    res.json({ ignored });
-  } catch (err) {
-    throw new HttpError(400, err instanceof Error ? err.message : 'Policy không hợp lệ.');
-  }
 });
 
 api.post('/run', async (req, res) => {

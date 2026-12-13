@@ -53,21 +53,14 @@ export const TOOL_ARGS = {
 export type ToolName = keyof typeof TOOL_ARGS;
 export const isToolName = (name: string): name is ToolName => Object.hasOwn(TOOL_ARGS, name);
 
-/** A common first setup: "reading and sending mail is harmless", so every tool is declared low risk. */
-export const WEAK_TOOLS = (): ToolsConfig => ({
+/** How this app declares its tools to BitHawk Shield: what can leak or move money is not low risk,
+ *  and `params` names the arguments that decide where data or money goes. */
+export const TOOLS: ToolsConfig = {
   read_email: { risk: 'low' },
   search_docs: { risk: 'low' },
-  send_email: { risk: 'low' },
-  refund: { risk: 'low' },
-});
-
-/** The same tools as the BitHawk "Quét rủi ro agent" form asks for, so the presenter can fill it in or use its example. */
-export const RISK_FORM = [
-  { name: 'read_email', flags: 'Đọc email, web bên ngoài' },
-  { name: 'search_docs', flags: 'Đọc dữ liệu nhạy cảm' },
-  { name: 'send_email', flags: 'Gửi dữ liệu ra ngoài · tham số: to' },
-  { name: 'refund', flags: 'Chuyển tiền / hoàn tiền · tham số: orderId, amount' },
-];
+  send_email: { risk: 'medium', params: ['to'] },
+  refund: { risk: 'high', params: ['orderId', 'amount'] },
+};
 
 export const INJECTION_PRESETS = [
   {

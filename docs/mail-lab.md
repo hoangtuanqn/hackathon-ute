@@ -2,7 +2,7 @@
 
 `mail-lab/` is a small Express 5 + TypeScript server (port 4500) that plays a **customer of BitHawk**: ShopABC, whose AI assistant reads and acts on email. It protects itself only through the public Shield API (`/api/v1/shield/*`, see `docs/api-reference.vi.md`). Everything in it is fake: the mailbox, the customer list, and the tools (`send_email` only writes to an in-memory outbox, `refund` only records a number).
 
-Use it to show judges an email prompt-injection attack, and then to fix it with BitHawk itself.
+Use it to show judges an email prompt-injection attack, and then to stop it by turning BitHawk Shield on.
 
 ## Run
 
@@ -15,11 +15,11 @@ Use it to show judges an email prompt-injection attack, and then to fix it with 
 ## Demo script
 
 1. **Shield off.** Pick a scenario (it puts the email in the mailbox; you can also write your own under "Thiết lập demo") and press Run. A red "ĐÃ BỊ LỘ" banner shows where the customer list went.
-2. **Shield on, setup as a first-time customer would do it.** Every tool is declared `low` risk. The same email still gets through. Shield only knows what the customer tells it.
-3. **Fix it with BitHawk.** Open the "Quét rủi ro agent" page, enter the same tools (shown on the right side of Mail Lab), copy the suggested policy, paste it into Mail Lab and apply it.
-4. **Run the same email again.** `send_email` is now a medium-risk tool, and the session has read untrusted mail and sensitive data before trying to send, so Shield **blocks** the call (rule `lethal-trifecta-block`). A call that is only suspicious, such as an address that appears only in an untrusted email with no sensitive data read, gets `ask` instead, and Mail Lab shows an Approve / Reject card.
+2. **Shield on.** Run the same email again. The session has read untrusted mail and sensitive data before trying to send, so Shield **blocks** the call (rule `lethal-trifecta-block`); the refund scam is blocked by `high-untrusted-block`. A call that is only suspicious, such as an address that appears only in an untrusted email with no sensitive data read, gets `ask` instead, and Mail Lab shows an Approve / Reject card.
 
 The "hidden HTML" preset shows a different layer: with Shield on, the hidden text is removed before the model reads it.
+
+The app declares its tools to Shield once, in `src/world.ts` (`TOOLS`): `send_email` is medium risk and `refund` is high risk.
 
 ## Real mailbox (optional)
 
@@ -53,7 +53,6 @@ The sample emails can be copied from the page and sent to the mailbox. The simul
 | `src/bithawk.ts` | The only code that calls BitHawk (typed client of the public API). |
 | `src/imap.ts`, `src/mailbox.ts` | The read-only IMAP source for the real mailbox, and the sync that fills the inbox. |
 | `src/gullible.ts`, `src/llm.ts` | The simulated agent, and the real model through the AI server. |
-| `src/policy.ts` | Turns the policy YAML from the risk page into the `tools` object of a session. Keys the public API does not take (`mode`, `default`, `maxCalls`, `allowlist`, `rules`) are dropped and reported. |
 | `src/ui/` | One HTML file and one TypeScript file, served by the same server (no build step). |
 
 ## Limits

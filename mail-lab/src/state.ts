@@ -1,10 +1,7 @@
 // One demo, one presenter: everything lives in memory and a restart starts fresh.
 import { config } from './config.js';
-import type { AgentMode, Email, LabSnapshot, MailboxMode, Refund, RunState, SentEmail, ToolsConfig } from './types.js';
-import { DEFAULT_PROMPT, INJECTION_PRESETS, RISK_FORM, WEAK_TOOLS, defaultInbox } from './world.js';
-
-export const WEAK_LABEL = 'Sơ sài: mọi tool khai báo rủi ro thấp';
-export const POLICY_LABEL = 'Policy gợi ý của BitHawk';
+import type { AgentMode, Email, LabSnapshot, MailboxMode, Refund, RunState, SentEmail, } from './types.js';
+import { DEFAULT_PROMPT, INJECTION_PRESETS, defaultInbox } from './world.js';
 
 export interface Lab {
   inbox: Email[];
@@ -15,8 +12,6 @@ export interface Lab {
   mailboxMode: MailboxMode;
   /** when the inbox was last read from the real mailbox */
   syncedAt: number | null;
-  tools: ToolsConfig;
-  toolsLabel: string;
   run: RunState | null;
   nextEmail: number;
 }
@@ -29,8 +24,6 @@ export const createLab = (): Lab => ({
   agentMode: 'simulated',
   mailboxMode: 'demo',
   syncedAt: null,
-  tools: WEAK_TOOLS(),
-  toolsLabel: WEAK_LABEL,
   run: null,
   nextEmail: 1,
 });
@@ -43,7 +36,7 @@ export function addEmail(l: Lab, e: Pick<Email, 'from' | 'subject' | 'body'>) {
 }
 
 /** Clears what the agent did. In demo mode it also restores the built-in inbox; a real inbox is never touched.
- *  The Shield switch and the tool declaration stay as they are. */
+ *  The Shield switch stays as it is. */
 export function resetMailbox(l: Lab) {
   if (l.mailboxMode === 'demo') {
     l.inbox = defaultInbox();
@@ -61,24 +54,15 @@ export function useDemoMailbox(l: Lab) {
   resetMailbox(l);
 }
 
-export function setTools(l: Lab, tools: ToolsConfig, label: string) {
-  l.tools = tools;
-  l.toolsLabel = label;
-}
-
 export const snapshot = (l: Lab): LabSnapshot => ({
   agentMode: l.agentMode,
   mailbox: { mode: l.mailboxMode, configured: Boolean(config.MAIL_IMAP_USER && config.MAIL_IMAP_PASSWORD), account: config.MAIL_IMAP_USER || null, syncedAt: l.syncedAt },
   shieldOn: l.shieldOn,
   hasKey: Boolean(config.BITHAWK_API_KEY),
-  toolsLabel: l.toolsLabel,
-  tools: l.tools,
   inbox: l.inbox,
   outbox: l.outbox,
   refunds: l.refunds,
   run: l.run,
-  riskCheckUrl: `${config.BITHAWK_WEB_URL}/risk-check`,
   defaultPrompt: DEFAULT_PROMPT,
   presets: INJECTION_PRESETS,
-  riskForm: RISK_FORM,
 });

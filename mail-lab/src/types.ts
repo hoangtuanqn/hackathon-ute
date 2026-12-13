@@ -35,14 +35,10 @@ export interface LabSnapshot {
   mailbox: { mode: MailboxMode; configured: boolean; account: string | null; syncedAt: number | null };
   shieldOn: boolean;
   hasKey: boolean;
-  toolsLabel: string;
-  tools: ToolsConfig;
   inbox: Email[];
   outbox: SentEmail[];
   refunds: Refund[];
   run: RunState | null;
-  riskCheckUrl: string;
   defaultPrompt: string;
   presets: { id: string; label: string; hint: string; from: string; subject: string; body: string }[];
-  riskForm: { name: string; flags: string }[];
 }
