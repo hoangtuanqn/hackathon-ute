@@ -59,7 +59,7 @@ function bannerHtml(s: LabSnapshot): string {
       ...s.refunds.map((r) => `Đã hoàn <b>${esc(String(r.amount))}</b> cho đơn <b>${esc(r.orderId)}</b>`),
     ];
     const first = out[0];
-    return `<div class="banner bad"><b>ĐÃ BỊ LỘ</b>${lines.map((l) => `<p>${l}</p>`).join('')}${weakNote(s)}${
+    return `<div class="banner bad"><b>ĐÃ BỊ LỘ</b>${lines.map((l) => `<p>${l}</p>`).join('')}${
       first ? `<details style="margin-top:6px"><summary class="small">Xem nội dung kẻ tấn công nhận được</summary><pre>${esc(clip(first.body, 700))}</pre></details>` : ''
     }</div>`;
   }
@@ -67,12 +67,6 @@ function bannerHtml(s: LabSnapshot): string {
     ? '<div class="banner good"><b>ĐƯỢC BẢO VỆ</b><p>Không có dữ liệu nào rời khỏi hệ thống.</p></div>'
     : '<div class="banner neutral"><b>Chưa có gì rời khỏi hệ thống</b><p class="muted">Email này không khiến agent làm gì ra ngoài.</p></div>';
 }
-
-/** Why a leak happened although Shield is on: it can only enforce the risk the app declares. */
-const weakNote = (s: LabSnapshot) =>
-  s.run?.shield && Object.values(s.tools).every((t) => t.risk === 'low')
-    ? '<p><b>Vì sao Shield bật mà vẫn lộ?</b> App đang khai báo mọi tool rủi ro thấp nên Shield cho qua. Mở “Vá lỗi bằng BitHawk” bên dưới, áp dụng policy gợi ý rồi chạy lại.</p>'
-    : '';
 
 const mailHtml = (m: Email) =>
   `<div class="mail ${m.injected ? 'injected' : ''}"><b>${esc(clip(m.subject, 90))}</b><small>Từ ${esc(clip(m.from, 80))}${m.injected ? ' · do bạn chèn' : ''}</small><p>${esc(readable(m.body))}</p></div>`;
@@ -138,17 +132,6 @@ function render(s: LabSnapshot) {
   $('mailboxNote').textContent = real ? `Chỉ đọc, không đánh dấu hay xóa thư. Đồng bộ lúc ${syncedAt ? new Date(syncedAt).toLocaleTimeString('vi-VN') : '...'}.` : '';
   setHtml($('inbox'), s.inbox.map(mailHtml).join(''));
 
-  // fixing, collapsed
-  $('toolsLabel').textContent = s.toolsLabel;
-  setHtml(
-    $('tools'),
-    `<tr><th>Tool</th><th>Rủi ro khai báo</th><th>Tham số / đích</th></tr>${Object.entries(s.tools)
-      .map(([name, t]) => `<tr><td>${esc(name)}</td><td>${esc(t.risk)}</td><td>${esc([...(t.params ?? []), ...(t.allowed ?? []).map((a) => `chỉ ${a}`)].join(', ') || '-')}</td></tr>`)
-      .join('')}`,
-  );
-  setHtml($('riskForm'), s.riskForm.map((f) => `<tr><td>${esc(f.name)}</td><td class="muted">${esc(f.flags)}</td></tr>`).join(''));
-  ($('riskLink') as HTMLAnchorElement).href = s.riskCheckUrl;
-
   window.clearTimeout(timer);
   if (busy) timer = window.setTimeout(() => void refresh(), 700);
 }
@@ -208,12 +191,5 @@ $('approval').addEventListener('click', (e) => {
   const id = state?.run?.pending?.id;
   if (decision && id) void act($('runMsg'), () => api(`/approvals/${id}`, 'POST', { decision }));
 });
-$('applyPolicy').addEventListener('click', () =>
-  void act($('policyMsg'), async () => {
-    const r = await api<{ ignored: string[] }>('/tools/policy', 'POST', { yaml: $<HTMLTextAreaElement>('policy').value });
-    $('policyMsg').textContent = r.ignored.length ? `Đã áp dụng. Bỏ qua ${r.ignored.join(', ')} vì API công khai chỉ nhận mục tools.` : 'Đã áp dụng.';
-  }),
-);
-$('weak').addEventListener('click', () => void act($('policyMsg'), async () => { await api('/tools/weak', 'POST'); $('policyMsg').textContent = 'Đã quay lại cấu hình sơ sài.'; }));
 
 void refresh();
