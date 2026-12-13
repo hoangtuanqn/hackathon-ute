@@ -24,7 +24,10 @@ services:
   backend:
     build: { context: ., dockerfile: deploy/node.Dockerfile, target: backend }
     restart: unless-stopped
-    env_file: backend/.env
+    env_file:
+      - backend/.env
+      # production only: two processes polling one bot steal each other's updates
+      - { path: deploy/telegram/.env, required: false }
     environment:
       PORT: 4000
       AI_URL: http://ai:8000
