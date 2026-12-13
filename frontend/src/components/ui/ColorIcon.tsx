@@ -32,6 +32,12 @@ const ART = {
       <circle cx="12" cy="16.200" r="1.200" fill="#2640c8" stroke="none" />
     </>
   ),
+  benchmark: (
+    <>
+      <path d="M12 3 4 6v5c0 5 3.400 8.800 8 10 4.600-1.200 8-5 8-10V6Z" fill="#dbe4ff" />
+      <path d="M8.5 12.2 11 14.7 15.8 9.6" fill="none" stroke="#2640c8" strokeWidth="2" />
+    </>
+  ),
   lock: (
     <>
       <path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" />

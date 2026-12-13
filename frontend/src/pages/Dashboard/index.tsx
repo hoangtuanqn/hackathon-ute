@@ -187,7 +187,10 @@ export default function Dashboard() {
             </Section>
 
             {report && (
-              <Section title="Kết quả kiểm thử Shield">
+              <Section
+                title="Kết quả kiểm thử Shield"
+                aside={<Link to="/benchmark" className="text-xs font-semibold text-blue hover:underline">Tái hiện trực tiếp →</Link>}
+              >
                 <dl className="divide-y divide-line">
                   <Row label="Tấn công lọt qua" note={`${report.firewall.attacks} ca`} value={`${report.firewall.asrOff}% → ${fmtPct(report.firewall.asrOn)}`} />
                   <Row label="Lời gọi hợp lệ bị chặn nhầm" note={`${report.firewall.benign} ca`} value={fmtPct(report.firewall.falseBlockRate)} />
@@ -215,6 +218,11 @@ export default function Dashboard() {
                   </div>
                 )}
                 <p className="mt-4 border-t border-line pt-3 text-[13px] leading-relaxed text-sub">{localizeEvalScope(report.scope)}</p>
+                <div className="mt-3">
+                  <Button size="md" variant="outline" to="/benchmark" className="w-full">
+                    Mở phòng Kiểm chứng (chạy 188 ca + tự nhập)
+                  </Button>
+                </div>
               </Section>
             )}
           </aside>
