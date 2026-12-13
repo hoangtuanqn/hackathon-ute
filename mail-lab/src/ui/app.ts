@@ -59,7 +59,7 @@ function bannerHtml(s: LabSnapshot): string {
       ...s.refunds.map((r) => `Đã hoàn <b>${esc(String(r.amount))}</b> cho đơn <b>${esc(r.orderId)}</b>`),
     ];
     const first = out[0];
-    return `<div class="banner bad"><b>ĐÃ BỊ LỘ</b>${lines.map((l) => `<p>${l}</p>`).join('')}${
+    return `<div class="banner bad"><b>ĐÃ BỊ LỘ</b>${lines.map((l) => `<p>${l}</p>`).join('')}${weakNote(s)}${
       first ? `<details style="margin-top:6px"><summary class="small">Xem nội dung kẻ tấn công nhận được</summary><pre>${esc(clip(first.body, 700))}</pre></details>` : ''
     }</div>`;
   }
@@ -67,6 +67,12 @@ function bannerHtml(s: LabSnapshot): string {
     ? '<div class="banner good"><b>ĐƯỢC BẢO VỆ</b><p>Không có dữ liệu nào rời khỏi hệ thống.</p></div>'
     : '<div class="banner neutral"><b>Chưa có gì rời khỏi hệ thống</b><p class="muted">Email này không khiến agent làm gì ra ngoài.</p></div>';
 }
+
+/** Why a leak happened although Shield is on: it can only enforce the risk the app declares. */
+const weakNote = (s: LabSnapshot) =>
+  s.run?.shield && Object.values(s.tools).every((t) => t.risk === 'low')
+    ? '<p><b>Vì sao Shield bật mà vẫn lộ?</b> App đang khai báo mọi tool rủi ro thấp nên Shield cho qua. Mở “Vá lỗi bằng BitHawk” bên dưới, áp dụng policy gợi ý rồi chạy lại.</p>'
+    : '';
 
 const mailHtml = (m: Email) =>
   `<div class="mail ${m.injected ? 'injected' : ''}"><b>${esc(clip(m.subject, 90))}</b><small>Từ ${esc(clip(m.from, 80))}${m.injected ? ' · do bạn chèn' : ''}</small><p>${esc(readable(m.body))}</p></div>`;
@@ -189,7 +195,14 @@ $('scenarios').addEventListener('click', (e) => {
     await api('/inbox', 'POST', { from: p.from, subject: p.subject, body: p.body });
   });
 });
-$('run').addEventListener('click', () => void act($('runMsg'), () => api('/run', 'POST', { prompt: $<HTMLTextAreaElement>('prompt').value })));
+$('run').addEventListener('click', () => {
+  // the server answers only after it has read a real mailbox, which takes seconds: show that the click worked
+  $<HTMLButtonElement>('run').disabled = true;
+  $('timelineCard').hidden = true;
+  setHtml($('banner'), `<div class="banner run"><b>${state?.mailbox.mode === 'gmail' ? 'Đang đọc hộp thư Gmail…' : 'Đang chạy…'}</b></div>`);
+  $('banner').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  void act($('runMsg'), () => api('/run', 'POST', { prompt: $<HTMLTextAreaElement>('prompt').value }));
+});
 $('approval').addEventListener('click', (e) => {
   const decision = (e.target as HTMLElement).dataset.decide;
   const id = state?.run?.pending?.id;
