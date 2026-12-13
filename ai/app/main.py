@@ -203,7 +203,17 @@ def classify_intent(body: IntentIn):
 
 @app.get("/health")
 def health():
-    return {"ok": True}
+    if os.getenv("OLLAMA_URL", "").strip():
+        llm = {"provider": "ollama", "model": _ollama_model()}
+    elif os.getenv("ANTHROPIC_API_KEY"):
+        fb = _ollama_fallback_url()
+        llm = {"provider": "anthropic", "model": MODEL, "fallback": _ollama_model() if fb else None}
+    elif _ollama_fallback_url():
+        llm = {"provider": "ollama", "model": _ollama_model()}
+    else:
+        llm = {"provider": "unconfigured", "model": ""}
+    ner_model = "custom-ner" if os.getenv("NER_MODEL_DIR") else "flowops-vn/seal-pii (GLiNER)"
+    return {"ok": True, "llm": llm, "ner": {"model": ner_model}}
 
 
 @app.post("/chat", dependencies=[Depends(require_internal_key)])

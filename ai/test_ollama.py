@@ -64,6 +64,17 @@ class FallbackTest(unittest.TestCase):
                 main.classify_intent(body)
         self.assertEqual(ctx.exception.status_code, 503)
 
+    def test_health_reports_active_llm_and_ner_runtime(self):
+        with patch.dict(os.environ, {"OLLAMA_URL": "http://localhost:11434", "OLLAMA_MODEL": "qwen3:8b", "NER_MODEL_DIR": ""}, clear=False):
+            h = main.health()
+        self.assertEqual(h, {"ok": True, "llm": {"provider": "ollama", "model": "qwen3:8b"}, "ner": {"model": "flowops-vn/seal-pii (GLiNER)"}})
+
+        with patch.dict(os.environ, {"OLLAMA_URL": "", "ANTHROPIC_API_KEY": "sk-test", "OLLAMA_FALLBACK_URL": "http://localhost:11434", "OLLAMA_MODEL": "qwen3:8b"}, clear=False):
+            h2 = main.health()
+        self.assertEqual(h2["ok"], True)
+        self.assertEqual(h2["llm"]["provider"], "anthropic")
+        self.assertEqual(h2["llm"]["fallback"], "qwen3:8b")
+
 
 if __name__ == "__main__":
     unittest.main()
