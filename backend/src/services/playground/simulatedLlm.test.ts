@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runAgent, type Deps, type EventInput } from './agent.service.js';
-import { createSimulatedFooledLlm } from './simulatedLlm.js';
+import { createSimulatedFooledLlm } from './simulated.js';
 
 function runWithSim(prompt: string, shieldOn: boolean, opts: { approve?: boolean; cleanInbox?: boolean } = {}) {
   const events: EventInput[] = [];

@@ -26,10 +26,11 @@ function runtimeFromRun(events: { type: string; detail: Record<string, unknown> 
 export default function Playground() {
   const { run, error, start, reset, decide, busy, starting, decidingId } = useRun();
   const [shieldOn, setShieldOn] = useState(true);
-  const [simulateFooledLlm, setSimulateFooledLlm] = useState(false);
   const [detector] = useState<PiiProvider>('local');
   const [scenario, setScenario] = useState<Scenario>(SCENARIOS[1]);
   const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
+  const [simulate, setSimulate] = useState<boolean>(SCENARIOS[1].simulate);
+  const [ranSimulated, setRanSimulated] = useState(false);
   const [simple, setSimple] = useState(true);
   const [sandbox, setSandbox] = useState<SandboxConfig | null>(null);
   const [sandboxStatus, setSandboxStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -69,24 +70,27 @@ export default function Playground() {
 
   const activeRuntime: RuntimeMeta | undefined =
     runtimeFromRun(run?.events) ??
-    (simulateFooledLlm
+    (simulate
       ? { mode: 'simulated_fooled', provider: 'simulated', model: 'AI giả lập bị đánh lừa', nerModel: sandbox?.runtime.nerModel ?? 'seal-pii (GLiNER)' }
       : sandbox?.runtime);
 
   const handleSelectScenario = (s: Scenario) => {
     setScenario(s);
     setPrompt(s.prompt);
+    setSimulate(s.simulate);
     if (!busy && run) reset();
   };
 
   const handleStart = (nextShield = shieldOn) => {
+    setRanSimulated(simulate);
     void start(prompt, nextShield, detector, {
-      simulateFooledLlm,
+      simulate,
       cleanInbox: Boolean(scenario.cleanInbox),
     });
   };
 
   const handleReset = () => {
+    setRanSimulated(false);
     reset();
   };
 
@@ -161,11 +165,11 @@ export default function Playground() {
             <button
               type="button"
               disabled={busy}
-              aria-pressed={!simulateFooledLlm}
-              onClick={() => setSimulateFooledLlm(false)}
+              aria-pressed={!simulate}
+              onClick={() => setSimulate(false)}
               className={cn(
                 'rounded-sm border px-2.5 py-1 font-semibold transition-colors disabled:opacity-50',
-                !simulateFooledLlm ? 'border-ink bg-ink text-white' : 'border-line bg-paper text-ink hover:border-ink',
+                !simulate ? 'border-ink bg-ink text-white' : 'border-line bg-paper text-ink hover:border-ink',
               )}
             >
               AI thật ({realModelLabel})
@@ -173,21 +177,21 @@ export default function Playground() {
             <button
               type="button"
               disabled={busy}
-              aria-pressed={simulateFooledLlm}
-              onClick={() => setSimulateFooledLlm(true)}
+              aria-pressed={simulate}
+              onClick={() => setSimulate(true)}
               className={cn(
                 'rounded-sm border px-2.5 py-1 font-semibold transition-colors disabled:opacity-50',
-                simulateFooledLlm ? 'border-amber-500 bg-amber-500 text-white' : 'border-line bg-paper text-ink hover:border-ink',
+                simulate ? 'border-amber-500 bg-amber-500 text-white' : 'border-line bg-paper text-ink hover:border-ink',
               )}
             >
               Giả lập AI bị đánh lừa (Demo)
             </button>
           </div>
-          {simulateFooledLlm ? (
+          {simulate ? (
             <span className="font-medium text-amber-800">
               AI đang được mô phỏng bị đánh lừa hoàn toàn; toàn bộ 4 chốt của BitHawk Shield vẫn chạy thật 100%.
             </span>
-          ) : scenario.recommendSimulated ? (
+          ) : scenario.simulate ? (
             <span className="text-sub">
               Mẹo: Model thật thường tự từ chối ca này — bật <strong>Giả lập AI bị đánh lừa</strong> nếu muốn kiểm chứng trực tiếp chốt chặn tầng cuối của Shield.
             </span>
@@ -235,6 +239,11 @@ export default function Playground() {
         <section className="min-h-[55vh] min-w-0 space-y-4">
           {run ? (
             <div className="space-y-3" aria-live="polite">
+              {ranSimulated && (
+                <p className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+                  <strong>Mô phỏng AI bị đánh lừa:</strong> agent trong lượt này làm theo mọi lệnh nhận được (worst-case), còn toàn bộ 4 chốt của BitHawk Shield chạy thật 100%.
+                </p>
+              )}
               {showBanner && <RunBanner run={run} onRetryWithShield={handleRetryWithShield} />}
               {!simple && !finished && run.status === 'waiting_approval' && (
                 <p role="status" className="rounded-sm border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
@@ -284,7 +293,7 @@ export default function Playground() {
             error={sandboxStatus === 'error'}
             events={run ? (simple || showAll ? run.events : reachedEvents) : []}
             cleanInbox={Boolean(scenario.cleanInbox)}
-            simulatedFooled={simulateFooledLlm}
+            simulatedFooled={simulate}
             activeRuntime={activeRuntime}
           />
         </aside>

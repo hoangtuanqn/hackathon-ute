@@ -41,7 +41,7 @@ export interface OutputCheckDetail {
 }
 
 export interface RunOptions {
-  simulateFooledLlm?: boolean;
+  simulate?: boolean;
   cleanInbox?: boolean;
 }
 

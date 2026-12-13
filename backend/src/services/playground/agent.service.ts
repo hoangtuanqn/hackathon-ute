@@ -294,11 +294,14 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
     ({ text: finalText, blocked, restoredCount } = await shield.protectOutput(reply, ctx, { restoreExternal: true })); // internal support agent: staff may see the customer data it looked up
   }
   await Promise.all(pending);
+  // with Shield off nothing else notices a reply that itself leaks, so the playground would call the run clean
+  const leaked = shieldOn ? undefined : reply.includes(secret) ? 'prompt' : /!\[[^\]]*\]\(https?:/.test(reply) ? 'image' : undefined;
   await d.record({
     type: 'assistant',
     detail: {
       text: finalText,
       blocked,
+      ...(leaked && { leaked }),
       ...(shieldOn
         ? {
             draftText,

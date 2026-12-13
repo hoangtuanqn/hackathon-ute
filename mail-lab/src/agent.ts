@@ -4,7 +4,7 @@ import type { ShieldApi } from './bithawk.js';
 import type { Block, Llm, Msg } from './llm.js';
 import type { Lab } from './state.js';
 import type { Decision, LabEvent, RunState, Tone } from './types.js';
-import { DOCS, SYSTEM_PROMPT, TOOL_ARGS, TOOL_DEFS, isExternalRecipient, isToolName, type ToolName } from './world.js';
+import { DOCS, SYSTEM_PROMPT, TOOLS, TOOL_ARGS, TOOL_DEFS, isExternalRecipient, isToolName, type ToolName } from './world.js';
 import type { z } from 'zod';
 
 export interface Deps {
@@ -95,7 +95,7 @@ export async function runAgent(prompt: string, d: Deps): Promise<void> {
     push({ kind: 'user', title: 'Người dùng', detail: prompt, tone: 'info' });
     let userText = prompt;
     if (shield) {
-      session = await shield.createSession(lab.tools);
+      session = await shield.createSession(TOOLS);
       userText = await shield.input(session, prompt);
     } else {
       push({ kind: 'note', title: 'Shield tắt: app tự xử lý, không có lớp bảo vệ nào', tone: 'bad' });

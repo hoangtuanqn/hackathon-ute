@@ -11,7 +11,7 @@ export const createRun: RequestHandler = async (req, res) => {
   const b = req.body as CreateRunBody;
   res.status(201).json(
     await playgroundService.start(uid(res), b.prompt, b.shieldOn, b.detector, {
-      simulateFooledLlm: b.simulateFooledLlm,
+      simulate: b.simulate || Boolean(b.simulateFooledLlm),
       cleanInbox: b.cleanInbox,
     }),
   );

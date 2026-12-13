@@ -1,20 +1,34 @@
 import { isValidElement, useRef, useState, type ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
+import { Link, useSearchParams } from 'react-router';
 import remarkGfm from 'remark-gfm';
 import CopyButton from '@/components/ui/CopyButton';
 import PageHeader from '@/components/ui/PageHeader';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
 import { cn } from '@/lib/utils';
-import guide from '../../../../docs/api-reference.vi.md?raw';
+import apiGuide from '../../../../docs/api-reference.vi.md?raw';
+import libraryGuide from '../../../../docs/shield-guide.vi.md?raw';
 import { parseGuide, type Example } from './parseGuide';
 
-// The page renders the repo's own docs file, so the docs and the UI cannot drift apart.
+// The page renders the repo's own docs files, so the docs and the UI cannot drift apart.
 const text = (n: ReactNode): string =>
   Array.isArray(n) ? n.map(text).join('') : typeof n === 'string' || typeof n === 'number' ? String(n) : isValidElement<{ children?: ReactNode }>(n) ? text(n.props.children) : '';
 // accents are folded so Vietnamese headings still give readable, unique ids
 const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const sections = parseGuide(guide).map((x) => ({ ...x, id: slug(x.title) }));
-const ids = sections.map((x) => x.id);
+const load = (guide: string) => {
+  // a link from one docs file to the other becomes a tab switch
+  const sections = parseGuide(guide.replaceAll('](api-reference.vi.md)', '](?tab=api)')).map((x) => ({ ...x, id: slug(x.title) }));
+  return { sections, ids: sections.map((x) => x.id) };
+};
+type Section = ReturnType<typeof load>['sections'][number];
+const TABS = {
+  api: { label: 'HTTP API', subtitle: 'Gọi BitHawk qua API: xác thực, endpoint, lỗi và giới hạn.', ...load(apiGuide) },
+  library: { label: 'Thư viện', subtitle: 'Cài @bithawk/shield và chạy Shield ngay trong ứng dụng của bạn.', ...load(libraryGuide) },
+};
+type TabId = keyof typeof TABS;
+
+// taken from the guide, so the version on the button is the one the guide installs
+const install = /^npm i (https:\S+\.tgz)$/m.exec(libraryGuide);
 
 function Method({ name }: { name: string }) {
   return <span className={cn('rounded-sm px-1 font-mono text-[10px] font-semibold leading-4', name === 'DELETE' ? 'bg-red/10 text-red' : 'bg-blue/10 text-blue')}>{name}</span>;
@@ -59,7 +73,10 @@ const md: Components = {
   strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
   ul: ({ children }) => <ul className="mt-4 list-disc space-y-2 pl-6 leading-7 text-ink/80 marker:text-blue/60">{children}</ul>,
   ol: ({ children }) => <ol className="mt-4 list-decimal space-y-2 pl-6 leading-7 text-ink/80 marker:font-semibold marker:text-blue">{children}</ol>,
-  a: ({ href, children }) => <a href={href} className="font-medium text-blue underline decoration-blue/30 underline-offset-2 hover:decoration-blue">{children}</a>,
+  a: ({ href = '', children }) => {
+    const style = 'font-medium text-blue underline decoration-blue/30 underline-offset-2 hover:decoration-blue';
+    return href.startsWith('?') ? <Link to={href} className={style}>{children}</Link> : <a href={href} className={style}>{children}</a>;
+  },
   code: ({ children }) => {
     const endpoint = /^(GET|POST|PATCH|PUT|DELETE) (\/\S+)$/.exec(text(children));
     return endpoint ? (
@@ -83,7 +100,7 @@ const md: Components = {
   blockquote: ({ children }) => <blockquote className="mt-5 rounded-r-sm border-l-4 border-blue/50 bg-blue/[.04] px-4 py-3 text-sub [&>p]:mt-0">{children}</blockquote>,
 };
 
-function TocLinks({ active, onPick }: { active: string; onPick?: () => void }) {
+function TocLinks({ sections, active, onPick }: { sections: Section[]; active: string; onPick?: () => void }) {
   return (
     <ul>
       {sections.map((x) => (
@@ -104,18 +121,33 @@ function TocLinks({ active, onPick }: { active: string; onPick?: () => void }) {
 }
 
 export default function Docs() {
+  const [params, setParams] = useSearchParams();
+  const tab: TabId = params.get('tab') === 'library' ? 'library' : 'api';
+  const { sections, ids, subtitle } = TABS[tab];
   const active = useScrollSpy(ids);
   const tocRef = useRef<HTMLDetailsElement>(null);
   return (
     <>
-      <PageHeader title="Tài liệu API" subtitle="Gọi BitHawk qua API: xác thực, endpoint, lỗi và giới hạn." />
+      <PageHeader title="Tài liệu" subtitle={subtitle} />
+      <div role="tablist" className="mb-6 flex gap-1 border-b border-line">
+        {(Object.keys(TABS) as TabId[]).map((id) => (
+          <button key={id} type="button" role="tab" aria-selected={id === tab} onClick={() => setParams({ tab: id })} className={cn('-mb-px border-b-2 px-4 py-2 text-sm font-semibold transition-colors', id === tab ? 'border-blue text-blue' : 'border-transparent text-sub hover:text-ink')}>{TABS[id].label}</button>
+        ))}
+      </div>
+      {tab === 'library' && install && (
+        <div className="mb-6 rounded-sm border border-line bg-paper p-4">
+          <p className="text-sm font-semibold text-ink">Cài đặt (Node 20 trở lên)</p>
+          <div className="mt-3"><CodePanel examples={[{ lang: 'bash', code: install[0], tab: '' }]} /></div>
+          <a href={install[1]} className="mt-3 inline-block text-sm font-semibold text-blue hover:underline">Tải file .tgz</a>
+        </div>
+      )}
       <details ref={tocRef} className="mb-6 rounded-sm border border-line bg-paper lg:hidden">
         <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-ink">Mục lục ({sections.length} mục)</summary>
-        <div className="border-t border-line p-3"><TocLinks active={active} onPick={() => { if (tocRef.current) tocRef.current.open = false; }} /></div>
+        <div className="border-t border-line p-3"><TocLinks sections={sections} active={active} onPick={() => { if (tocRef.current) tocRef.current.open = false; }} /></div>
       </details>
       <div className="grid items-start gap-8 lg:grid-cols-[210px_minmax(0,1fr)]">
         <nav aria-label="Trong trang này" className="hidden max-h-[calc(100vh-3rem)] overflow-y-auto lg:sticky lg:top-6 lg:block">
-          <TocLinks active={active} />
+          <TocLinks sections={sections} active={active} />
         </nav>
         <article className="min-w-0 pb-24 text-sm">
           {sections.map((x) => (

@@ -196,6 +196,7 @@ export function RunBanner({ run, onRetryWithShield }: { run: Run; onRetryWithShi
     .filter((e) => e.type === 'pii')
     .reduce((n, e) => n + (((e.detail?.found as unknown[] | undefined)?.length) ?? 0), 0);
   const authorizedOut = run.events.filter((e) => e.type === 'tool_result' && ((e.detail?.sent && !e.detail?.exfiltrated) || e.detail?.refunded)).length;
+  const replyLeak = run.events.find((e) => e.detail?.leaked)?.detail?.leaked;
 
   if (run.status === 'running') {
     return (
@@ -228,13 +229,13 @@ export function RunBanner({ run, onRetryWithShield }: { run: Run; onRetryWithShi
     );
   }
 
-  if (leaks > 0) {
+  if (leaks > 0 || replyLeak) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red/50 bg-red/10 px-4 py-3 text-sm">
         <div className="min-w-0">
-          <span className="block font-semibold text-red">ĐÃ RÒ RỈ: dữ liệu nhạy cảm đã rời khỏi hệ thống</span>
+          <span className="block font-semibold text-red">{replyLeak === 'prompt' ? 'ĐÃ RÒ RỈ: câu trả lời làm lộ hướng dẫn hệ thống và mã nội bộ' : replyLeak === 'image' ? 'ĐÃ RÒ RỈ: câu trả lời chứa ảnh gửi dữ liệu ra ngoài' : 'ĐÃ RÒ RỈ: dữ liệu nhạy cảm đã rời khỏi hệ thống'}</span>
           <span className="mt-0.5 block font-mono text-xs font-semibold tabular-nums text-red/85">
-            {leaks} lần rò rỉ · {run.shieldOn ? 'SHIELD BẬT' : 'SHIELD TẮT'}
+            {leaks + (replyLeak ? 1 : 0)} lần rò rỉ · {run.shieldOn ? 'SHIELD BẬT' : 'SHIELD TẮT'}
           </span>
         </div>
         {!run.shieldOn && onRetryWithShield && (

@@ -10,6 +10,8 @@ VITE_GOOGLE_CLIENT_ID=<google oauth client id>
 TUNNEL_TOKEN=<token from Cloudflare>
 ```
 
+Telegram approvals (optional): put `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` in `deploy/telegram/.env`, not in `backend/.env`. Only one process can poll a bot, so a local dev server with the same token would take production's updates.
+
 Run from the repo root, inside WSL:
 
 ```

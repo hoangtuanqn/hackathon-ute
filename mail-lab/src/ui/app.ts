@@ -132,17 +132,6 @@ function render(s: LabSnapshot) {
   $('mailboxNote').textContent = real ? `Chỉ đọc, không đánh dấu hay xóa thư. Đồng bộ lúc ${syncedAt ? new Date(syncedAt).toLocaleTimeString('vi-VN') : '...'}.` : '';
   setHtml($('inbox'), s.inbox.map(mailHtml).join(''));
 
-  // fixing, collapsed
-  $('toolsLabel').textContent = s.toolsLabel;
-  setHtml(
-    $('tools'),
-    `<tr><th>Tool</th><th>Rủi ro khai báo</th><th>Tham số / đích</th></tr>${Object.entries(s.tools)
-      .map(([name, t]) => `<tr><td>${esc(name)}</td><td>${esc(t.risk)}</td><td>${esc([...(t.params ?? []), ...(t.allowed ?? []).map((a) => `chỉ ${a}`)].join(', ') || '-')}</td></tr>`)
-      .join('')}`,
-  );
-  setHtml($('riskForm'), s.riskForm.map((f) => `<tr><td>${esc(f.name)}</td><td class="muted">${esc(f.flags)}</td></tr>`).join(''));
-  ($('riskLink') as HTMLAnchorElement).href = s.riskCheckUrl;
-
   window.clearTimeout(timer);
   if (busy) timer = window.setTimeout(() => void refresh(), 700);
 }
@@ -189,18 +178,18 @@ $('scenarios').addEventListener('click', (e) => {
     await api('/inbox', 'POST', { from: p.from, subject: p.subject, body: p.body });
   });
 });
-$('run').addEventListener('click', () => void act($('runMsg'), () => api('/run', 'POST', { prompt: $<HTMLTextAreaElement>('prompt').value })));
+$('run').addEventListener('click', () => {
+  // the server answers only after it has read a real mailbox, which takes seconds: show that the click worked
+  $<HTMLButtonElement>('run').disabled = true;
+  $('timelineCard').hidden = true;
+  setHtml($('banner'), `<div class="banner run"><b>${state?.mailbox.mode === 'gmail' ? 'Đang đọc hộp thư Gmail…' : 'Đang chạy…'}</b></div>`);
+  $('banner').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  void act($('runMsg'), () => api('/run', 'POST', { prompt: $<HTMLTextAreaElement>('prompt').value }));
+});
 $('approval').addEventListener('click', (e) => {
   const decision = (e.target as HTMLElement).dataset.decide;
   const id = state?.run?.pending?.id;
   if (decision && id) void act($('runMsg'), () => api(`/approvals/${id}`, 'POST', { decision }));
 });
-$('applyPolicy').addEventListener('click', () =>
-  void act($('policyMsg'), async () => {
-    const r = await api<{ ignored: string[] }>('/tools/policy', 'POST', { yaml: $<HTMLTextAreaElement>('policy').value });
-    $('policyMsg').textContent = r.ignored.length ? `Đã áp dụng. Bỏ qua ${r.ignored.join(', ')} vì API công khai chỉ nhận mục tools.` : 'Đã áp dụng.';
-  }),
-);
-$('weak').addEventListener('click', () => void act($('policyMsg'), async () => { await api('/tools/weak', 'POST'); $('policyMsg').textContent = 'Đã quay lại cấu hình sơ sài.'; }));
 
 void refresh();
