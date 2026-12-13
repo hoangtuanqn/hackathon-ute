@@ -2,7 +2,17 @@
 
 A guard layer for AI apps. It masks sensitive data before it reaches the model, checks every tool call an agent makes against where its arguments came from, and stops canary or PII leaks in the output.
 
-Status: pre-alpha, not published. Runs locally, makes **no network calls and sends no telemetry**.
+Status: pre-alpha (0.1.0). Runs locally, makes **no network calls and sends no telemetry**.
+
+## Install
+
+Node 20 or newer, ES modules only. Distributed as a GitHub release, not through the npm registry:
+
+```bash
+npm i https://github.com/hoangtuanqn/hackathon-ute/releases/download/shield-v0.1.0/bithawk-shield-0.1.0.tgz
+```
+
+New version: `npm version <x.y.z> --no-git-tag-version`, `npm run build`, `npm pack`, then `gh release create shield-v<x.y.z> bithawk-shield-<x.y.z>.tgz` and update the install URLs.
 
 ## Quickstart
 
