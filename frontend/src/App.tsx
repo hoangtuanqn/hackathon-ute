@@ -8,6 +8,7 @@ import AppLayout from '@/layout/AppLayout';
 import Billing from '@/pages/Billing';
 import Activity from '@/pages/Activity';
 import ApiKeys from '@/pages/ApiKeys';
+import Benchmark from '@/pages/Benchmark';
 import Settings from '@/pages/Settings';
 import Dashboard from '@/pages/Dashboard';
 import Docs from '@/pages/Docs';
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="playground" element={<Playground />} />
           <Route path="activity" element={<Activity />} />
           <Route path="risk-check" element={<RiskCheck />} />
+          <Route path="benchmark" element={<Benchmark />} />
           <Route path="api-keys" element={<ApiKeys />} />
           <Route path="docs" element={<Docs />} />
           <Route path="billing" element={<Billing />} />
