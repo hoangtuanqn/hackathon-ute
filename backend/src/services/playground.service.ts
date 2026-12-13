@@ -6,6 +6,7 @@ import { notificationService } from './notification.service.js';
 import { aiService, type PiiProvider } from './ai.service.js';
 import { runAgent, type EventInput, type Llm } from './playground/agent.service.js';
 import { settle, waitApproval } from './playground/approvals.js';
+import { createSimulatedFooledLlm } from './playground/simulatedLlm.js';
 
 const llm: Llm = (i) => aiService.agentStep(i);
 
@@ -22,16 +23,33 @@ function recorder(runId: string) {
 }
 
 export const playgroundService = {
-  async start(userId: string, prompt: string, shieldOn: boolean, detector: PiiProvider, model: Llm = llm) {
+  async start(
+    userId: string,
+    prompt: string,
+    shieldOn: boolean,
+    detector: PiiProvider,
+    opts: { simulateFooledLlm?: boolean; cleanInbox?: boolean } = {},
+    model: Llm = llm,
+  ) {
     await billingService.assertCanRun(userId);
+    const runtime = await aiService.runtimeInfo();
+    const useSimulated = Boolean(opts.simulateFooledLlm);
+    const activeLlm = useSimulated ? createSimulatedFooledLlm() : model;
     const { id } = await runRepository.create({ userId, prompt, shieldOn });
     const record = recorder(id);
     // runs in the background; the client polls GET /runs/:id
     void runAgent(prompt, shieldOn, {
       runId: id,
-      llm: model,
+      llm: activeLlm,
       detector: (text) => aiService.detectPii(text, detector),
       classifyIntent: (maskedPrompt) => aiService.classifyIntent(maskedPrompt),
+      cleanInbox: Boolean(opts.cleanInbox),
+      runtimeMeta: {
+        mode: useSimulated ? 'simulated_fooled' : 'real',
+        provider: useSimulated ? 'simulated' : runtime.provider,
+        model: useSimulated ? 'AI giả lập bị đánh lừa (Demo)' : runtime.model,
+        nerModel: runtime.nerModel,
+      },
       record,
       setStatus: async (status) => void (await runRepository.update(id, { status })),
       markApproval: async (eventId, ok) => {
