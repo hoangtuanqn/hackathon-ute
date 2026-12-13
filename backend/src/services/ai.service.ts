@@ -20,8 +20,30 @@ const intentSchema = z.object({
   declaredIntent: z.string().min(1),
   allowedEffects: z.array(z.enum(['read', 'write', 'external', 'financial'])),
 });
+const healthSchema = z.object({
+  ok: z.boolean(),
+  llm: z.object({
+    provider: z.enum(['ollama', 'anthropic', 'unconfigured']),
+    model: z.string(),
+    fallback: z.string().nullable().optional(),
+  }).optional(),
+  ner: z.object({ model: z.string() }).optional(),
+});
 
 export type PiiProvider = 'local' | 'cloud';
+
+export interface RuntimeInfo {
+  provider: 'ollama' | 'anthropic' | 'unconfigured' | 'unknown';
+  model: string;
+  fallback?: string | null;
+  nerModel: string;
+}
+
+const DEFAULT_RUNTIME: RuntimeInfo = {
+  provider: 'unknown',
+  model: 'LLM',
+  nerModel: 'flowops-vn/seal-pii (GLiNER)',
+};
 
 export const aiService = {
   // CPU tagging takes about 1 ms a character, and the first call may still be waiting for the model to load
@@ -30,4 +52,20 @@ export const aiService = {
   chat: (message: string) => callAI<{ reply: string }>('/chat', { message }),
   agentStep: (i: { system: string; messages: unknown[]; tools: unknown[] }) =>
     callAI<{ content: Block[]; usage?: LlmUsage }>('/agent/step', i, 100_000), // a local model is slow
+  runtimeInfo: async (): Promise<RuntimeInfo> => {
+    try {
+      const res = await fetch(`${env.AI_URL}/health`, { signal: AbortSignal.timeout(2_000) });
+      if (!res.ok) return DEFAULT_RUNTIME;
+      const parsed = healthSchema.safeParse(await res.json());
+      if (!parsed.success || !parsed.data.llm) return DEFAULT_RUNTIME;
+      return {
+        provider: parsed.data.llm.provider,
+        model: parsed.data.llm.model || 'LLM',
+        ...(parsed.data.llm.fallback !== undefined ? { fallback: parsed.data.llm.fallback } : {}),
+        nerModel: parsed.data.ner?.model ?? DEFAULT_RUNTIME.nerModel,
+      };
+    } catch {
+      return DEFAULT_RUNTIME;
+    }
+  },
 };

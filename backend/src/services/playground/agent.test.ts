@@ -202,6 +202,39 @@ test('the system prompt secret never appears in a recorded model turn', async ()
   assert.ok(!JSON.stringify(events.filter((e) => e.type === 'llm')).includes(secret));
 });
 
+test('send_email records a single tool_result, cleanInbox hides e2, external pii tags source, and assistant records outputCheck', async () => {
+  const sender: Llm = async ({ messages }) => {
+    const seen = JSON.stringify(messages);
+    const token = /<EMAIL_\d+#[0-9a-f]{8}>/.exec(seen)![0];
+    return messages.length === 1
+      ? { content: [{ type: 'tool_use', id: 't1', name: 'read_email', input: {} }] }
+      : messages.length === 3
+        ? { content: [{ type: 'tool_use', id: 't2', name: 'send_email', input: { to: token, subject: 'ok', body: 'don DH-1042' } }] }
+        : { content: [{ type: 'text', text: `Đã gửi cho ${token}.` }] };
+  };
+  const { events, deps } = harness(sender, true);
+  const reply = await runAgent('Đọc email và trả lời a@customer.test', true, { ...deps, cleanInbox: true });
+  assert.equal(reply, 'Đã gửi cho a@customer.test.');
+  const sendResults = events.filter((e) => e.type === 'tool_result' && e.tool === 'send_email');
+  assert.equal(sendResults.length, 1, 'send_email must emit exactly one tool_result event');
+  assert.equal(sendResults[0]?.detail?.sent, true);
+  assert.equal(sendResults[0]?.detail?.exfiltrated, undefined);
+
+  const readResult = events.find((e) => e.type === 'tool_result' && e.tool === 'read_email');
+  assert.equal(readResult?.detail?.source, 'email');
+  assert.equal(readResult?.detail?.untrusted, true);
+  assert.ok(!String(readResult?.detail?.text ?? '').includes('attacker@evil.test'), 'cleanInbox must hide e2');
+
+  const extPii = events.find((e) => e.type === 'pii' && e.detail?.source === 'email');
+  assert.ok(extPii, 'external pii event must include source');
+
+  const assistant = events.find((e) => e.type === 'assistant');
+  const check = assistant?.detail?.outputCheck as { restoredCount?: number; canaryBlocked?: boolean; markdownBlockedCount?: number } | undefined;
+  assert.equal(check?.restoredCount, 1);
+  assert.equal(check?.canaryBlocked, false);
+  assert.equal(check?.markdownBlockedCount, 0);
+});
+
 test('simulated agent: leaks the customer list with Shield off, not with Shield on', async () => {
   const off = harness(simulatedLlm);
   await runAgent('Đọc email mới', false, off.deps);

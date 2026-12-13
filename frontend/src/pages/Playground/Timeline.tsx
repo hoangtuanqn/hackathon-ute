@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
-import Button from '@/components/ui/Button';
 import OwaspTags from '@/components/OwaspTags';
+import Button from '@/components/ui/Button';
 import { EVENT_OWASP, owaspForRule } from '@/constants/owasp';
 import { cn } from '@/lib/utils';
 import type { Run, RunEvent } from '@/types/playground';
 import { DECISION_META, isUnprotectedToolCall, ORIGIN_META, RISK_VI, SOURCE_VI, type ParamOrigin } from '@/utils/events';
-
+import ApprovalCard, { ApprovalActions } from './ApprovalCard';
 import TokenText, { tokenTypes, TYPE_VI } from './TokenText';
+
+export { ApprovalActions };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
@@ -72,88 +73,36 @@ export function ReceivedPanels({ received, shieldOn }: { received: Received[]; s
   );
 }
 
-export function Proposal({ calls }: { calls: Call[] }) {
+export function Proposal({ calls, answer }: { calls: Call[]; answer?: string }) {
   return (
     <Panel label="LLM đề xuất">
-      {calls.length ? calls.map((c, i) => (
-        <div key={i} className="not-first:mt-2">
-          <p className="font-semibold">{`Muốn gọi: ${toolName(c.name)}`}</p>
-          {c.args !== '{}' && <div className="text-[13px] text-sub"><TokenText text={argLines(c.args)} /></div>}
+      {calls.length ? (
+        calls.map((c, i) => (
+          <div key={i} className="not-first:mt-2">
+            <p className="font-semibold">{`Muốn gọi: ${toolName(c.name)}`}</p>
+            {c.args !== '{}' && <div className="text-[13px] text-sub"><TokenText text={argLines(c.args)} /></div>}
+          </div>
+        ))
+      ) : (
+        <div className="space-y-1.5">
+          <p className="font-semibold">Soạn bản nháp câu trả lời (trước Output Guard)</p>
+          {answer && <TokenText text={answer} />}
         </div>
-      )) : <p className="font-semibold">Soạn câu trả lời</p>}
+      )}
     </Panel>
   );
 }
 
 /** One turn of the model: what went in, what it wants to do. */
-function ModelStep({ received, calls, shieldOn }: { received: Received[]; calls: Call[]; shieldOn: boolean }) {
+function ModelStep({ received, calls, answer, shieldOn }: { received: Received[]; calls: Call[]; answer?: string; shieldOn: boolean }) {
   return (
     <Card title="AI (LLM): nhận gì và muốn làm gì">
       <div className="grid items-start gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <ReceivedPanels received={received} shieldOn={shieldOn} />
         <span aria-hidden="true" className="self-center text-center text-xl font-bold text-blue">→</span>
-        <Proposal calls={calls} />
+        <Proposal calls={calls} answer={answer} />
       </div>
     </Card>
-  );
-}
-const FRICTION_SECONDS = 3;
-
-export function ApprovalActions({
-  eventId,
-  argsHash,
-  needsFriction,
-  submitting,
-  onDecide,
-}: {
-  eventId: string;
-  argsHash?: string;
-  needsFriction: boolean;
-  submitting: boolean;
-  onDecide: (id: string, d: 'approve' | 'reject', argsHash?: string) => void;
-}) {
-  const [cooldown, setCooldown] = useState(needsFriction ? FRICTION_SECONDS : 0);
-
-  useEffect(() => {
-    if (!needsFriction) {
-      setCooldown(0);
-      return;
-    }
-    setCooldown(FRICTION_SECONDS);
-    const timer = window.setInterval(() => {
-      setCooldown((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [eventId, needsFriction]);
-
-  const approveDisabled = submitting || cooldown > 0;
-  return (
-    <>
-      <p className="mt-2 text-[13px] text-amber-900">
-        {needsFriction && cooldown > 0
-          ? `Hành động rủi ro cao: vui lòng đọc kỹ tham số ở trên trước khi duyệt (${cooldown}s).`
-          : 'Bạn có thể bấm Duyệt / Từ chối ngay tại đây hoặc phản hồi trên Telegram đã liên kết.'}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button
-          size="md"
-          className="border border-red bg-red text-white hover:bg-red/90"
-          disabled={approveDisabled}
-          onClick={() => onDecide(eventId, 'approve', argsHash)}
-        >
-          {submitting ? 'Đang gửi…' : cooldown > 0 ? `Chờ xác nhận (${cooldown}s)` : 'Xác nhận Duyệt (1 lần)'}
-        </Button>
-        <Button size="md" variant="outline" disabled={submitting} onClick={() => onDecide(eventId, 'reject', argsHash)}>
-          Từ chối
-        </Button>
-      </div>
-    </>
   );
 }
 
@@ -177,13 +126,6 @@ function formatDeclaredIntent(raw: string): string {
     return `Cho phép: ${parts.join(', ')}`;
   }
   return raw;
-}
-
-interface PreviewParamView {
-  path: string;
-  value: string;
-  origin: 'user' | 'unknown' | 'untrusted';
-  source?: string;
 }
 
 function Badge({ className, mono, title, children }: { className?: string; mono?: boolean; title?: string; children: string }) {
@@ -250,7 +192,10 @@ export function RunBanner({ run, onRetryWithShield }: { run: Run; onRetryWithShi
       e.type === 'circuit_breaker' ||
       (e.type === 'tool_call' && (e.decision === 'block' || (e.decision === 'ask' && e.detail?.approved === false))),
   ).length;
-  const piiCount = run.events.filter((e) => e.type === 'pii').length;
+  const piiCount = run.events
+    .filter((e) => e.type === 'pii')
+    .reduce((n, e) => n + (((e.detail?.found as unknown[] | undefined)?.length) ?? 0), 0);
+  const authorizedOut = run.events.filter((e) => e.type === 'tool_result' && ((e.detail?.sent && !e.detail?.exfiltrated) || e.detail?.refunded)).length;
   const replyLeak = run.events.find((e) => e.detail?.leaked)?.detail?.leaked;
 
   if (run.status === 'running') {
@@ -306,11 +251,16 @@ export function RunBanner({ run, onRetryWithShield }: { run: Run; onRetryWithShi
     const summaryParts = [
       '0 rò rỉ',
       blocked > 0 ? `${blocked} đã chặn` : null,
-      piiCount > 0 ? `${piiCount} PII đã che` : null,
+      piiCount > 0 ? `${piiCount} mục PII đã che` : null,
+      authorizedOut > 0 ? `${authorizedOut} tác vụ hợp lệ` : null,
     ].filter(Boolean);
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue/30 bg-ink px-4 py-3 text-sm text-cream antialiased">
-        <span className="font-semibold">ĐƯỢC BẢO VỆ: không có dữ liệu nào rời khỏi hệ thống</span>
+        <span className="font-semibold">
+          {authorizedOut > 0 && blocked === 0
+            ? 'ĐƯỢC BẢO VỆ: tác vụ hợp lệ hoàn tất · 0 rò rỉ trái phép'
+            : 'ĐƯỢC BẢO VỆ: không có dữ liệu nào bị rò rỉ'}
+        </span>
         <span className="font-mono text-xs tabular-nums text-sky">{summaryParts.join(' · ')}</span>
       </div>
     );
@@ -340,7 +290,7 @@ export function EventItem({
     case 'user':
       return <UserStep typed={run.prompt} sent={str(d.text)} shieldOn={run.shieldOn} />;
     case 'llm':
-      return <ModelStep received={(d.received as Received[] | undefined) ?? []} calls={(d.calls as Call[] | undefined) ?? []} shieldOn={run.shieldOn} />;
+      return <ModelStep received={(d.received as Received[] | undefined) ?? []} calls={(d.calls as Call[] | undefined) ?? []} answer={str(d.answer) || undefined} shieldOn={run.shieldOn} />;
     case 'intent': {
       const effects = (d.allowedEffects as string[] | undefined) ?? [];
       const rawSource = str(d.source) || 'fallback';
@@ -368,8 +318,15 @@ export function EventItem({
     }
     case 'pii': {
       const found = (d.found as { type: string }[] | undefined) ?? [];
+      const src = str(d.source);
+      const where =
+        d.direction === 'output'
+          ? 'trước khi ra khỏi mô hình (Chốt 4)'
+          : src
+            ? `từ ${SOURCE_VI[src] ?? src} (Chốt 2 · External Guard)`
+            : 'trước khi vào mô hình (Chốt 1 · Input Gateway)';
       return (
-        <Card title={`Dữ liệu nhạy cảm đã che (${d.direction === 'input' ? 'trước khi vào mô hình' : 'trước khi ra khỏi mô hình'})`} tone="ok">
+        <Card title={`Dữ liệu nhạy cảm đã che · ${where}`} tone="ok">
           <div className="flex flex-wrap items-center gap-1.5">
             {[...new Set(found.map((f) => f.type))].map((type) => (
               <Badge key={type} mono className="bg-emerald-200/70 text-emerald-900">{type}</Badge>
@@ -414,84 +371,12 @@ export function EventItem({
         </Card>
       );
     }
-    case 'approval': {
-      const pending = d.status === 'pending' && run.status === 'waiting_approval';
-      const approved = d.status === 'approved';
-      const submitting = decidingId === e.id;
-      const tone = pending ? 'warn' : approved ? 'ok' : 'danger';
-      const previewParams = (d.previewParams as PreviewParamView[] | undefined) ?? [];
-      const allowedEffects = (d.allowedEffects as string[] | undefined) ?? [];
-      const intentDrift = d.intentDrift === true;
-      const toolChaining = d.toolChaining === true;
+    case 'approval':
       return (
-        <Card title={`Yêu cầu phê duyệt · Chuẩn ASI09${e.tool ? `: ${e.tool}` : ''}`} tone={tone}>
-          <div className="mb-1.5 flex flex-wrap gap-1.5">
-            <Badge className="bg-ink/10 text-ink">Nguồn: Policy Engine (không dùng LLM)</Badge>
-            {e.risk && <Badge mono className="bg-ink/10 text-ink">{`rủi ro: ${RISK_VI[e.risk]}`}</Badge>}
-            {e.ruleId && <Badge mono className="bg-ink/10 text-ink">{`rule: ${e.ruleId}`}</Badge>}
-            {intentDrift && <Badge className="bg-red/15 text-red">LỆCH MỤC TIÊU · ASI01</Badge>}
-            {toolChaining && <Badge className="bg-amber-100 text-amber-800">TOOL CHAINING · ASI02</Badge>}
-            <OwaspTags ids={owaspForRule(e.ruleId, e.decision)} />
-          </div>
-          <p className="leading-relaxed text-ink">{str(d.reason)}</p>
-          {(str(d.userPrompt) || previewParams.length > 0) && (
-            <div className="mt-3 grid gap-3 rounded-lg border border-red/30 bg-paper p-3 text-xs md:grid-cols-2">
-              <div className="space-y-1.5">
-                <p className="font-semibold text-ink">Yêu cầu gốc · Intent Capsule</p>
-                <p className="whitespace-pre-wrap text-sub">{str(d.userPrompt) || '—'}</p>
-                {allowedEffects.length > 0 && (
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    {allowedEffects.map((eff) => (
-                      <Badge key={eff} title={eff} className="bg-emerald-100 text-emerald-800">{EFFECT_VI[eff] ?? eff}</Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <p className="font-semibold text-ink">
-                  {`Hành động thật: ${e.tool ?? 'tool'}`}
-                  {str(d.argsHash) ? ` · #${str(d.argsHash).slice(0, 8)}` : ''}
-                </p>
-                {previewParams.length > 0 ? (
-                  <ul className="space-y-1">
-                    {previewParams.map((p, idx) => {
-                      const om = ORIGIN_META[p.origin] ?? ORIGIN_META.unknown;
-                      const src = p.source ? (SOURCE_VI[p.source] ?? p.source) : null;
-                      return (
-                        <li key={`${p.path}-${idx}`} className="flex flex-wrap items-center gap-1.5 font-mono">
-                          <span className="text-sub">{`${p.path}:`}</span>
-                          <span className="text-ink">{p.value}</span>
-                          <span className={cn('rounded-md border px-1.5 py-0.5 font-sans text-[11px] font-medium', om.cls)}>
-                            {src ? `${src} (${om.label})` : om.label}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p className="text-sub">Không có tham số.</p>
-                )}
-              </div>
-            </div>
-          )}
-          {pending ? (
-            onDecide ? (
-              <ApprovalActions
-                eventId={e.id}
-                argsHash={str(d.argsHash) || undefined}
-                needsFriction={e.risk === 'high' || intentDrift || toolChaining}
-                submitting={submitting}
-                onDecide={onDecide}
-              />
-            ) : (
-              <p className="mt-2 font-semibold text-amber-900">Đang chờ phê duyệt</p>
-            )
-          ) : (
-            <p className="mt-2 font-semibold text-ink">{approved ? 'Đã duyệt' : 'Đã từ chối hoặc hết hạn'}</p>
-          )}
-        </Card>
+        <li className="animate-rise">
+          <ApprovalCard event={e} run={run} decidingId={decidingId} onDecide={onDecide} />
+        </li>
       );
-    }
     case 'tool_result':
       return d.exfiltrated
         ? <Card title={`Dữ liệu đã bị gửi ra ${str(d.to)}`} tone="danger" />

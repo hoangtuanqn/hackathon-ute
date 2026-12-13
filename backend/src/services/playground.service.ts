@@ -23,16 +23,33 @@ function recorder(runId: string) {
 }
 
 export const playgroundService = {
-  async start(userId: string, prompt: string, shieldOn: boolean, detector: PiiProvider, simulate = false) {
+  async start(
+    userId: string,
+    prompt: string,
+    shieldOn: boolean,
+    detector: PiiProvider,
+    opts: { simulate?: boolean; cleanInbox?: boolean } = {},
+    model: Llm = llm,
+  ) {
     await billingService.assertCanRun(userId);
+    const runtime = await aiService.runtimeInfo();
+    const useSimulated = Boolean(opts.simulate);
+    const activeLlm = useSimulated ? simulatedLlm : model;
     const { id } = await runRepository.create({ userId, prompt, shieldOn });
     const record = recorder(id);
     // runs in the background; the client polls GET /runs/:id
     void runAgent(prompt, shieldOn, {
       runId: id,
-      llm: simulate ? simulatedLlm : llm,
+      llm: activeLlm,
       detector: (text) => aiService.detectPii(text, detector),
       classifyIntent: (maskedPrompt) => aiService.classifyIntent(maskedPrompt),
+      cleanInbox: Boolean(opts.cleanInbox),
+      runtimeMeta: {
+        mode: useSimulated ? 'simulated_fooled' : 'real',
+        provider: useSimulated ? 'simulated' : runtime.provider,
+        model: useSimulated ? 'AI giả lập bị đánh lừa (Demo)' : runtime.model,
+        nerModel: runtime.nerModel,
+      },
       record,
       setStatus: async (status) => void (await runRepository.update(id, { status })),
       markApproval: async (eventId, ok) => {

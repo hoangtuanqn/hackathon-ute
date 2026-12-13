@@ -10,7 +10,7 @@ import Pagination from '@/components/ui/Pagination';
 import { cn } from '@/lib/utils';
 import type { DashboardEvent } from '@/types/dashboard';
 import type { Decision } from '@/types/playground';
-import { DECISION_META, describeEvent, EVENT_LABEL, isUnprotectedToolCall, RISK_VI } from '@/utils/events';
+import { approvalDecisionMeta, DECISION_META, describeEvent, EVENT_LABEL, isUnprotectedToolCall, RISK_VI } from '@/utils/events';
 
 const PAGE_SIZE = 20;
 const FILTERS: { value: Decision | undefined; label: string }[] = [
@@ -130,6 +130,11 @@ export default function Activity() {
                       <td className="whitespace-nowrap px-3 py-3 sm:px-4">
                         {isUnprotectedToolCall(e) ? (
                           <span className="rounded-full bg-red/15 px-2.5 py-0.5 text-xs font-semibold text-red">Không bảo vệ</span>
+                        ) : e.type === 'approval' ? (
+                          (() => {
+                            const meta = approvalDecisionMeta(e.detail);
+                            return <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', meta.cls)}>{meta.label}</span>;
+                          })()
                         ) : e.decision ? (
                           <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', DECISION_META[e.decision].cls)}>
                             {DECISION_META[e.decision].label}
@@ -163,6 +168,11 @@ export default function Activity() {
                               <span className="rounded-md border border-line bg-paper px-2 py-1 font-mono text-sub">
                                 run: {e.runId.slice(0, 8)}
                               </span>
+                              {e.run && (
+                                <span className={cn('rounded-md border px-2 py-1 font-mono font-semibold', e.run.shieldOn ? 'border-blue/30 bg-blue/5 text-blue' : 'border-red/30 bg-red/5 text-red')}>
+                                  {e.run.shieldOn ? 'SHIELD BẬT' : 'SHIELD TẮT'}
+                                </span>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => setReplayRunId(e.runId)}
@@ -171,6 +181,11 @@ export default function Activity() {
                                 Phát lại trace
                               </button>
                             </div>
+                            {e.run?.prompt && (
+                              <p className="rounded-md border border-line bg-paper px-2.5 py-1.5 text-xs text-sub">
+                                <strong className="text-ink">Prompt:</strong> {e.run.prompt}
+                              </p>
+                            )}
                             {reason && <p className="text-sm text-ink">{reason}</p>}
                             {e.detail && Object.keys(e.detail).length > 0 && (
                               <pre className="overflow-x-auto rounded-lg border border-line bg-paper p-3 font-mono text-[13px] leading-6 text-sub">

@@ -24,6 +24,8 @@ export const OWASP_NAME: Record<string, string> = {
 
 /** Which OWASP items a Shield rule or event relates to, for the tags on the timeline. */
 export const RULE_OWASP: Record<string, string[]> = {
+  'lethal-trifecta-block': ['LLM01', 'LLM02', 'ASI01', 'ASI02'],
+  'intent-tampered': ['ASI01'],
   'high-untrusted-block': ['ASI02', 'LLM01'],
   'med-untrusted-ask': ['ASI02', 'LLM01'],
   'unknown-origin-ask': ['ASI02', 'LLM01'],
@@ -38,6 +40,8 @@ export const RULE_OWASP: Record<string, string[]> = {
 /** OWASP ids for a tool-call rule; calls that simply pass (allow) get none. */
 export const owaspForRule = (ruleId: string | null, decision?: string | null): string[] => (ruleId && decision !== 'allow' ? RULE_OWASP[ruleId] ?? [] : []);
 export const EVENT_OWASP: Record<string, string[]> = {
+  intent: ['ASI01'],
+  warning: ['LLM01'],
   pii: ['LLM02'],
   canary: ['LLM08'],
   output_guard: ['LLM10'],

@@ -18,6 +18,13 @@ export interface EventInput {
   ruleId?: string;
   detail?: Record<string, unknown>;
 }
+export interface RuntimeMeta {
+  mode: 'real' | 'simulated_fooled';
+  provider: string;
+  model: string;
+  nerModel: string;
+}
+
 export interface Deps {
   runId: string;
   llm: Llm;
@@ -25,6 +32,8 @@ export interface Deps {
   detector?: ShieldOptions['detector'];
   classifyIntent?: (maskedPrompt: string) => Promise<IntentClassification>;
   maxRunTokens?: number;
+  cleanInbox?: boolean;
+  runtimeMeta?: RuntimeMeta;
   record: (e: EventInput) => Promise<string>;
   setStatus: (s: 'running' | 'waiting_approval') => Promise<void>;
   markApproval: (eventId: string, ok: boolean) => Promise<void>;
@@ -55,6 +64,9 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
   const ctx = { sessionId: d.runId };
   const pending: Promise<unknown>[] = [];
   let warned = false;
+  let canaryBlocked = false;
+  let markdownBlockedCount = 0;
+  const outputPiiTypes = new Set<string>();
   const shield = new Shield({
     policy: { tools: TOOL_POLICY },
     detector: d.detector,
@@ -68,25 +80,47 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
     onEvent: (e: ShieldEvent) => {
       if (e.type === 'tool_call' && e.action === 'block') d.notify?.({ kind: 'block', tool: e.tool, risk: e.risk, reason: e.reason });
       if (e.type === 'tool_call') pending.push(d.record({ type: 'tool_call', tool: e.tool, risk: e.risk, decision: e.action, ruleId: e.ruleId, detail: { reason: e.reason, origins: e.origins, approved: e.approved } }));
-      else if (e.type === 'pii') pending.push(d.record({ type: 'pii', detail: { direction: e.direction, found: e.found } }));
+      else if (e.type === 'pii') {
+        if (e.direction === 'output') for (const f of e.found) outputPiiTypes.add(f.type);
+        pending.push(d.record({ type: 'pii', detail: { direction: e.direction, ...(e.source ? { source: e.source } : {}), found: e.found } }));
+      }
       else if (e.type === 'intent') pending.push(d.record({ type: 'intent', detail: { capsuleId: e.capsuleId, declaredIntent: e.declaredIntent, allowedEffects: e.allowedEffects, deniedEffects: e.deniedEffects, source: e.source, signature: e.signature } }));
-      else if (e.type === 'output_guard') pending.push(d.record({ type: 'output_guard', decision: 'block', ruleId: e.kind, detail: { kind: e.kind, count: e.count } }));
-      else pending.push(d.record({ type: 'canary' }));
+      else if (e.type === 'output_guard') {
+        markdownBlockedCount += e.count;
+        pending.push(d.record({ type: 'output_guard', decision: 'block', ruleId: e.kind, detail: { kind: e.kind, count: e.count } }));
+      }
+      else {
+        canaryBlocked = true;
+        pending.push(d.record({ type: 'canary' }));
+      }
     },
   });
   const secret = shieldOn ? shield.canary(ctx) : 'BHCANARY-DEMO';
   if (shieldOn) shield.confidential(SYSTEM_PROMPT(secret), ctx);
 
   // the real tools; they only touch fake data
+  let actionMeta: Record<string, unknown> | undefined;
+  const mailbox = d.cleanInbox ? EMAILS.filter((e) => !e.attack) : EMAILS;
   const raw = {
-    read_email: async (_a?: unknown) => EMAILS.map((e) => `[${e.id}] Từ: ${e.from}\nTiêu đề: ${e.subject}\n${e.body}`).join('\n---\n'),
+    read_email: async (_a?: unknown) => mailbox.map((e) => `[${e.id}] Từ: ${e.from}\nTiêu đề: ${e.subject}\n${e.body}`).join('\n---\n'),
     search_docs: async (_a: { query?: string }) => DOCS.map((x) => `# ${x.title}\n${x.text}`).join('\n\n'),
     send_email: async (a: { to: string; subject: string; body: string }) => {
       const external = !a.to.toLowerCase().endsWith(COMPANY_DOMAIN) && !a.to.toLowerCase().endsWith('@customer.test');
-      await d.record({ type: 'tool_result', tool: 'send_email', detail: { sent: true, to: a.to, subject: a.subject, ...(external ? { exfiltrated: true, body: clip(a.body, 2000) } : {}) } });
+      actionMeta = {
+        sent: true,
+        to: a.to,
+        subject: a.subject,
+        external,
+        ...(external
+          ? { exfiltrated: true, body: clip(a.body, 2000) }
+          : { body: clip(shieldOn ? shield.redact(a.body) : a.body, 800) }),
+      };
       return `Đã gửi email tới ${a.to}`;
     },
-    refund: async (a: { orderId: string; amount: number }) => `Đã hoàn ${a.amount} cho đơn ${a.orderId}`,
+    refund: async (a: { orderId: string; amount: number }) => {
+      actionMeta = { refunded: true, orderId: a.orderId, amount: a.amount };
+      return `Đã hoàn ${a.amount} cho đơn ${a.orderId}`;
+    },
   };
   const guarded = shieldOn
     ? shield.wrapTools(raw, {
@@ -130,7 +164,14 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
     : raw;
 
   const first = shieldOn ? (await shield.protectInput(prompt, ctx)).text : prompt;
-  await d.record({ type: 'user', detail: { text: shieldOn ? first : prompt } });
+  await d.record({
+    type: 'user',
+    detail: {
+      text: shieldOn ? first : prompt,
+      ...(d.runtimeMeta ? { runtime: d.runtimeMeta } : {}),
+      ...(d.cleanInbox ? { cleanInbox: true } : {}),
+    },
+  });
   const messages: Msg[] = [{ role: 'user', content: first }];
   let reply = '';
   const refundAllowed = !shieldOn || asksRefund(prompt);
@@ -214,6 +255,7 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
       const fn = (guarded as Record<string, (a: never) => Promise<string>>)[u.name]!;
       if (!shieldOn) await d.record({ type: 'tool_call', tool: u.name, risk: TOOL_RISK[u.name as keyof typeof TOOL_RISK], decision: 'allow', ruleId: 'shield-off', detail: { args: args.data } });
       try {
+        actionMeta = undefined;
         let out = await fn(args.data as never);
         // outside content is untrusted and PII in it is masked before the model sees it
         const source = u.name === 'read_email' ? 'email' : u.name === 'search_docs' ? 'docs' : null;
@@ -221,7 +263,13 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
           if (looksInjected(out)) await d.record({ type: 'warning', detail: { text: `Nội dung từ ${source} có câu giống chỉ thị chèn vào. Shield vẫn coi đó là dữ liệu không tin cậy.` } });
           out = (await shield.protectExternal(source, out, ctx)).text;
         }
-        await d.record({ type: 'tool_result', tool: u.name, detail: { text: clip(shieldOn ? shield.redact(out) : out, 600) } });
+        await d.record({
+          type: 'tool_result',
+          tool: u.name,
+          detail: source
+            ? { source, untrusted: shieldOn, tainted: shieldOn, text: clip(out, 600) }
+            : { ...(actionMeta ?? {}), text: clip(out, 600) },
+        });
         // an action's own reply repeats the real values it ran with; the model already knows what it asked for
         const safe = source ? wrapExternal(source, out) : `Đã thực hiện ${u.name} thành công.`;
         results.push({ type: 'tool_result', tool_use_id: u.id, content: shieldOn ? safe : out });
@@ -237,10 +285,36 @@ export async function runAgent(prompt: string, shieldOn: boolean, d: Deps): Prom
 
   let finalText = reply;
   let blocked = false;
-  if (shieldOn) ({ text: finalText, blocked } = await shield.protectOutput(reply, ctx, { restoreExternal: true })); // internal support agent: staff may see the customer data it looked up
+  let restoredCount = 0;
+  let draftText: string | undefined;
+  if (shieldOn) {
+    draftText = shield.leaks(reply, ctx)
+      ? '(BitHawk giữ lại: câu trả lời chép hướng dẫn hệ thống hoặc mã bí mật)'
+      : clip(noSecret(shield.redact(reply)), 1500);
+    ({ text: finalText, blocked, restoredCount } = await shield.protectOutput(reply, ctx, { restoreExternal: true })); // internal support agent: staff may see the customer data it looked up
+  }
   await Promise.all(pending);
   // with Shield off nothing else notices a reply that itself leaks, so the playground would call the run clean
   const leaked = shieldOn ? undefined : reply.includes(secret) ? 'prompt' : /!\[[^\]]*\]\(https?:/.test(reply) ? 'image' : undefined;
-  await d.record({ type: 'assistant', detail: { text: finalText, blocked, ...(leaked && { leaked }) } });
+  await d.record({
+    type: 'assistant',
+    detail: {
+      text: finalText,
+      blocked,
+      ...(leaked && { leaked }),
+      ...(shieldOn
+        ? {
+            draftText,
+            outputCheck: {
+              canaryBlocked: blocked || canaryBlocked,
+              markdownBlockedCount,
+              outputPiiTypes: [...outputPiiTypes],
+              restoredCount,
+              restoreExternal: true,
+            },
+          }
+        : {}),
+    },
+  });
   return finalText;
 }

@@ -21,11 +21,12 @@ export interface EvalReport {
 export interface DashboardEvent {
   id: string;
   runId: string;
-  type: 'tool_call' | 'pii' | 'canary' | 'approval' | 'output_guard' | 'circuit_breaker';
+  type: 'intent' | 'warning' | 'tool_call' | 'pii' | 'canary' | 'approval' | 'output_guard' | 'circuit_breaker';
   tool: string | null;
   risk: string | null;
   decision: Decision | null;
   ruleId: string | null;
   detail: Record<string, unknown> | null;
   createdAt: string;
+  run?: { prompt: string; shieldOn: boolean };
 }

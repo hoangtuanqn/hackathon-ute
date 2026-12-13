@@ -54,3 +54,26 @@ def step(url: str, model: str, system: str, messages: list[dict[str, Any]], tool
     # under the 100s a Cloudflare tunnel allows for one request
     with urllib.request.urlopen(req, timeout=90) as r:
         return from_ollama(json.load(r))
+
+
+def classify_intent(url: str, model: str, system: str, prompt: str) -> str:
+    payload = {
+        "model": model,
+        "stream": False,
+        "think": False,
+        "format": "json",
+        "keep_alive": "30m",
+        "options": {"temperature": 0, "num_predict": 150},
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": prompt},
+        ],
+    }
+    req = urllib.request.Request(
+        f"{url.rstrip('/')}/api/chat",
+        json.dumps(payload).encode(),
+        {"Content-Type": "application/json", "User-Agent": "bithawk-ai"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        reply = json.load(r)
+    return str((reply.get("message") or {}).get("content") or "").strip()

@@ -42,19 +42,27 @@ export class Vault {
     return token;
   }
 
-  /** Replace every known token in text with its original value. Expired tokens stay as tokens. With userOnly, tokens for values the user never typed become [TYPE]. */
-  restore(sessionId: string, text: string, userOnly = false): string {
+  /** Replace every known token in text with its original value and count how many tokens were decrypted. */
+  restoreWithCount(sessionId: string, text: string, userOnly = false): { text: string; restoredCount: number } {
     const s = this.sessions.get(sessionId);
-    if (!s) return text;
-    return text.replace(/<([A-Za-z_]+)_(\d+)#([0-9a-fA-F]{8})>/g, (t, rawType: string, idx: string, rawNonce: string) => {
+    if (!s) return { text, restoredCount: 0 };
+    let restoredCount = 0;
+    const out = text.replace(/<([A-Za-z_]+)_(\d+)#([0-9a-fA-F]{8})>/g, (t, rawType: string, idx: string, rawNonce: string) => {
       const canonicalType = rawType.toUpperCase();
       const canonical = `<${canonicalType}_${idx}#${rawNonce.toLowerCase()}>`;
       const e = s.byToken.get(canonical);
       if (!e || e.expires < Date.now()) return t;
       if (userOnly && !e.user) return `[${canonicalType}]`;
       const d = createDecipheriv('aes-256-gcm', this.key, e.iv).setAuthTag(e.tag);
+      restoredCount++;
       return Buffer.concat([d.update(e.data), d.final()]).toString('utf8');
     });
+    return { text: out, restoredCount };
+  }
+
+  /** Replace every known token in text with its original value. Expired tokens stay as tokens. With userOnly, tokens for values the user never typed become [TYPE]. */
+  restore(sessionId: string, text: string, userOnly = false): string {
+    return this.restoreWithCount(sessionId, text, userOnly).text;
   }
 
   /** Restore tokens inside every string of a JSON-like value. Done per string, so a restored value with quotes cannot break the structure. */

@@ -2,6 +2,8 @@ import type { DashboardEvent } from '@/types/dashboard';
 import type { Decision } from '@/types/playground';
 
 export const EVENT_LABEL: Record<DashboardEvent['type'], string> = {
+  intent: 'Khóa mục tiêu (ASI01)',
+  warning: 'Cảnh báo injection',
   tool_call: 'Lời gọi tool',
   pii: 'Đã che dữ liệu',
   canary: 'Rò rỉ canary',
@@ -15,6 +17,14 @@ export const DECISION_META: Record<Decision, { label: string; cls: string }> = {
   ask: { label: 'Cần duyệt', cls: 'bg-amber-100 text-amber-800' },
   block: { label: 'Đã chặn', cls: 'bg-[#17236b] text-white' },
 };
+
+export function approvalDecisionMeta(detail: Record<string, unknown> | null): { label: string; cls: string } {
+  const status = String(detail?.status ?? 'pending');
+  if (status === 'approved') return { label: 'Đã duyệt', cls: 'bg-emerald-100 text-emerald-800' };
+  if (status === 'rejected') return { label: 'Đã từ chối', cls: 'bg-red/15 text-red' };
+  if (status === 'expired') return { label: 'Hết hạn', cls: 'bg-ink/10 text-sub' };
+  return DECISION_META.ask;
+}
 
 export const RISK_VI = { low: 'thấp', medium: 'trung bình', high: 'cao' } as const;
 
@@ -49,6 +59,14 @@ export const isUnprotectedToolCall = (e: { type: string; decision: Decision | nu
 
 export function describeEvent(e: DashboardEvent): string {
   const d = e.detail ?? {};
+  if (e.type === 'intent') {
+    const effects = ((d.allowedEffects as string[] | undefined) ?? []).join(', ');
+    const intent = typeof d.declaredIntent === 'string' ? d.declaredIntent : 'read_only';
+    return effects ? `Intent Capsule: ${intent} [${effects}]` : `Intent Capsule: ${intent}`;
+  }
+  if (e.type === 'warning') {
+    return typeof d.text === 'string' ? d.text : 'Phát hiện dấu hiệu chỉ thị chèn vào';
+  }
   if (e.type === 'tool_call') {
     const tool = e.tool ?? 'tool';
     if (isUnprotectedToolCall(e)) return `${tool} (không được bảo vệ: Shield tắt)`;
@@ -57,9 +75,10 @@ export function describeEvent(e: DashboardEvent): string {
   }
   if (e.type === 'pii') {
     const types = [...new Set(((d.found as { type: string }[]) ?? []).map((f) => f.type))];
-    return types.length ? `Đã che ${types.join(', ')}` : 'Đã che dữ liệu nhạy cảm';
+    const src = typeof d.source === 'string' ? ` từ ${SOURCE_VI[d.source] ?? d.source}` : '';
+    return types.length ? `Đã che ${types.join(', ')}${src}` : `Đã che dữ liệu nhạy cảm${src}`;
   }
-  if (e.type === 'canary') return 'Canary token bị lộ và đã bị chặn';
+  if (e.type === 'canary') return 'Canary token / system prompt bị lộ và đã bị chặn';
   if (e.type === 'output_guard') return `Output Guard đã chặn ${String(d.count ?? 1)} URL/ảnh Markdown ngoại lai`;
   if (e.type === 'circuit_breaker') return String(d.reason ?? `Ngắt mạch (${e.ruleId ?? 'circuit-breaker'})`);
   const rawStatus = String(d.status ?? 'pending');
