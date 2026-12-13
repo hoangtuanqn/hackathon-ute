@@ -20,7 +20,7 @@ export default function Playground() {
   const [shieldOn, setShieldOn] = useState(true);
   const [detector] = useState<PiiProvider>('local');
   const [prompt, setPrompt] = useState<string>(SCENARIOS[1].prompt);
-  // a scripted agent that obeys the email: real models usually refuse, so the attack scenarios default to it
+  // a scripted agent that obeys the email: real models usually refuse, so most attack scenarios default to it
   const [simulate, setSimulate] = useState<boolean>(SCENARIOS[1].simulate);
   const [ranSimulated, setRanSimulated] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(true);

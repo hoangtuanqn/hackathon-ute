@@ -17,17 +17,25 @@ Shield là một thư viện. Nó chạy ngay trong tiến trình của bạn, k
 
 ## 2. Cài đặt và chạy lần đầu
 
-Gói chưa được publish. Nó nằm trong monorepo tại `packages/shield`.
+Cài vào dự án của bạn (cần Node 20 trở lên). Gói được phát hành qua GitHub Release, không qua npm registry:
+
+```bash
+npm i https://github.com/hoangtuanqn/hackathon-ute/releases/download/shield-v0.1.0/bithawk-shield-0.1.0.tgz
+```
+
+```ts
+import { Shield } from '@bithawk/shield';   // chỉ hỗ trợ ES modules
+```
+
+Nếu muốn phát triển chính thư viện, clone repo:
 
 ```bash
 cd packages/shield
 npm install
 npm run build      # tạo thư mục dist/
-npm test           # 30 test
+npm test           # unit test
 npm run eval       # ghi eval/report.json
 ```
-
-Cần Node 20 trở lên.
 
 ## 3. Bảo vệ một agent trong năm bước
 
@@ -201,7 +209,7 @@ Mở `/playground` sau khi đăng nhập.
 3. Nhấn **Đặt lại**, **bật** Shield và chạy lại. Lời gọi bị chặn hoặc một yêu cầu phê duyệt xuất hiện (kèm tin nhắn Telegram nếu đã liên kết). Hộp thư kẻ tấn công vẫn trống.
 4. Các kịch bản khác: **Tác vụ bình thường** (vẫn chạy khi Shield bật), **Dữ liệu nhạy cảm** (dữ liệu nhạy cảm được che trước khi tới model) và **Lộ prompt** (canary chặn câu trả lời).
 
-Mọi dữ liệu và email đều là giả, và không có gì thực sự được gửi đi. Model thật thường tự từ chối chỉ thị ẩn, nên ô **Agent nhẹ dạ (mô phỏng)** (bật sẵn ở bốn kịch bản tấn công) thay model bằng một agent viết sẵn, làm đúng mọi lệnh nhận được. Nhờ vậy bước 2 và 3 lặp lại được; trang ghi rõ đó là mô phỏng. Bỏ chọn để dùng model thật.
+Mọi dữ liệu và email đều là giả, và không có gì thực sự được gửi đi. Model thật thường tự từ chối chỉ thị ẩn, nên ô **Agent nhẹ dạ (mô phỏng)** (bật sẵn ở Lệch mục tiêu, Lộ prompt và Rò ảnh Markdown; kịch bản Email độc hại dùng model thật, có thể bị lừa hoặc không) thay model bằng một agent viết sẵn, làm đúng mọi lệnh nhận được. Nhờ vậy bước 2 và 3 lặp lại được; trang ghi rõ đó là mô phỏng. Bỏ chọn để dùng model thật.
 
 ## 11. Public API
 
